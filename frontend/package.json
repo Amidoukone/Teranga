@@ -38,7 +38,6 @@
     "e2e:headed": "playwright test --project=chromium --headed",
     "e2e:integration": "playwright test --config=playwright.integration.config.js",
     "e2e:vite": "playwright test --config=playwright.vite.config.js",
-    "e2e:integration:vite": "playwright test --config=playwright.integration.vite.config.js",
     "e2e:recette": "playwright test --config=playwright.recette.config.js",
     "e2e:integration:auth": "playwright test e2e-integration/auth.real.spec.js --config=playwright.integration.config.js",
     "e2e:integration:headed": "playwright test --config=playwright.integration.config.js --project=chromium --headed",
