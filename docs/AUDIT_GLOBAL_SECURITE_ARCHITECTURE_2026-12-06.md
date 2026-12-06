@@ -1,0 +1,109 @@
+# Audit global — sécurité, maintenabilité, scalabilité (2026-12-06)
+
+Périmètre : `backend` (Node/Express/Sequelize) + `frontend` (React, migration CRA → Vite, branche `feat/vite-deploy-preview`).
+Méthode : 4 revues ciblées en parallèle (sécurité backend, sécurité frontend, architecture/scalabilité backend, architecture/scalabilité frontend), lecture de code actuel + `npm audit --production` sur les deux packages. Objectif : vérifier l'état réel du code par rapport aux audits précédents (`AUDIT_PUBLIC_RELEASE.md`, `MATURITY_STATUS_2026-03-07.md`, `LAUNCH_BACKLOG.md`) et identifier ce qui reste à corriger pour une plateforme professionnelle, sécurisée, maintenable et scalable.
+
+Beaucoup de constats du cycle précédent sont désormais résolus (headers de sécurité globaux, CORS allowlist + garde-fou `validateProdConfig`, CSRF double-submit, rate limiting étendu, ErrorBoundary frontend, consentement RGPD réel). Ce document se concentre sur ce qui reste.
+
+---
+
+## P0 — À corriger immédiatement (risque sécurité/fiabilité en prod actuelle)
+
+### P0-1 — Vérifié le 2026-12-06 : pas de vulnérabilité active, reclassé en « Déjà conforme »
+Vérification effectuée directement dans le dashboard Netlify : `REACT_APP_AUTH_STORAGE=cookie` et `REACT_APP_COOKIE_BEARER_FALLBACK=false`, en « All scopes » (prod + previews). Le JWT n'est donc **pas** stocké en `localStorage` en prod aujourd'hui.
+Le défaut `localstorage` dans le code (`frontend/src/services/auth.js:24`, `api.js:120`, et dupliqué dans `App.js`, `NavBar.js`, `GeoContext.jsx`) est un comportement **intentionnel et testé** pour le dev local sans cookie cross-site (`frontend/.env:4`, et verrouillé par le test `auth.test.js:41` *"login persists token when default storage mode is localstorage"*). Le flipper casserait ce test et le confort du dev local sans gain de sécurité réel, puisque la prod écrase déjà la valeur.
+- **Action retenue** : aucun changement de comportement. Un commentaire a été ajouté dans `auth.js` et `api.js` pour éviter qu'un futur correctif « naïf » inverse ce défaut et casse la prod.
+- **Dette notée en P2** : la constante `AUTH_STORAGE_MODE` est dupliquée dans 5 fichiers (`auth.js`, `api.js`, `App.js`, `NavBar.js`, `GeoContext.jsx`) — à extraire dans un module partagé unique.
+
+### P0-2 — Corrigé : CI valide désormais l'artefact réellement déployé
+`.github/workflows/ci.yml` ne testait que `npm run build` (CRA) et l'e2e sur `react-scripts`, alors que `netlify.toml` publie `build-vite` en **production et en preview** via `npm run build:vite`. Une régression spécifique à Vite pouvait donc passer le CI et casser la prod.
+- **Fait** : ajout d'une étape `npm run build:vite` dans le job `frontend`, et d'un nouveau job `frontend-e2e-vite` (`npm run e2e:vite`), en plus des étapes CRA existantes (non-régression : rien supprimé). Build Vite validé localement avant commit.
+
+### P0-3 — Corrigé : dépendance backend critique (`cross-spawn`)
+`backend/package-lock.json` : `cross-spawn` 7.0.0–7.1.0 (via `sequelize-cli`), injection de commande sur Windows (GHSA-ghv9-86vm-4v8m), classée **critique** par `npm audit --production`.
+- **Fait** : `npm audit fix` appliqué (changement non-breaking, uniquement `package-lock.json`). 0 vulnérabilité critique/haute restante ; `npm run lint` toujours vert. Il reste 9 vulnérabilités modérées nécessitant des mises à jour majeures (`glob`/`minimatch` via `sequelize-cli`, `uuid` via `sequelize`/`imagekit`/`node-cron`) — reportées en P3.
+
+### P0-4 — Corrigé (partiellement) : CSP durcie + HSTS ajouté (frontend)
+`frontend/public/_headers` (source unique, copiée vers `.vite-public/` et `build-vite/` au build) : `script-src`/`style-src` avec `'unsafe-inline' https:` autorisaient quasiment tout script/style. Aucun `Strict-Transport-Security`.
+- **Fait** :
+  - `script-src` : retiré `'unsafe-inline'` et le wildcard `https:`, remplacé par une allowlist précise (`'self' https://www.googletagmanager.com https://maps.googleapis.com`, les deux seuls scripts externes réellement chargés — GA4 et Google Maps JS). Le seul `<script>` inline du site (`public/index.html`, JSON-LD) n'est pas affecté : son `type="application/ld+json"` n'est pas un type exécutable, donc hors du champ de `script-src`.
+  - `style-src` : wildcard `https:` remplacé par `https://fonts.googleapis.com` (seule feuille de style externe utilisée). `'unsafe-inline'` conservé — nécessaire aux styles inline React (`style={{}}`) répandus dans le code ; passer à des nonces nécessiterait une génération par requête incompatible avec un hébergement statique Netlify. Impact résiduel jugé faible (CSS seule ne permet pas l'exécution de JS).
+  - `font-src` : wildcard `https:` remplacé par `https://fonts.gstatic.com` + `data:`.
+  - Ajout de `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`.
+  - Build Vite relancé localement : `build-vite/_headers` contient bien la CSP durcie.
+- **Non traité (reporté en P1)** : `default-src`, `connect-src`, `img-src`, `media-src` gardent le wildcard `https:`. Les resserrer correctement demande d'inventorier précisément tous les domaines appelés (API backend, GA4, Maps Places API, ImageKit) ; un resserrement hâtif ici risquait de casser l'upload d'images, les cartes ou le tracking sans pouvoir le valider en conditions réelles dans cette session.
+
+---
+
+## P1 — Court terme (2–6 semaines)
+
+1. **Upload "evidence" sans vérification de contenu réel** — `backend/src/middleware/uploadEvidence.middleware.js:47-66` ne vérifie que l'extension/mimetype déclaré (accepte même `application/octet-stream`), pas les magic bytes. → valider la signature binaire réelle (ex. lib `file-type`).
+2. **`jwt.verify` sans restriction d'algorithme** — `backend/src/middleware/auth.middleware.js:70`, `auth.controller.js:942`. → ajouter `{ algorithms: ['HS256'] }` partout.
+3. **Jobs cron en mémoire, non safe pour le scaling horizontal** — `backend/src/jobs/*.job.js` (node-cron démarré dans `index.js`), sans verrou distribué. Si l'app tourne sur >1 instance : notifications/escalades dupliquées. → verrou distribué (MySQL/Redis) avant tout scaling multi-instance.
+4. **Métriques et cache 100% en mémoire process** — `metrics.middleware.js`, `authCache.service.js` (Maps locales). `/api/metrics` ne reflète qu'une instance ; invisibilité partielle en cas de scaling. → externaliser vers Redis avant d'ajouter des instances.
+5. **Incohérence de version Node CI vs prod** — CI pin Node 20, `deploy/recette.render.yaml` déploie Node 22, aucun champ `engines` dans `backend/package.json`. → aligner + déclarer `engines`.
+6. **Dépendance `i18next` vulnérable (modérée)** — GHSA-6jcc-5g8w-32mx, upgrade vers 27.2.11 (majeur, à tester).
+7. **Config Playwright d'intégration dupliquée CRA/Vite** (`playwright.integration.config.js` vs `.vite.config.js`) — dette qui va diverger silencieusement. → supprimer la config CRA dès la bascule actée.
+8. **CSP encore large sur `connect-src`/`img-src`/`media-src`/`default-src`** (`frontend/public/_headers`, suite au durcissement partiel du P0-4) : wildcard `https:` conservé par manque d'inventaire précis des domaines appelés (API backend, GA4, Maps, ImageKit). → lister tous les domaines réellement contactés puis remplacer le wildcard par une allowlist, avec test manuel des parcours cartes/upload/analytics avant mise en prod.
+
+---
+
+## P2 — Moyen terme (6–12 semaines)
+
+1. **Contrôleurs fourre-tout backend** : `mission.controller.js` (1803 lignes), `service.controller.js` (1218), `auth.controller.js` (1064), `property.controller.js` (1011), `user.controller.js` (990) — extraire la logique métier vers `src/services` (pattern déjà amorcé ailleurs).
+2. **Format d'erreur non homogène** : un error handler central existe (`app.js`), mais ~69 blocs `catch` dans les contrôleurs renvoient des formats ad hoc au lieu de `next(err)` (7 formats différents dans `auth.controller.js` seul). → standardiser via `next(err)`.
+3. **Pagination manquante** sur `user.controller.js:472` (`listByRole`) alors que le pattern correct existe dans `transaction.controller.js`. → généraliser.
+4. **Autorisation par scope géographique fragile** : `requirePermission` est basé rôle uniquement ; le filtrage pays/région est délégué contrôleur par contrôleur (correct aujourd'hui mais sans filet centralisé — risque d'oubli sur un futur contrôleur). `scope.middleware.js` (`requireScopeMatch`) ne valide pas la ressource `:id` elle-même (compensé dans `franchise.controller.js` mais trompeur si copié ailleurs). → documenter/outiller un middleware générique de post-filtrage par ressource.
+5. **Bundle Vite non optimisé** : chunk d'entrée ~960 Ko non-gzippé (293 Ko gzip), plus lourd que l'équivalent CRA malgré le lazy-loading déjà en place sur les 60 routes. → `build.rollupOptions.manualChunks` dans `vite.config.mjs` (séparer vendor/react-router/i18next).
+6. **`GeoContext.jsx` (218 lignes) mélange géo + auth + scope admin** dans une seule valeur mémoïsée → re-renders inutiles pour tout consommateur de `useGeo()`. → séparer `AuthContext` de `GeoContext`.
+7. **Fichiers frontend volumineux** : `NavBar.js` (1283 l.), `App.js` (1319 l.), `AdminPropertiesPage.js` (1236), `AdminOnboardingPage.jsx` (1145), `AdminUsersPage.js` (1143), `services/auth.js` (894), `services/api.js` (632) → extraire sous-composants/hooks pour les pages admin > 800 lignes.
+8. **Dépendance frontend morte** : `recharts` déclarée dans `package.json`, 0 import trouvé dans `src/` → confirmer et retirer.
+9. **Upload sans limite globale de concurrence** (200 Mo/requête possibles, en mémoire) → limiter la taille agrégée/nombre de requêtes concurrentes (mitigation DoS).
+10. **`AUTH_STORAGE_MODE` dupliquée dans 5 fichiers** (`services/auth.js`, `services/api.js`, `App.js`, `components/NavBar.js`, `contexts/GeoContext.jsx`) — même logique de lecture d'env var recopiée partout (cf. P0-1). → extraire dans un module partagé unique (ex. `src/config/authStorage.js`).
+
+---
+
+## P3 — Long terme (maturité enterprise / scalabilité)
+
+1. Terminer la migration `REACT_APP_*` → `VITE_*`/`import.meta.env` (actuellement 100% `REACT_APP_*`, double couche de compatibilité à maintenir).
+2. Exploiter réellement l'i18n préparé : aucun sélecteur de langue visible côté UI, fichiers `fr.js`/`en.js` plats (~5380 lignes chacun, non découpés par domaine) — l'anglais semble mort côté expérience utilisateur malgré l'ambition diaspora multi-pays.
+3. Combler les trous de couverture de tests backend (~20 contrôleurs sans fichier de test dédié : `provider`, `service`, `user`, `tradeCategory`).
+4. Planifier les montées de version `glob`, `minimatch`, `uuid` (vulnérabilités modérées, correctifs breaking nécessitant `--force`).
+5. Centraliser la table route → rôles côté frontend (actuellement ~25 occurrences de `<RequireRole>` codées en dur dans `App.js`) — le backend reste l'autorité, mais réduit le risque d'oubli sur une future route sensible.
+
+---
+
+## Déjà conforme (vérifié dans le code actuel, aucune action requise)
+
+**Backend**
+- JWT access + refresh + rotation + blacklist (jti) fonctionnels.
+- CSRF double-submit cohérent (cookie non-httpOnly dédié + header requis).
+- Cookies `httpOnly`/`secure`/`sameSite` correctement dérivés de l'environnement.
+- Rate limiting couvrant login/refresh/reset/change-password/guest/écriture.
+- Headers de sécurité (CSP, HSTS, X-Frame-Options, Referrer-Policy, COOP/CORP) posés globalement, pas seulement sur `/uploads`.
+- CORS en allowlist stricte + garde-fou `validateProdConfig` (refuse `*`, impose `JWT_SECRET`/`METRICS_TOKEN`/`DATABASE_URL` forts), invoqué au démarrage.
+- Aucun `.env` réel commité (seulement des `.env.*.example`).
+- Requêtes SQL brutes systématiquement paramétrées (`replacements`/`QueryTypes`) — aucune concaténation de valeurs utilisateur.
+- Scope géographique correctement appliqué en profondeur sur transactions, franchises, reset de mot de passe.
+- Reset de mot de passe volontairement manuel (pas de flux SMTP exploitable) ; bootstrap admin bloqué en prod par défaut.
+- Authentification stateless (bon pour le scaling horizontal), error handler central avec `requestId`.
+- 91 migrations, **toutes réversibles** (`down()` présent partout), bonne couverture d'index (`countryId`/`regionId`/`status`/`userId`).
+- Séparation routes/contrôleurs propre, pas de pattern N+1 flagrant.
+
+**Frontend**
+- Stockage du JWT : `REACT_APP_AUTH_STORAGE=cookie` + `REACT_APP_COOKIE_BEARER_FALLBACK=false` confirmés sur Netlify (prod + previews, « All scopes ») — pas de JWT en `localStorage` en prod (vérifié le 2026-12-06, cf. P0-1).
+- ErrorBoundary global propre (fallback UI + stack visible seulement en dev).
+- Aucun `dangerouslySetInnerHTML`, `eval(`, `new Function(` dans `src/`.
+- Consentement RGPD réel : aucun script analytics chargé avant consentement explicite.
+- `npm audit --production` : 0 vulnérabilité High/Critical sur 119 dépendances de prod.
+- Pas de source maps en prod (confirmé dans `build-vite/`).
+- Allowlist stricte des variables exposées au bundle (`clientEnvKeys` explicite dans `vite.config.mjs`).
+- Toutes les routes (60) déjà en `React.lazy`/`Suspense` — code-splitting par route en place.
+- `services/api.js` centralise correctement retry réseau, refresh 401, resync CSRF 403.
+- Structure `pages/components/features/services/hooks/utils/contexts` cohérente sur 324 fichiers, 84 fichiers de tests unitaires + 3 suites Playwright.
+- Migration Vite documentée avec traçabilité réelle (419→444 tests, scénarios Playwright 119/119 et 36/36).
+
+---
+
+## Références croisées
+- `docs/AUDIT_PUBLIC_RELEASE.md`, `docs/MATURITY_STATUS_2026-03-07.md`, `docs/LAUNCH_BACKLOG.md`, `docs/GO_LIVE_CHECKLIST.md`, `docs/AUDIT_COHERENCE_FIABILITE_2026-11-03.md`, `docs/PLAN_MIGRATION_FRONTEND_VITE.md`.

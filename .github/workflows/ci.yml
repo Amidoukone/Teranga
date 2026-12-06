@@ -129,6 +129,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build (Vite - artefact réellement déployé en prod/preview)
+        run: npm run build:vite
+
   frontend-e2e:
     name: Frontend - E2E Playwright
     runs-on: ubuntu-24.04
@@ -155,3 +158,30 @@ jobs:
 
       - name: E2E tests
         run: npm run e2e
+
+  frontend-e2e-vite:
+    name: Frontend - E2E Playwright (Vite - artefact déployé)
+    runs-on: ubuntu-24.04
+    needs: frontend
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests (Vite)
+        run: npm run e2e:vite
