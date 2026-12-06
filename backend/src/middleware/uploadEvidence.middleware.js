@@ -11,6 +11,14 @@ function toInt(value, fallback) {
 
 const MAX_FILES = toInt(process.env.EVIDENCE_MAX_FILES, 20);
 const MAX_FILE_SIZE_MB = toInt(process.env.EVIDENCE_MAX_FILE_MB, 10);
+// Plafond agrégé par requête, nettement sous le pire cas (MAX_FILES * MAX_FILE_SIZE_MB)
+// pour limiter la RAM consommée par un seul envoi (stockage en mémoire).
+const MAX_TOTAL_MB = toInt(process.env.EVIDENCE_MAX_TOTAL_MB, 60);
+// Garde-fou process-wide : borne le nombre d'uploads en cours de traitement
+// simultanément, pour éviter qu'une rafale de requêtes concurrentes n'épuise
+// la mémoire du process (chaque fichier est bufferisé en RAM).
+const MAX_CONCURRENT_UPLOADS = toInt(process.env.EVIDENCE_MAX_CONCURRENT_UPLOADS, 15);
+let inFlightUploads = 0;
 
 /* ============================================================
    📌 NOUVEAU — MEMORY STORAGE (ImageKit Ready)
@@ -126,8 +134,16 @@ function collectUploadedFiles(req) {
   return files;
 }
 
-function verifyFileSignatures(req, res, next) {
+function verifyUploadedFiles(req, res, next) {
   const files = collectUploadedFiles(req);
+
+  const totalBytes = files.reduce((sum, file) => sum + (file.buffer?.length || 0), 0);
+  if (totalBytes > MAX_TOTAL_MB * 1024 * 1024) {
+    return res.status(413).json({
+      error: `Taille totale des fichiers trop importante (max ${MAX_TOTAL_MB} Mo par envoi).`,
+    });
+  }
+
   for (const file of files) {
     const ext = (path.extname(file.originalname) || "").toLowerCase();
     if (!matchesSignature(file.buffer, ext)) {
@@ -141,9 +157,25 @@ function verifyFileSignatures(req, res, next) {
 
 function withSignatureCheck(multerMiddleware) {
   return function runUploadThenVerify(req, res, next) {
+    if (inFlightUploads >= MAX_CONCURRENT_UPLOADS) {
+      return res.status(503).json({
+        error: "Trop d'envois de fichiers en cours, veuillez réessayer dans quelques instants.",
+      });
+    }
+
+    inFlightUploads += 1;
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      inFlightUploads = Math.max(0, inFlightUploads - 1);
+    };
+    res.once("finish", release);
+    res.once("close", release);
+
     multerMiddleware(req, res, (err) => {
       if (err) return next(err);
-      return verifyFileSignatures(req, res, next);
+      return verifyUploadedFiles(req, res, next);
     });
   };
 }

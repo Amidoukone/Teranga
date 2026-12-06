@@ -14,6 +14,7 @@ const {
 } = require('../services/userAccess.service');
 const { invalidateAuthUserCache } = require('../services/authCache.service');
 const { selectedGeo } = require('../utils/selectedGeo');
+const { getPagination } = require('../utils/pagination');
 const logger = require('../utils/logger');
 const { normalizePhone, isValidPhone } = require('../utils/contactIdentity');
 
@@ -469,25 +470,45 @@ exports.listByRole = async (req, res) => {
     if (selection.regionId) selectionClauses.push({ regionId: selection.regionId });
     finalWhere = { [Op.and]: [finalWhere, ...selectionClauses] };
 
-    const users = await User.findAll({
+    const attributes = [
+      'id',
+      'email',
+      'firstName',
+      'lastName',
+      'phone',
+      'country',
+      'countryId',
+      'regionId',
+      'role',
+      'createdAt',
+      'updatedAt',
+    ];
+    const order = [['createdAt', 'DESC']];
+
+    // Pagination opt-in : si ni `page` ni `limit` ne sont fournis, on garde le
+    // comportement historique (liste complète) pour ne pas casser les pages
+    // admin qui n'affichent pas encore de pagination.
+    const paginationRequested =
+      req.query.page !== undefined || req.query.limit !== undefined;
+
+    if (!paginationRequested) {
+      const users = await User.findAll({ where: finalWhere, attributes, order });
+      return res.json({ users });
+    }
+
+    const { limit, offset, page } = getPagination(req, 50, 500);
+    const { rows, count } = await User.findAndCountAll({
       where: finalWhere,
-      attributes: [
-        'id',
-        'email',
-        'firstName',
-        'lastName',
-        'phone',
-        'country',
-        'countryId',
-        'regionId',
-        'role',
-        'createdAt',
-        'updatedAt',
-      ],
-      order: [['createdAt', 'DESC']],
+      attributes,
+      order,
+      limit,
+      offset,
     });
 
-    return res.json({ users });
+    return res.json({
+      users: rows,
+      pagination: { page, limit, offset, total: count },
+    });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
     logger.error({ err: e }, 'Erreur listByRole');

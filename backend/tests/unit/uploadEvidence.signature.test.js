@@ -79,3 +79,39 @@ describe('uploadEvidence signature check', () => {
     expect(res.status).toBe(201);
   });
 });
+
+describe('uploadEvidence aggregate size limit', () => {
+  const ORIGINAL_ENV = process.env.EVIDENCE_MAX_TOTAL_MB;
+
+  afterEach(() => {
+    process.env.EVIDENCE_MAX_TOTAL_MB = ORIGINAL_ENV;
+    jest.resetModules();
+  });
+
+  test('rejects a request whose combined file size exceeds EVIDENCE_MAX_TOTAL_MB', async () => {
+    process.env.EVIDENCE_MAX_TOTAL_MB = '1';
+    jest.resetModules();
+    // eslint-disable-next-line global-require
+    const scopedUploadEvidence = require('../../src/middleware/uploadEvidence.middleware');
+
+    const app = express();
+    app.post('/upload', scopedUploadEvidence.any(), (req, res) => {
+      res.status(201).json({ ok: true });
+    });
+    app.use((err, _req, res, _next) => {
+      res.status(400).json({ error: err.message });
+    });
+
+    const oversizedPdf = Buffer.concat([
+      Buffer.from('%PDF-1.4 '),
+      Buffer.alloc(2 * 1024 * 1024, 'a'),
+    ]);
+
+    const res = await request(app)
+      .post('/upload')
+      .attach('files', oversizedPdf, { filename: 'gros.pdf', contentType: 'application/pdf' });
+
+    expect(res.status).toBe(413);
+    expect(res.body.error).toMatch(/Mo par envoi/);
+  });
+});

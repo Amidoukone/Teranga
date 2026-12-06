@@ -75,6 +75,32 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: 'build-vite',
       emptyOutDir: true,
+      rollupOptions: {
+        output: {
+          // Separe les grosses libs tierces du code applicatif pour que le
+          // chunk d'entree reste leger et que le cache navigateur survive
+          // aux deploiements qui ne touchent pas ces dependances.
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (/node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+              return 'vendor-react';
+            }
+            if (/node_modules[\\/](react-router|react-router-dom)[\\/]/.test(id)) {
+              return 'vendor-router';
+            }
+            if (/node_modules[\\/](react-redux|@reduxjs)[\\/]/.test(id)) {
+              return 'vendor-redux';
+            }
+            if (/node_modules[\\/](i18next|react-i18next)[\\/]/.test(id)) {
+              return 'vendor-i18n';
+            }
+            if (/node_modules[\\/](framer-motion|lucide-react)[\\/]/.test(id)) {
+              return 'vendor-ui';
+            }
+            return 'vendor';
+          },
+        },
+      },
     },
   };
 });
