@@ -16,6 +16,7 @@ import SetSeo from './components/SetSeo'; // SEO centralise.
 import ToastProvider from './components/ToastProvider';
 import ConfirmProvider from './components/ConfirmProvider';
 import { GeoProvider } from './contexts/GeoContext';
+import { ROUTE_ROLES } from './routeRoles';
 import { getAnalyticsConsent, loadAnalytics } from './utils/analytics';
 import { installGlobalErrorHandlers } from './utils/errorReporter';
 import { scheduleIdleRoutePreload } from './utils/routePreload';
@@ -558,7 +559,7 @@ export default function App() {
             {/* ============================= */}
             <Route
               path="/gestion"
-              element={<RequireAuth><RequireRole allow={['admin']}><SetSeo title={t('nav.management')} /><ManagementHome /></RequireRole></RequireAuth>}
+              element={<RequireAuth><RequireRole allow={ROUTE_ROLES["/gestion"]}><SetSeo title={t('nav.management')} /><ManagementHome /></RequireRole></RequireAuth>}
             />
             <Route
               path="/dashboard"
@@ -576,7 +577,7 @@ export default function App() {
               path="/dossiers"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/dossiers"]}>
                     <>
                       <SetSeo title={t('dossierHub.title')} />
                       <DossiersPage />
@@ -598,7 +599,7 @@ export default function App() {
               }
             />
 
-            <Route path="/properties/:id" element={<RequireAuth><RequireRole allow={['client', 'admin']}><PropertyDetailPage /></RequireRole></RequireAuth>} />
+            <Route path="/properties/:id" element={<RequireAuth><RequireRole allow={ROUTE_ROLES["/properties/:id"]}><PropertyDetailPage /></RequireRole></RequireAuth>} />
             <Route
               path="/projects"
               element={
@@ -627,7 +628,7 @@ export default function App() {
               path="/demandes"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/demandes"]}>
                     <>
                       <SetSeo title={t('serviceOrders.title')} />
                       <ServicesPage />
@@ -641,7 +642,7 @@ export default function App() {
               path="/demandes/nouvelle"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/demandes/nouvelle"]}>
                     <>
                       <SetSeo title={t('serviceOrders.newPageTitle')} />
                       <MissionCreatePage unified />
@@ -656,7 +657,7 @@ export default function App() {
               path="/services"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/services"]}>
                     <>
                       <SetSeo title={t('seo.pages.services.title')} />
                       <ServicesPage />
@@ -682,7 +683,7 @@ export default function App() {
               path="/services/new"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/services/new"]}>
                     <>
                       <SetSeo title={t('serviceOrders.newPageTitle')} />
                       <MissionCreatePage serviceOnly />
@@ -696,7 +697,7 @@ export default function App() {
               path="/courses"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/courses"]}>
                     <>
                       <SetSeo title={t('taxiRides.title')} />
                       <TaxiRidesPage />
@@ -710,7 +711,7 @@ export default function App() {
               path="/courses/:id"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client', 'provider']}>
+                  <RequireRole allow={ROUTE_ROLES["/courses/:id"]}>
                     <>
                       <SetSeo title={t('taxiRides.detailTitle')} />
                       <MissionTrackingPage />
@@ -724,7 +725,7 @@ export default function App() {
               path="/livraisons"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client']}>
+                  <RequireRole allow={ROUTE_ROLES["/livraisons"]}>
                     <>
                       <SetSeo title={t('deliveryOrders.title')} />
                       <DeliveryOrdersPage />
@@ -738,7 +739,7 @@ export default function App() {
               path="/livraisons/:id"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['client', 'provider']}>
+                  <RequireRole allow={ROUTE_ROLES["/livraisons/:id"]}>
                     <>
                       <SetSeo title={t('deliveryOrders.detailTitle')} />
                       <MissionTrackingPage />
@@ -776,7 +777,7 @@ export default function App() {
               path="/missions/mine"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['agent', 'provider']}>
+                  <RequireRole allow={ROUTE_ROLES["/missions/mine"]}>
                     <>
                       <SetSeo title={t('seo.pages.myMissions.title')} />
                       {normalizeRole(getLocalUser()?.role) === 'provider' ? <ProviderWorkspaceAlias /> : <MyMissionsPage />}
@@ -790,7 +791,7 @@ export default function App() {
               path="/chauffeur/courses"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['provider']}>
+                  <RequireRole allow={ROUTE_ROLES["/chauffeur/courses"]}>
                     <>
                       <SetSeo title={t('taxiRides.driverTitle')} />
                       <ProviderWorkspaceAlias kind="taxi" />
@@ -804,7 +805,7 @@ export default function App() {
               path="/livreur/livraisons"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['provider']}>
+                  <RequireRole allow={ROUTE_ROLES["/livreur/livraisons"]}>
                     <>
                       <SetSeo title={t('deliveryOrders.driverTitle')} />
                       <ProviderWorkspaceAlias kind="delivery" />
@@ -818,7 +819,7 @@ export default function App() {
               path="/prestataire/services"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['provider']}>
+                  <RequireRole allow={ROUTE_ROLES["/prestataire/services"]}>
                     <>
                       <SetSeo title={t('serviceProvider.title')} />
                       <ProviderWorkspaceAlias kind="service" />
@@ -828,7 +829,7 @@ export default function App() {
               }
             />
 
-            <Route path="/prestataire/interventions" element={<RequireAuth><RequireRole allow={['provider']}><SetSeo title={t('providerWorkspace.title')} /><ProviderWorkspacePage /></RequireRole></RequireAuth>} />
+            <Route path="/prestataire/interventions" element={<RequireAuth><RequireRole allow={ROUTE_ROLES["/prestataire/interventions"]}><SetSeo title={t('providerWorkspace.title')} /><ProviderWorkspacePage /></RequireRole></RequireAuth>} />
 
             <Route
               path="/services/:id"
@@ -1009,7 +1010,7 @@ export default function App() {
               path="/agent/services"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['agent', 'admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/agent/services"]}>
                     <>
                       <SetSeo title={t('seo.pages.agentServices.title')} />
                       <AgentServicesPage />
@@ -1028,7 +1029,7 @@ export default function App() {
               path="/admin/onboarding"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/onboarding"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminOnboarding.title')} />
                       <AdminOnboardingPage />
@@ -1042,7 +1043,7 @@ export default function App() {
               path="/admin/projects"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/projects"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminProjects.title')} />
                       <AdminProjectsPage />
@@ -1056,7 +1057,7 @@ export default function App() {
               path="/admin/metrics"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/metrics"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminMetrics.title')} />
                       <AdminMetricsPage />
@@ -1070,7 +1071,7 @@ export default function App() {
               path="/admin/agents"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/agents"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminAgents.title')} />
                       <AdminAgentsPage />
@@ -1084,7 +1085,7 @@ export default function App() {
               path="/admin/providers"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/providers"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminProviders.title')} />
                       <AdminProvidersPage />
@@ -1098,7 +1099,7 @@ export default function App() {
               path="/admin/providers/:id/mobility"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/providers/:id/mobility"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminProviders.title')} />
                       <AdminProviderMobilityPage />
@@ -1112,7 +1113,7 @@ export default function App() {
               path="/admin/disputes"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/disputes"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminDisputes.title')} />
                       <AdminDisputesPage />
@@ -1126,7 +1127,7 @@ export default function App() {
               path="/admin/property-listings"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/property-listings"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminPropertyListings.title')} />
                       <AdminPropertyListingsPage />
@@ -1140,7 +1141,7 @@ export default function App() {
               path="/admin/services"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/services"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminServices.title')} />
                       <AdminServicesPage />
@@ -1150,13 +1151,13 @@ export default function App() {
               }
             />
 
-            <Route path="/admin/operations" element={<RequireAuth><RequireRole allow={['admin']}><Navigate to="/operations?vue=coordonner" replace /></RequireRole></RequireAuth>} />
+            <Route path="/admin/operations" element={<RequireAuth><RequireRole allow={ROUTE_ROLES["/admin/operations"]}><Navigate to="/operations?vue=coordonner" replace /></RequireRole></RequireAuth>} />
 
             <Route
               path="/admin/livraisons"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/livraisons"]}>
                     <>
                       <SetSeo title={t('deliveryOrders.adminTitle')} />
                       <AdminServicesPage tradeCategorySlug="livraison" />
@@ -1170,7 +1171,7 @@ export default function App() {
               path="/admin/phone-orders"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/phone-orders"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminPhoneOrders.title')} />
                       <AdminPhoneOrderPage />
@@ -1183,7 +1184,7 @@ export default function App() {
               path="/admin/taxi-dispatch"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/taxi-dispatch"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminTaxiRides.title')} />
                       <AdminPhoneOrderPage />
@@ -1197,7 +1198,7 @@ export default function App() {
               path="/admin/users"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/users"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminUsers.title')} />
                       <AdminUsersPage />
@@ -1211,7 +1212,7 @@ export default function App() {
               path="/admin/properties"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/properties"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminProperties.title')} />
                       <AdminPropertiesPage />
@@ -1225,7 +1226,7 @@ export default function App() {
               path="/admin/catalog/categories"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/catalog/categories"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminCategories.title')} />
                       <AdminCategoriesPage />
@@ -1239,7 +1240,7 @@ export default function App() {
               path="/admin/trade-categories"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/trade-categories"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminTradeCategories.title')} />
                       <AdminTradeCategoriesPage />
@@ -1253,7 +1254,7 @@ export default function App() {
               path="/admin/catalog/products"
               element={
                 <RequireAuth>
-                  <RequireRole allow={['admin']}>
+                  <RequireRole allow={ROUTE_ROLES["/admin/catalog/products"]}>
                     <>
                       <SetSeo title={t('seo.pages.adminProducts.title')} />
                       <AdminProductsPage />
