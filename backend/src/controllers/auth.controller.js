@@ -939,7 +939,7 @@ exports.logout = async (req, res) => {
 
     if (accessToken) {
       try {
-        const payload = jwt.verify(accessToken, process.env.JWT_SECRET);
+        const payload = jwt.verify(accessToken, process.env.JWT_SECRET, { algorithms: ['HS256'] });
         await blacklistAccessPayload(payload);
       } catch (err) {
         // ignore invalid token

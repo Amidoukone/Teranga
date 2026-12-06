@@ -78,6 +78,77 @@ const baseMulter = multer({
 });
 
 /* ============================================================
+   🔏 Vérification de signature binaire (magic bytes)
+   → fileFilter ne voit que l'extension/mimetype déclarés par le
+   client (falsifiables). Une fois le buffer en mémoire (après
+   multer), on vérifie que le contenu réel correspond au type
+   annoncé, pour empêcher un exécutable/HTML renommé en .pdf par ex.
+============================================================ */
+const SIGNATURES = {
+  ".jpg": [[0xff, 0xd8, 0xff]],
+  ".jpeg": [[0xff, 0xd8, 0xff]],
+  ".png": [[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]],
+  ".pdf": [[0x25, 0x50, 0x44, 0x46]], // %PDF
+  // .doc/.xls (format binaire OLE2) partagent le même en-tête de conteneur.
+  ".doc": [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]],
+  ".xls": [[0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]],
+  // .docx/.xlsx (OOXML) sont des archives ZIP.
+  ".docx": [
+    [0x50, 0x4b, 0x03, 0x04],
+    [0x50, 0x4b, 0x05, 0x06],
+    [0x50, 0x4b, 0x07, 0x08],
+  ],
+  ".xlsx": [
+    [0x50, 0x4b, 0x03, 0x04],
+    [0x50, 0x4b, 0x05, 0x06],
+    [0x50, 0x4b, 0x07, 0x08],
+  ],
+};
+
+function matchesSignature(buffer, ext) {
+  const candidates = SIGNATURES[ext];
+  if (!candidates || !buffer) return false;
+  return candidates.some((sig) =>
+    sig.every((byte, index) => buffer[index] === byte)
+  );
+}
+
+function collectUploadedFiles(req) {
+  const files = [];
+  if (Array.isArray(req.files)) {
+    files.push(...req.files);
+  } else if (req.files && typeof req.files === "object") {
+    for (const fieldFiles of Object.values(req.files)) {
+      if (Array.isArray(fieldFiles)) files.push(...fieldFiles);
+    }
+  }
+  if (req.file) files.push(req.file);
+  return files;
+}
+
+function verifyFileSignatures(req, res, next) {
+  const files = collectUploadedFiles(req);
+  for (const file of files) {
+    const ext = (path.extname(file.originalname) || "").toLowerCase();
+    if (!matchesSignature(file.buffer, ext)) {
+      return res.status(400).json({
+        error: `Fichier invalide : le contenu de "${file.originalname}" ne correspond pas au type attendu.`,
+      });
+    }
+  }
+  return next();
+}
+
+function withSignatureCheck(multerMiddleware) {
+  return function runUploadThenVerify(req, res, next) {
+    multerMiddleware(req, res, (err) => {
+      if (err) return next(err);
+      return verifyFileSignatures(req, res, next);
+    });
+  };
+}
+
+/* ============================================================
    🤝 Compat multi-champs (front & legacy)
    → On garde EXACTEMENT la même logique que ton fichier original
 ============================================================ */
@@ -89,7 +160,7 @@ const MULTI_FIELDS = [
 
 /* Middleware smart : accepte n’importe laquelle des variantes */
 function smartFieldsMiddleware() {
-  return baseMulter.fields(MULTI_FIELDS);
+  return withSignatureCheck(baseMulter.fields(MULTI_FIELDS));
 }
 
 /* ============================================================
@@ -100,15 +171,15 @@ function singleCompat() {
 }
 
 function arrayFiles(max = MAX_FILES) {
-  return baseMulter.array("files", max);
+  return withSignatureCheck(baseMulter.array("files", max));
 }
 
 function fieldsNative(fields) {
-  return baseMulter.fields(fields);
+  return withSignatureCheck(baseMulter.fields(fields));
 }
 
 function anyNative() {
-  return baseMulter.any();
+  return withSignatureCheck(baseMulter.any());
 }
 
 function anyCompat() {

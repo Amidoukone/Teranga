@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "description": "Teranga API (Express + Sequelize + MySQL)",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "nodemon index.js",
     "lint": "node scripts/lint.js",
