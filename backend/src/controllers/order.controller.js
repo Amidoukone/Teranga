@@ -346,7 +346,7 @@ function syncPaymentStatus(order) {
 /* ============================================================
    1️⃣ CREATE — Crée une commande complète (+ gestion stock)
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!canWriteOrder(req.user, null)) return res.status(403).json({ error: 'Accès interdit' });
     const norm = normalizeOrderPayload(req.body);
@@ -414,7 +414,7 @@ exports.create = async (req, res) => {
 /* ============================================================
    2️⃣ LIST — Liste paginée + filtres (+ multi-pays)
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req);
 
@@ -472,17 +472,14 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error({ err: e }, 'order.list.failed');
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des commandes.' });
+    return next(e);
   }
 };
 
 /* ============================================================
    3️⃣ DETAIL — Une commande
 ============================================================ */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide' });
@@ -514,17 +511,14 @@ exports.detail = async (req, res) => {
     const coordination = WorkCoordination ? await WorkCoordination.findOne({ where: { entityType: 'order', entityId: order.id } }) : null;
     return res.json({ order: { ...withLabels(order), coordination } });
   } catch (e) {
-    logger.error({ err: e }, 'order.detail.failed');
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération de la commande.' });
+    return next(e);
   }
 };
 
 /* ============================================================
    4️⃣ UPDATE — Mise à jour + multi-pays + cohérence transaction
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide.' });
@@ -635,17 +629,14 @@ exports.update = async (req, res) => {
 
     return res.json({ order: withLabels(updated) });
   } catch (e) {
-    logger.error({ err: e }, 'order.update.failed');
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la mise à jour de la commande.' });
+    return next(e);
   }
 };
 
 /* ============================================================
    5️⃣ DELETE
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide.' });
@@ -688,9 +679,6 @@ exports.remove = async (req, res) => {
     await order.destroy();
     return res.json({ message: 'Commande supprimée avec succès.' });
   } catch (e) {
-    logger.error({ err: e }, 'order.remove.failed');
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la suppression de la commande.' });
+    return next(e);
   }
 };

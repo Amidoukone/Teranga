@@ -44,5 +44,7 @@ test.each(['0', '3invalid', '-1'])('invalid identifier %s is rejected without a 
 test('an absent property and a database interruption remain distinguishable', async () => {
   Property.findByPk.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('offline'));
   let response = res(); await detail({ params: { id: '3' }, user: { id: 7, role: 'client' } }, response); expect(response.status).toHaveBeenCalledWith(404);
-  response = res(); await detail({ params: { id: '3' }, user: { id: 7, role: 'client' } }, response); expect(response.status).toHaveBeenCalledWith(500);
+  response = res(); const next = jest.fn(); await detail({ params: { id: '3' }, user: { id: 7, role: 'client' } }, response, next);
+  expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: 'offline' }));
+  expect(response.status).not.toHaveBeenCalledWith(500);
 });

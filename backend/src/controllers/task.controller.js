@@ -178,7 +178,7 @@ function addLabels(task) {
    - Héritage Service → Property → Pays/Région
    - Scope: admin scoped ne peut créer que dans son scope (si scope existe)
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const {
       serviceId,
@@ -314,10 +314,7 @@ exports.create = async (req, res) => {
       task: addLabels(full),
     });
   } catch (e) {
-    logger.error("Erreur création tâche:", e);
-    return res.status(500).json({
-      error: e.message || "Erreur lors de la création de la tâche",
-    });
+    return next(e);
   }
 };
 
@@ -326,7 +323,7 @@ exports.create = async (req, res) => {
    - ACL existante conservée
    - + GeoScope admin scoped (filtre sur Task.countryId/regionId)
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req);
 
@@ -395,16 +392,13 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, count: tasks.length, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
     });
   } catch (e) {
-    logger.error("Erreur list tasks:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des tâches",
-    });
+    return next(e);
   }
 };
 
 // Dossier limité d'une intervention : ne renvoie pas les détails du parent
 // lorsqu'un acteur possède seulement un droit sur cette tâche.
-exports.readWorkspace = async (req, res) => {
+exports.readWorkspace = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Étape invalide' });
@@ -430,7 +424,7 @@ exports.readWorkspace = async (req, res) => {
    - ACL existante conservée
    - + GeoScope via jointure Service/Property + filtre Task.countryId/regionId
 ============================================================ */
-exports.listByService = async (req, res) => {
+exports.listByService = async (req, res, next) => {
   try {
     const serviceId = toSafeInt(req.params.id || req.params.serviceId);
     if (!serviceId) {
@@ -488,10 +482,7 @@ exports.listByService = async (req, res) => {
 
     return res.json({ tasks: tasks.map(addLabels) });
   } catch (e) {
-    logger.error("Erreur listByService:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des tâches",
-    });
+    return next(e);
   }
 };
 
@@ -500,7 +491,7 @@ exports.listByService = async (req, res) => {
    - ACL existante conservée
    - + GeoScope admin scoped
 ============================================================ */
-exports.updateStatus = async (req, res) => {
+exports.updateStatus = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const newStatus = String(req.body?.status || "").trim();
@@ -589,10 +580,7 @@ exports.updateStatus = async (req, res) => {
       task: addLabels(updated),
     });
   } catch (e) {
-    logger.error("Erreur updateStatus:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la mise à jour du statut",
-    });
+    return next(e);
   }
 };
 
@@ -601,7 +589,7 @@ exports.updateStatus = async (req, res) => {
    - admin global : OK
    - admin scoped : OK dans son scope
 ============================================================ */
-exports.assignAgent = async (req, res) => {
+exports.assignAgent = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const agentId = toSafeInt(req.body?.agentId);
@@ -692,9 +680,6 @@ exports.assignAgent = async (req, res) => {
       task: addLabels(updated),
     });
   } catch (e) {
-    logger.error("Erreur assignAgent:", e);
-    return res.status(500).json({
-      error: "Erreur lors de l'assignation de la tâche",
-    });
+    return next(e);
   }
 };

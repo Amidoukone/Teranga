@@ -26,7 +26,7 @@ const RESOLUTION_TO_STATUS = {
    Filtrage en JS via canAccessGeoResource (même pattern que exports.update) plutôt qu'une clause
    SQL sur une table jointe : volume de litiges attendu faible à ce stade, pas besoin d'optimiser.
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const statusFilter = req.query?.status;
     const where = statusFilter
@@ -54,8 +54,7 @@ exports.list = async (req, res) => {
 
     return res.status(200).json({ disputes: scoped });
   } catch (e) {
-    logger.error({ err: e }, 'dispute.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des litiges' });
+    return next(e);
   }
 };
 
@@ -64,7 +63,7 @@ exports.list = async (req, res) => {
    COMPLETED (section 2). Seul point d'entrée vers DISPUTED : la transition générique
    PATCH /:id/status l'exclut désormais (voir mission.controller.js updateStatus).
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -149,8 +148,7 @@ exports.create = async (req, res) => {
     return res.status(201).json({ dispute, mission: updatedMission });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'dispute.create.failed');
-    return res.status(500).json({ error: "Erreur lors de l'ouverture du litige" });
+    return next(e);
   }
 };
 
@@ -159,7 +157,7 @@ exports.create = async (req, res) => {
    mission. status:'investigating' = marque le premier contact ; resolution+resolutionNotes =
    clôt le litige (jamais sans justification écrite, cf. validateur).
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -251,7 +249,6 @@ exports.update = async (req, res) => {
     return res.status(200).json({ dispute, mission: updatedMission });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'dispute.update.failed');
-    return res.status(500).json({ error: 'Erreur lors du traitement du litige' });
+    return next(e);
   }
 };

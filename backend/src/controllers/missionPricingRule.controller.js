@@ -16,7 +16,6 @@ const {
   canAccessGeoResource,
 } = require('../utils/geoScope');
 const { selectedGeo } = require('../utils/selectedGeo');
-const logger = require('../utils/logger');
 const { resolveExecutionTerritory } = require('../services/executionTerritory.service');
 
 async function validateRuleScope(scope, tradeCategoryId) {
@@ -65,7 +64,7 @@ function resolveWriteScope(user, payload) {
   return { countryId, regionId: payload.regionId ?? null };
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const actorWhere = applyGeoScopeForModel({}, req.user, MissionPricingRule);
     if (actorWhere.id === 0) {
@@ -82,12 +81,11 @@ exports.list = async (req, res) => {
     return res.status(200).json({ pricingRules: rules });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'missionPricingRule.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des tarifs' });
+    return next(e);
   }
 };
 
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const scope = resolveWriteScope(req.user, req.body);
     await validateRuleScope(scope, req.body.tradeCategoryId);
@@ -107,12 +105,11 @@ exports.create = async (req, res) => {
     if (e.name === 'SequelizeUniqueConstraintError') {
       return res.status(409).json({ error: 'Une règle existe déjà pour ce périmètre exact' });
     }
-    logger.error({ err: e }, 'missionPricingRule.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création de la règle de tarification' });
+    return next(e);
   }
 };
 
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const rule = await MissionPricingRule.findByPk(req.params.id);
     if (!rule) return res.status(404).json({ error: 'Règle introuvable' });
@@ -130,12 +127,11 @@ exports.update = async (req, res) => {
     return res.status(200).json({ pricingRule: full });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'missionPricingRule.update.failed');
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour de la règle' });
+    return next(e);
   }
 };
 
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const rule = await MissionPricingRule.findByPk(req.params.id);
     if (!rule) return res.status(404).json({ error: 'Règle introuvable' });
@@ -151,7 +147,6 @@ exports.remove = async (req, res) => {
 
     return res.status(200).json({ message: 'Règle désactivée' });
   } catch (e) {
-    logger.error({ err: e }, 'missionPricingRule.remove.failed');
-    return res.status(500).json({ error: 'Erreur lors de la désactivation de la règle' });
+    return next(e);
   }
 };

@@ -10,7 +10,6 @@ const {
 } = require('../../models');
 const { canAccessGeoResource, getUserGeoScope } = require('../utils/geoScope');
 const { isGlobalAdmin } = require('../middleware/roles.middleware');
-const logger = require('../utils/logger');
 const {
   buildTerritoryWhere,
   activeOfferingWhere,
@@ -77,7 +76,7 @@ function preferMostSpecificAvailability(records) {
   return [...byDefinition.values()];
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const countryId = toSafeInt(req.query?.countryId);
     const regionId = req.query?.regionId == null ? null : toSafeInt(req.query.regionId);
@@ -112,12 +111,11 @@ exports.list = async (req, res) => {
     if (error?.original?.code === 'ER_NO_SUCH_TABLE' || error?.parent?.code === 'ER_NO_SUCH_TABLE') {
       return res.json({ catalog: [], configured: false });
     }
-    logger.error({ err: error }, 'service_catalog.list.failed');
-    return res.status(500).json({ error: 'Impossible de charger le catalogue de services' });
+    return next(error);
   }
 };
 
-exports.listForAdmin = async (req, res) => {
+exports.listForAdmin = async (req, res, next) => {
   try {
     const scope = isGlobalAdmin(req.user) ? req.query : getUserGeoScope(req.user);
     const territoryWhere = scope.regionId
@@ -137,12 +135,11 @@ exports.listForAdmin = async (req, res) => {
     });
     return res.json({ catalog: records.map(serializeAvailability) });
   } catch (error) {
-    logger.error({ err: error }, 'service_catalog.list_admin.failed');
-    return res.status(500).json({ error: 'Impossible de charger le catalogue local' });
+    return next(error);
   }
 };
 
-exports.updateAvailability = async (req, res) => {
+exports.updateAvailability = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide' });
@@ -176,8 +173,7 @@ exports.updateAvailability = async (req, res) => {
     });
     return res.json({ availability: serializeAvailability(refreshed) });
   } catch (error) {
-    logger.error({ err: error }, 'service_catalog.update_availability.failed');
-    return res.status(500).json({ error: 'Impossible de mettre a jour cette offre locale' });
+    return next(error);
   }
 };
 

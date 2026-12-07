@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { GeoProvider, useGeo } from './GeoContext';
+import { AuthProvider } from './AuthContext';
 import { getCountries } from '../services/countries';
 import { getRegions } from '../services/regions';
 import { getGeoSelection, setGeoSelection } from '../services/geo';
@@ -28,7 +29,7 @@ test('changing countries clears the old region before requests and ignores a lat
   let resolveMali;
   getRegions.mockImplementation(({ countryId }) => Number(countryId) === 1 ? new Promise((resolve) => { resolveMali = resolve; })
     : Promise.resolve([{ id: 20, countryId: 2, name: 'Abidjan' }, { id: 10, countryId: 1, name: 'Wrong server row' }]));
-  render(<GeoProvider><Controls /></GeoProvider>);
+  render(<AuthProvider><GeoProvider><Controls /></GeoProvider></AuthProvider>);
   await waitFor(() => expect(getRegions).toHaveBeenCalledWith({ countryId: 1 }));
   fireEvent.click(screen.getByRole('button', { name: 'Côte d’Ivoire' }));
   expect(storedDuringSelection).toEqual({ countryId: 2, regionId: null });

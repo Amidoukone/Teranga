@@ -3,7 +3,6 @@
 const { Activity, User } = require("../../models");
 const { Op } = require("sequelize");
 const { getPagination } = require("../utils/pagination");
-const logger = require("../utils/logger");
 
 function toSafeInt(v) {
   if (v === null || v === undefined || v === "") return null;
@@ -30,7 +29,7 @@ function isTrue(x) {
   return !!x;
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -77,14 +76,11 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error({ err: e, userId: req.user?.id || null }, "list activities failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des activités",
-    });
+    return next(e);
   }
 };
 
-exports.removeOne = async (req, res) => {
+exports.removeOne = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -104,14 +100,11 @@ exports.removeOne = async (req, res) => {
       deleted: count,
     });
   } catch (e) {
-    logger.error({ err: e, userId: req.user?.id || null }, "remove activity failed");
-    return res.status(500).json({
-      error: "Erreur lors de la suppression de l'activité",
-    });
+    return next(e);
   }
 };
 
-exports.cleanup = async (req, res) => {
+exports.cleanup = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -163,9 +156,6 @@ exports.cleanup = async (req, res) => {
       deleted: deleted || 0,
     });
   } catch (e) {
-    logger.error({ err: e, userId: req.user?.id || null }, "cleanup activities failed");
-    return res.status(500).json({
-      error: "Erreur lors du nettoyage des activités",
-    });
+    return next(e);
   }
 };

@@ -27,7 +27,15 @@ describe('projectPhase.controller update — cross-tenant reassignment guard', (
   beforeEach(() => {
     jest.clearAllMocks();
     ownProject = { id: 10, clientId: 1, createdAt: new Date(), countryId: 1, regionId: null };
-    phase = { id: 99, projectId: 10, title: 'Phase 1', update: jest.fn(async (fields) => Object.assign(phase, fields)) };
+    phase = {
+      id: 99,
+      projectId: 10,
+      title: 'Phase 1',
+      update: jest.fn(async (fields) => Object.assign(phase, fields)),
+      toJSON() {
+        return { id: this.id, projectId: this.projectId, title: this.title };
+      },
+    };
     ProjectPhase.findByPk.mockResolvedValue(phase);
     Project.findByPk.mockResolvedValue(ownProject);
   });

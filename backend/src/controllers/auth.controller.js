@@ -496,7 +496,7 @@ async function createClientUser({
   return { user, geoScope };
 }
 
-exports.register = async (req, res) => {
+exports.register = async (req, res, next) => {
   try {
     const rawEmail = req.body?.email;
     const rawPassword = req.body?.password;
@@ -609,15 +609,14 @@ exports.register = async (req, res) => {
       return res.status(400).json({ error: message });
     }
 
-    logger.error('Erreur register:', e);
-    return res.status(500).json({ error: "Erreur lors de l'inscription" });
+    return next(e);
   }
 };
 
 /* ======================================================
    🔑 Login (connexion)
 ====================================================== */
-exports.login = async (req, res) => {
+exports.login = async (req, res, next) => {
   try {
     const rawIdentifier = req.body?.identifier ?? req.body?.email ?? req.body?.phone;
     const rawPassword = req.body?.password;
@@ -659,8 +658,7 @@ exports.login = async (req, res) => {
       language: user.language || 'fr',
       });
     } catch (jwtErr) {
-      logger.error('Erreur signature JWT:', jwtErr.message);
-      return res.status(500).json({ error: 'Configuration serveur invalide (JWT)' });
+      return next(jwtErr);
     }
 
     const { rawToken, maxAge: refreshMaxAge } = await issueRefreshToken(user, req);
@@ -689,15 +687,14 @@ exports.login = async (req, res) => {
 
     return res.json(responseBody);
   } catch (e) {
-    logger.error('Erreur login:', e);
-    return res.status(500).json({ error: 'Erreur lors de la connexion' });
+    return next(e);
   }
 };
 
 /* ======================================================
    👤 /auth/me — Profil utilisateur courant
 ====================================================== */
-exports.me = async (req, res) => {
+exports.me = async (req, res, next) => {
   try {
     // req.user est posé par ton auth.middleware (JWT)
     const userId = req.user?.id;
@@ -735,15 +732,14 @@ exports.me = async (req, res) => {
 
     return res.json(responseBody);
   } catch (e) {
-    logger.error('Erreur /auth/me:', e);
-    return res.status(500).json({ error: 'Erreur' });
+    return next(e);
   }
 };
 
 /* ======================================================
    🌐 /auth/me — Mise a jour profil (langue)
 ====================================================== */
-exports.updateMe = async (req, res) => {
+exports.updateMe = async (req, res, next) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -820,15 +816,14 @@ exports.updateMe = async (req, res) => {
       const message = field === 'phone' ? 'Téléphone déjà utilisé' : 'Email déjà utilisé';
       return res.status(409).json({ error: message });
     }
-    logger.error('Erreur /auth/me PATCH:', e);
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour du profil' });
+    return next(e);
   }
 };
 
 /* ======================================================
    🔄 Refresh token (rotation + blacklist safe)
 ====================================================== */
-exports.refresh = async (req, res) => {
+exports.refresh = async (req, res, next) => {
   try {
     const cookieRefresh = req.cookies?.[COOKIE_REFRESH];
     const rawRefresh = cookieRefresh || req.body?.refreshToken || null;
@@ -903,15 +898,14 @@ exports.refresh = async (req, res) => {
 
     return res.json(responseBody);
   } catch (e) {
-    logger.error('Erreur refresh:', e);
-    return res.status(500).json({ error: 'Erreur lors du refresh' });
+    return next(e);
   }
 };
 
 /* ======================================================
    🚪 Logout (révocation + blacklist)
 ====================================================== */
-exports.logout = async (req, res) => {
+exports.logout = async (req, res, next) => {
   try {
     const refreshCandidates = Array.from(
       new Set(
@@ -939,7 +933,7 @@ exports.logout = async (req, res) => {
 
     if (accessToken) {
       try {
-        const payload = jwt.verify(accessToken, process.env.JWT_SECRET);
+        const payload = jwt.verify(accessToken, process.env.JWT_SECRET, { algorithms: ['HS256'] });
         await blacklistAccessPayload(payload);
       } catch (err) {
         // ignore invalid token
@@ -949,43 +943,42 @@ exports.logout = async (req, res) => {
     clearAuthCookies(res);
     return res.json({ message: 'Déconnexion réussie' });
   } catch (e) {
-    logger.error('Erreur logout:', e);
-    return res.status(500).json({ error: 'Erreur lors de la déconnexion' });
+    return next(e);
   }
 };
 
 /* ======================================================
    Mot de passe oublie (demande de reset)
 ====================================================== */
-exports.forgotPassword = async (req, res) => {
+exports.forgotPassword = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Reset mot de passe (token)
 ====================================================== */
-exports.resetPassword = async (req, res) => {
+exports.resetPassword = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Reset mot de passe (recovery code)
 ====================================================== */
-exports.recoverWithCode = async (req, res) => {
+exports.recoverWithCode = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Regenerer recovery codes (auth)
 ====================================================== */
-exports.regenerateRecoveryCodes = async (req, res) => {
+exports.regenerateRecoveryCodes = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Changer mot de passe (auth)
 ====================================================== */
-exports.changePassword = async (req, res) => {
+exports.changePassword = async (req, res, next) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -1037,10 +1030,7 @@ exports.changePassword = async (req, res) => {
       message: 'Mot de passe modifie. Veuillez vous reconnecter.',
     });
   } catch (e) {
-    logger.error('Erreur changePassword:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors du changement de mot de passe' });
+    return next(e);
   }
 };
 

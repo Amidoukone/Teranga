@@ -169,7 +169,7 @@ function addLabels(service) {
    - multi-pays SAFE
    - admin global / admin scoped OK
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     let {
       propertyId,
@@ -346,17 +346,14 @@ exports.create = async (req, res) => {
       service: addLabels(full),
     });
   } catch (e) {
-    logger.error({ err: e }, "service.create.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la création du service",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    📄 LISTE DES SERVICES CLIENT / ADMIN
 ============================================================ */
-exports.listClient = async (req, res) => {
+exports.listClient = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 25, 100);
     const { clientId } = req.query;
@@ -501,17 +498,14 @@ exports.listClient = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error({ err: e }, "service.list_client.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des services",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    🧾 LISTE TOUTES LES DEMANDES (ADMIN)
 ============================================================ */
-exports.listAll = async (req, res) => {
+exports.listAll = async (req, res, next) => {
   try {
     if (req.user.role !== "admin")
       return res.status(403).json({ error: "Accès interdit" });
@@ -635,10 +629,7 @@ exports.listAll = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error({ err: e }, "service.list_all.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des services",
-    });
+    return next(e);
   }
 };
 
@@ -648,7 +639,7 @@ exports.listAll = async (req, res) => {
 /* ============================================================
    👔 ADMIN ASSIGNE UN AGENT
 ============================================================ */
-exports.assignAgent = async (req, res) => {
+exports.assignAgent = async (req, res, next) => {
   try {
     if (req.user.role !== "admin")
       return res.status(403).json({ error: "Accès interdit" });
@@ -764,7 +755,7 @@ exports.assignAgent = async (req, res) => {
    ✏️ MISE À JOUR D’UN SERVICE
    - admin scoped SAFE
 ============================================================ */
-exports.updateService = async (req, res) => {
+exports.updateService = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const service = await Service.findByPk(id);
@@ -932,17 +923,14 @@ exports.updateService = async (req, res) => {
       service: addLabels(full),
     });
   } catch (e) {
-    logger.error({ err: e }, "service.update.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la mise à jour du service",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    ❌ SUPPRESSION D’UN SERVICE
 ============================================================ */
-exports.deleteService = async (req, res) => {
+exports.deleteService = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const service = await Service.findByPk(id);
@@ -963,17 +951,14 @@ exports.deleteService = async (req, res) => {
 
     return res.json({ message: "Service supprimé" });
   } catch (e) {
-    logger.error({ err: e }, "service.delete.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la suppression",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    🧑‍🔧 LISTE DES SERVICES ASSIGNÉS À UN AGENT
 ============================================================ */
-exports.listAgent = async (req, res) => {
+exports.listAgent = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 25, 100);
     const view = toTrimOrNull(req.query?.view);
@@ -1058,17 +1043,14 @@ exports.listAgent = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error({ err: e }, "service.list_agent.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des services",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    🚀 AGENT DÉMARRE UN SERVICE
 ============================================================ */
-exports.startService = async (req, res) => {
+exports.startService = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const service = await sequelize.transaction(async (transaction) => {
@@ -1094,17 +1076,14 @@ exports.startService = async (req, res) => {
     });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, "service.start.failed");
-    return res.status(500).json({
-      error: "Erreur lors du démarrage du service",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    ✅ AGENT TERMINE UN SERVICE
 ============================================================ */
-exports.completeService = async (req, res) => {
+exports.completeService = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const service = await sequelize.transaction(async (transaction) => {
@@ -1142,7 +1121,7 @@ exports.completeService = async (req, res) => {
    Le bouton dedie evite de laisser le frontend modifier librement
    le statut et garantit la transition completed -> validated.
 ============================================================ */
-exports.validateService = async (req, res) => {
+exports.validateService = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const service = await sequelize.transaction(async (transaction) => {
@@ -1177,7 +1156,7 @@ exports.validateService = async (req, res) => {
    serviceNotification.service.js) pour ouvrir le service lui-même plutôt que ses tâches,
    puisque tous les services n'ont pas forcément de tâches associées.
 ============================================================ */
-exports.getById = async (req, res) => {
+exports.getById = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     const service = await Service.findByPk(id, {
@@ -1212,7 +1191,6 @@ exports.getById = async (req, res) => {
     ]);
     return res.json({ service: { ...addLabels(service), completion, assistancePhone, paymentState } });
   } catch (e) {
-    logger.error({ err: e }, "service.getById.failed");
-    return res.status(500).json({ error: "Erreur lors de la récupération du service" });
+    return next(e);
   }
 };

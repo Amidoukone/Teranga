@@ -26,7 +26,6 @@ const { Op } = require('sequelize');
 const { getUserGeoScope, isGlobalAdmin } = require('../utils/geoScope');
 const { loadPilotReadiness } = require('../services/pilotReadiness.service');
 const { syncCountryTerritories } = require('../services/territorialSync.service');
-const logger = require('../utils/logger');
 
 /* ======================================================
    Helpers
@@ -145,7 +144,7 @@ async function cascadeDeleteCountry(country, transaction) {
    - Par défaut : pays actifs uniquement
    - Admin : ?includeInactive=true -> inclut inactifs
 ====================================================== */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const includeInactive =
       isGlobalAdmin(req.user) && String(req.query?.includeInactive) === 'true';
@@ -177,17 +176,14 @@ exports.list = async (req, res) => {
 
     return res.json({ countries: rows });
   } catch (e) {
-    logger.error('list countries:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des pays' });
+    return next(e);
   }
 };
 
 /* ======================================================
    CREATE (admin)
 ====================================================== */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!requireGlobalAdmin(req, res)) return;
 
@@ -237,15 +233,14 @@ exports.create = async (req, res) => {
       });
     }
 
-    logger.error('create country:', e);
-    return res.status(500).json({ error: 'Erreur lors de la création du pays' });
+    return next(e);
   }
 };
 
 /* ======================================================
    UPDATE (admin)
 ====================================================== */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!requireGlobalAdmin(req, res)) return;
 
@@ -347,17 +342,14 @@ exports.update = async (req, res) => {
       });
     }
 
-    logger.error('update country:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la mise à jour du pays' });
+    return next(e);
   }
 };
 
 /* ======================================================
    DELETE (admin)
 ====================================================== */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!requireGlobalAdmin(req, res)) return;
 
@@ -373,9 +365,6 @@ exports.remove = async (req, res) => {
 
     return res.json({ success: true });
   } catch (e) {
-    logger.error('delete country:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la suppression du pays' });
+    return next(e);
   }
 };

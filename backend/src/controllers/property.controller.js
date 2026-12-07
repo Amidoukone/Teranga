@@ -397,7 +397,7 @@ async function deleteImageKitFiles(photoObjects = []) {
 /* ============================================================
    LIST all (client/admin/agent) + scope
 ============================================================ */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     if (!/^[1-9][0-9]*$/.test(String(req.params.id || ''))) return res.status(400).json({ error: 'Identifiant de bien invalide' });
     const property = await Property.findByPk(req.params.id, { include: [{ model: User, as: 'owner', attributes: ['id', 'firstName', 'lastName', 'email', 'country'] }] });
@@ -409,12 +409,11 @@ exports.detail = async (req, res) => {
     if (!isOwningClient && !isGlobalAdmin(req.user) && !canAccessByGeoScope(req.user, property)) return res.status(403).json({ error: 'Bien hors scope géographique' });
     return res.json({ property: addLabels(property) });
   } catch (error) {
-    logger.error({ err: error }, 'property.detail.failed');
-    return res.status(500).json({ error: 'Impossible de consulter le bien' });
+    return next(error);
   }
 };
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req);
     const { clientId, q } = req.query || {};
@@ -491,17 +490,14 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, total: count },
     });
   } catch (e) {
-    logger.error('property.list.failed:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des biens' });
+    return next(e);
   }
 };
 
 /* ============================================================
    LIST by client (ADMIN/MASTER) + scope
 ============================================================ */
-exports.listByClient = async (req, res) => {
+exports.listByClient = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -541,17 +537,14 @@ exports.listByClient = async (req, res) => {
       pagination: { page, limit, offset, total: count },
     });
   } catch (e) {
-    logger.error('property.list_by_client.failed:', e);
-    return res.status(500).json({
-      error: 'Erreur lors de la récupération des biens du client',
-    });
+    return next(e);
   }
 };
 
 /* ============================================================
    CREATE Property
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const {
       ownerId,
@@ -746,15 +739,14 @@ exports.create = async (req, res) => {
           'Stockage des images indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.',
       });
     }
-    logger.error('property.create.failed:', e);
-    return res.status(500).json({ error: 'Erreur lors de la création du bien' });
+    return next(e);
   }
 };
 
 /* ============================================================
    UPDATE Property
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide' });
@@ -961,17 +953,14 @@ exports.update = async (req, res) => {
           'Stockage des images indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.',
       });
     }
-    logger.error('property.update.failed:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la mise à jour' });
+    return next(e);
   }
 };
 
 /* ============================================================
    DELETE Property
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide' });
@@ -1001,10 +990,7 @@ exports.remove = async (req, res) => {
 
     return res.json({ message: 'Bien supprimé' });
   } catch (e) {
-    logger.error('property.delete.failed:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la suppression' });
+    return next(e);
   }
 };
 

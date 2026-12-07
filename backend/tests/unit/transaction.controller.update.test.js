@@ -61,8 +61,10 @@ test('a successful replacement saves the new receipt before removing the old loc
 test('a failed database update cleans only the newly uploaded receipt', async () => {
   record.save.mockRejectedValueOnce(new Error('Database unavailable'));
   const res = response();
-  await controller.update(req({ description: 'Correction' }), res);
-  expect(res.status).toHaveBeenCalledWith(500);
+  const next = jest.fn();
+  await controller.update(req({ description: 'Correction' }), res, next);
+  expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: 'Database unavailable' }));
+  expect(res.status).not.toHaveBeenCalledWith(500);
   expect(fs.promises.unlink).toHaveBeenCalledTimes(1);
   expect(fs.promises.unlink).toHaveBeenCalledWith(expect.not.stringMatching(/previous\.pdf$/));
 });
@@ -85,8 +87,10 @@ test('relinking to a different project resynchronizes the transaction owner, not
 test('a failed transaction creation removes its newly uploaded receipt', async () => {
   Transaction.create.mockRejectedValueOnce(new Error('Database unavailable'));
   const res = response();
-  await controller.create(req({ type: 'expense', amount: 50 }), res);
-  expect(res.status).toHaveBeenCalledWith(500);
+  const next = jest.fn();
+  await controller.create(req({ type: 'expense', amount: 50 }), res, next);
+  expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: 'Database unavailable' }));
+  expect(res.status).not.toHaveBeenCalledWith(500);
   expect(fs.promises.writeFile).toHaveBeenCalledTimes(1);
   expect(fs.promises.unlink).toHaveBeenCalledTimes(1);
 });

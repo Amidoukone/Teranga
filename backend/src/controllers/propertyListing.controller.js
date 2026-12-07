@@ -124,7 +124,7 @@ async function uploadListingPhotos(files) {
    GET /api/v1/property-listings — public, sans auth. Filtres optionnels countryId/regionId/city.
    Seules les annonces 'available' sont exposées.
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const where = { status: 'available' };
     const countryId = Number.parseInt(req.query?.countryId, 10);
@@ -142,8 +142,7 @@ exports.list = async (req, res) => {
 
     return res.json({ listings: listings.map(toPublicDTO) });
   } catch (e) {
-    logger.error({ err: e }, 'propertyListing.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des annonces' });
+    return next(e);
   }
 };
 
@@ -151,7 +150,7 @@ exports.list = async (req, res) => {
    GET /api/v1/property-listings/:id — public, sans auth. Page individuelle partageable.
    404 si l'annonce n'est plus disponible (louée/vendue/supprimée) plutôt que de l'exposer.
 ============================================================ */
-exports.getOne = async (req, res) => {
+exports.getOne = async (req, res, next) => {
   try {
     const listing = await PropertyListing.findOne({
       where: { id: req.params.id, status: 'available' },
@@ -161,15 +160,14 @@ exports.getOne = async (req, res) => {
 
     return res.json({ listing: toPublicDTO(listing) });
   } catch (e) {
-    logger.error({ err: e }, 'propertyListing.getOne.failed');
-    return res.status(500).json({ error: "Erreur lors de la récupération de l'annonce" });
+    return next(e);
   }
 };
 
 /* ============================================================
    GET /api/v1/property-listings/admin — admin/master, scope géographique, tous statuts.
 ============================================================ */
-exports.listForAdmin = async (req, res) => {
+exports.listForAdmin = async (req, res, next) => {
   try {
     let where = applyGeoScopeForModel({}, req.user, PropertyListing);
     if (where.id === 0) return res.status(403).json({ error: 'Accès interdit' });
@@ -185,15 +183,14 @@ exports.listForAdmin = async (req, res) => {
     return res.json({ listings });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'propertyListing.list_for_admin.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des annonces' });
+    return next(e);
   }
 };
 
 /* ============================================================
    POST /api/v1/property-listings — admin/master. multipart (champs + `photos`).
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const scope = resolveWriteScope(req.user, req.body);
     const photos = await uploadListingPhotos(req.files);
@@ -219,8 +216,7 @@ exports.create = async (req, res) => {
     if (e.code === PROPERTY_LISTING_MEDIA_STORAGE_ERROR_CODE) {
       return res.status(503).json({ error: 'Stockage des photos indisponible pour le moment.' });
     }
-    logger.error({ err: e }, 'propertyListing.create.failed');
-    return res.status(500).json({ error: "Erreur lors de la création de l'annonce" });
+    return next(e);
   }
 };
 
@@ -228,7 +224,7 @@ exports.create = async (req, res) => {
    PUT /api/v1/property-listings/:id — admin/master, scope géographique. Nouvelles photos =
    remplacement complet (pas d'ajout/retrait unitaire, cohérent avec la simplicité voulue).
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const listing = await PropertyListing.findByPk(req.params.id);
     if (!listing) return res.status(404).json({ error: 'Annonce introuvable' });
@@ -254,8 +250,7 @@ exports.update = async (req, res) => {
     await listing.update(updates);
     return res.json({ listing });
   } catch (e) {
-    logger.error({ err: e }, 'propertyListing.update.failed');
-    return res.status(500).json({ error: "Erreur lors de la mise à jour de l'annonce" });
+    return next(e);
   }
 };
 
@@ -263,7 +258,7 @@ exports.update = async (req, res) => {
    DELETE /api/v1/property-listings/:id — admin/master, scope géographique. Suppression physique
    assumée (docs/BRAINSTORM_ECOSYSTEME_TERANGA.md §7 : "on le supprime directement").
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const listing = await PropertyListing.findByPk(req.params.id);
     if (!listing) return res.status(404).json({ error: 'Annonce introuvable' });
@@ -274,7 +269,6 @@ exports.remove = async (req, res) => {
     await listing.destroy();
     return res.json({ message: 'Annonce supprimée' });
   } catch (e) {
-    logger.error({ err: e }, 'propertyListing.remove.failed');
-    return res.status(500).json({ error: "Erreur lors de la suppression de l'annonce" });
+    return next(e);
   }
 };

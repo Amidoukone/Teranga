@@ -8,15 +8,13 @@ const { coordinateMission, TERMINAL } = require('../services/missionCoordination
 const { loadFieldReadiness } = require('../services/fieldReadiness.service');
 const { coordinateWork, advanceWork, completionReadiness, modelFor, TERMINAL: WORK_TERMINAL } = require('../services/workCoordination.service');
 const { agentLoad } = require('../services/agentCapacity.service');
-const logger = require('../utils/logger');
 
-function handleError(error, res) {
+function handleError(error, res, next) {
   if (error.status) return res.status(error.status).json({ error: error.message });
   if (error.original?.code === 'ER_NO_SUCH_TABLE' || error.parent?.code === 'ER_NO_SUCH_TABLE') {
     return res.status(503).json({ error: 'La préparation de la coordination doit être terminée avant son utilisation.', code: 'COORDINATION_MIGRATION_REQUIRED' });
   }
-  logger.error({ err: error }, 'operations.request.failed');
-  return res.status(500).json({ error: 'Impossible de charger le suivi opérationnel' });
+  return next(error);
 }
 
 function queueFilters(req, alias, textField) {
@@ -40,7 +38,7 @@ function queueOrder(alias) {
   ];
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     if (req.query.entityType && req.query.entityType !== 'service') return await listWork(req, res);
     const clauses = queueFilters(req, 'coordination', 'title');
@@ -77,7 +75,7 @@ exports.list = async (req, res) => {
       distinct: true, subQuery: false,
     });
     return res.json({ items: rows, pagination: { ...pagination, total: count }, serverTime: new Date().toISOString() });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
 
 async function listWork(req, res) {
@@ -109,14 +107,14 @@ async function listWork(req, res) {
     coordination: row.workCoordination })), pagination: { ...pagination, total: count }, serverTime: new Date().toISOString() });
 }
 
-exports.updateWork = async (req, res) => {
+exports.updateWork = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Identifiant invalide' });
     return res.json({ coordination: await coordinateWork(req.params.type, id, { configure: req.body, actor: req.user }) });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
-exports.capacity = async (req, res) => {
+exports.capacity = async (req, res, next) => {
   try {
     if (req.user.role !== 'agent') return res.status(403).json({ error: 'Espace réservé aux agents' });
     const [capacity] = await db.AgentCapacity.findOrCreate({ where: { userId: req.user.id }, defaults: { available: false, maxConcurrent: 1 } });
@@ -129,9 +127,9 @@ exports.capacity = async (req, res) => {
     const value = capacity.toJSON();
     const fresh = Boolean(value.availableUntil && new Date(value.availableUntil) > new Date());
     return res.json({ capacity: { ...value, available: value.available && fresh, availabilityExpired: value.available && !fresh }, activeAssignments: await agentLoad(req.user.id) });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
-exports.mine = async (req, res) => {
+exports.mine = async (req, res, next) => {
   try {
     if (req.user.role !== 'agent') return res.status(403).json({ error: 'Espace réservé aux agents' });
     const operations = await db.WorkCoordination.findAll({ where: { executorUserId: req.user.id, state: { [Op.ne]: 'closed' } }, order: [['nextActionAt', 'ASC']], limit: 100 });
@@ -143,17 +141,17 @@ exports.mine = async (req, res) => {
       items.push({ ...resource.toJSON(), entityType: operation.entityType, coordination: operation });
     }
     return res.json({ items });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
-exports.advance = async (req, res) => {
+exports.advance = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Identifiant invalide' });
     return res.json({ resource: await advanceWork(req.params.type, id, req.user, req.body) });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
 
-exports.detailWork = async (req, res) => {
+exports.detailWork = async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Identifiant invalide' });
@@ -169,24 +167,24 @@ exports.detailWork = async (req, res) => {
       ? await completionReadiness(type, id, req.user) : null;
     res.set('Cache-Control', 'no-store');
     return res.json({ item: { ...resource.toJSON(), entityType: type, coordination: operation }, canAdvance: staff, canValidate: type === 'project' && own, readiness });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
 
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const serviceId = Number(req.params.id);
     if (!Number.isSafeInteger(serviceId) || serviceId <= 0) return res.status(400).json({ error: 'Identifiant invalide' });
     const operation = await coordinateMission(serviceId, { configure: req.body, actor: req.user });
     return res.json({ coordination: operation });
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };
 
-exports.readiness = async (req, res) => {
+exports.readiness = async (req, res, next) => {
   try {
     const countryId = Number(req.query.countryId || req.user.countryId);
     const regionId = Number(req.query.regionId || req.user.regionId) || null;
     if (!Number.isSafeInteger(countryId) || countryId <= 0) return res.status(400).json({ error: 'Choisissez un pays pour vérifier sa préparation' });
     if (!canAccessGeoResource({ countryId, regionId }, req.user)) return res.status(403).json({ error: 'Pays hors de votre périmètre' });
     return res.json(await loadFieldReadiness(db, { countryId, regionId }));
-  } catch (error) { return handleError(error, res); }
+  } catch (error) { return handleError(error, res, next); }
 };

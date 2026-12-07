@@ -4,7 +4,6 @@ const { Notification, User } = require("../../models");
 const { readOperationNotice } = require('../services/operationUpdates.service');
 const { Op } = require("sequelize");
 const { getPagination } = require("../utils/pagination");
-const logger = require('../utils/logger');
 const {
   getNotificationSummary,
   invalidateNotificationSummary,
@@ -35,7 +34,7 @@ function isTrue(x) {
   return !!x;
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -78,14 +77,11 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error("list notifications:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des notifications",
-    });
+    return next(e);
   }
 };
 
-exports.summary = async (req, res) => {
+exports.summary = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -94,14 +90,11 @@ exports.summary = async (req, res) => {
     const data = await getNotificationSummary(req.user.id);
     return res.json(data);
   } catch (e) {
-    logger.error("notifications summary:", e);
-    return res.status(500).json({
-      error: "Erreur lors du chargement des indicateurs",
-    });
+    return next(e);
   }
 };
 
-exports.markRead = async (req, res) => {
+exports.markRead = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -134,15 +127,12 @@ exports.markRead = async (req, res) => {
       notification: notif.toJSON ? notif.toJSON() : notif,
     });
   } catch (e) {
-    logger.error("markRead notification:", e);
     if (e.status) return res.status(e.status).json({ error: e.message });
-    return res.status(500).json({
-      error: "Erreur lors de la mise à jour de la notification",
-    });
+    return next(e);
   }
 };
 
-exports.markAllRead = async (req, res) => {
+exports.markAllRead = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -160,14 +150,11 @@ exports.markAllRead = async (req, res) => {
       updated: count || 0,
     });
   } catch (e) {
-    logger.error("markAllRead notification:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la mise à jour des notifications",
-    });
+    return next(e);
   }
 };
 
-exports.removeOne = async (req, res) => {
+exports.removeOne = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -191,14 +178,11 @@ exports.removeOne = async (req, res) => {
       deleted: count,
     });
   } catch (e) {
-    logger.error("removeOne notification failed:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la suppression de la notification",
-    });
+    return next(e);
   }
 };
 
-exports.cleanup = async (req, res) => {
+exports.cleanup = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -245,9 +229,6 @@ exports.cleanup = async (req, res) => {
       deleted: deleted || 0,
     });
   } catch (e) {
-    logger.error("cleanup notifications failed:", e);
-    return res.status(500).json({
-      error: "Erreur lors du nettoyage des notifications",
-    });
+    return next(e);
   }
 };

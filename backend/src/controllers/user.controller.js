@@ -14,6 +14,7 @@ const {
 } = require('../services/userAccess.service');
 const { invalidateAuthUserCache } = require('../services/authCache.service');
 const { selectedGeo } = require('../utils/selectedGeo');
+const { getPagination } = require('../utils/pagination');
 const logger = require('../utils/logger');
 const { normalizePhone, isValidPhone } = require('../utils/contactIdentity');
 
@@ -127,7 +128,7 @@ function normalizeLanguage(input) {
  * - erreurs DB de contrainte => 409
  * - sinon => 500
  */
-function sendError(res, err, fallbackMessage = 'Erreur serveur') {
+function sendError(res, err, next) {
   if (err?.status) {
     return res.status(err.status).json({ error: err.message });
   }
@@ -136,8 +137,7 @@ function sendError(res, err, fallbackMessage = 'Erreur serveur') {
     return res.status(409).json({ error: 'Conflit : valeur déjà existante' });
   }
 
-  logger.error({ err }, 'Unexpected error in user.controller');
-  return res.status(500).json({ error: fallbackMessage });
+  return next(err);
 }
 
 /* =========================================================
@@ -308,7 +308,7 @@ async function resolveGeoScopeInput(body = {}) {
 ========================================================= */
 
 /** 🔹 Créer un agent (admin only, scope imposé si admin scoped) */
-exports.createAgent = async (req, res) => {
+exports.createAgent = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -338,7 +338,7 @@ exports.createAgent = async (req, res) => {
     try {
       countryIso2 = normalizeCountry(country);
     } catch (err) {
-      return sendError(res, err, 'Erreur normalisation pays');
+      return sendError(res, err, next);
     }
 
     const exists = await User.findOne({ where: { email } });
@@ -376,13 +376,12 @@ exports.createAgent = async (req, res) => {
       agent: toSafeUser(agent),
     });
   } catch (e) {
-    logger.error({ err: e }, 'Erreur creation agent');
-    return res.status(500).json({ error: 'Erreur lors de la création de l’agent' });
+    return next(e);
   }
 };
 
 /** 🔹 Lister les utilisateurs par rôle (admin only) */
-exports.listByRole = async (req, res) => {
+exports.listByRole = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -469,43 +468,59 @@ exports.listByRole = async (req, res) => {
     if (selection.regionId) selectionClauses.push({ regionId: selection.regionId });
     finalWhere = { [Op.and]: [finalWhere, ...selectionClauses] };
 
-    const users = await User.findAll({
+    const attributes = [
+      'id',
+      'email',
+      'firstName',
+      'lastName',
+      'phone',
+      'country',
+      'countryId',
+      'regionId',
+      'role',
+      'createdAt',
+      'updatedAt',
+    ];
+    const order = [['createdAt', 'DESC']];
+
+    // Pagination opt-in : si ni `page` ni `limit` ne sont fournis, on garde le
+    // comportement historique (liste complète) pour ne pas casser les pages
+    // admin qui n'affichent pas encore de pagination.
+    const paginationRequested =
+      req.query.page !== undefined || req.query.limit !== undefined;
+
+    if (!paginationRequested) {
+      const users = await User.findAll({ where: finalWhere, attributes, order });
+      return res.json({ users });
+    }
+
+    const { limit, offset, page } = getPagination(req, 50, 500);
+    const { rows, count } = await User.findAndCountAll({
       where: finalWhere,
-      attributes: [
-        'id',
-        'email',
-        'firstName',
-        'lastName',
-        'phone',
-        'country',
-        'countryId',
-        'regionId',
-        'role',
-        'createdAt',
-        'updatedAt',
-      ],
-      order: [['createdAt', 'DESC']],
+      attributes,
+      order,
+      limit,
+      offset,
     });
 
-    return res.json({ users });
+    return res.json({
+      users: rows,
+      pagination: { page, limit, offset, total: count },
+    });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'Erreur listByRole');
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des utilisateurs' });
+    return next(e);
   }
 };
 
 /** 🔹 Profil de l’utilisateur connecté */
-exports.me = async (req, res) => {
+exports.me = async (req, res, next) => {
   try {
     const me = await User.findByPk(req.user.id);
     if (!me) return res.status(404).json({ error: 'Utilisateur introuvable' });
     return res.json({ user: toSafeUser(me) });
   } catch (e) {
-    logger.error({ err: e }, 'Erreur me');
-    return res.status(500).json({ error: 'Erreur lors de la récupération du profil' });
+    return next(e);
   }
 };
 
@@ -515,7 +530,7 @@ exports.me = async (req, res) => {
 ========================================================= */
 
 /** 🔹 Créer un utilisateur (admin only) */
-exports.createUser = async (req, res) => {
+exports.createUser = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -588,7 +603,7 @@ exports.createUser = async (req, res) => {
     try {
       normalizedCountry = normalizeCountry(country);
     } catch (err) {
-      return sendError(res, err, 'Erreur normalisation pays');
+      return sendError(res, err, next);
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
@@ -600,7 +615,7 @@ exports.createUser = async (req, res) => {
       try {
         resolvedScope = await resolveGeoScopeInput(req.body);
       } catch (err) {
-        return sendError(res, err, 'Erreur résolution périmètre');
+        return sendError(res, err, next);
       }
     }
 
@@ -620,12 +635,12 @@ exports.createUser = async (req, res) => {
 
     return res.status(201).json({ user: toSafeUser(u) });
   } catch (e) {
-    return sendError(res, e, 'Erreur création utilisateur');
+    return sendError(res, e, next);
   }
 };
 
 /** 🔹 Lire un utilisateur par ID (admin only + scope enforced) */
-exports.getById = async (req, res) => {
+exports.getById = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -648,12 +663,12 @@ exports.getById = async (req, res) => {
 
     return res.json({ user: toSafeUser(u) });
   } catch (e) {
-    return sendError(res, e, 'Erreur lecture utilisateur');
+    return sendError(res, e, next);
   }
 };
 
 /** 🔹 Mettre à jour un utilisateur (admin only + scope + role hardening) */
-exports.updateUser = async (req, res) => {
+exports.updateUser = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -716,7 +731,7 @@ exports.updateUser = async (req, res) => {
       try {
         normalizedCountry = normalizeCountry(country);
       } catch (err) {
-        return sendError(res, err, 'Erreur normalisation pays');
+        return sendError(res, err, next);
       }
     }
 
@@ -730,7 +745,7 @@ exports.updateUser = async (req, res) => {
       try {
         resolvedScope = await resolveGeoScopeInput(req.body);
       } catch (err) {
-        return sendError(res, err, 'Erreur résolution périmètre');
+        return sendError(res, err, next);
       }
 
       if (resolvedScope?.hasGeoInput) {
@@ -781,12 +796,12 @@ exports.updateUser = async (req, res) => {
 
     return res.json({ user: toSafeUser(u) });
   } catch (e) {
-    return sendError(res, e, 'Erreur mise à jour utilisateur');
+    return sendError(res, e, next);
   }
 };
 
 /** 🔹 Supprimer un utilisateur (admin only + scope + global-only for admins) */
-exports.deleteUser = async (req, res) => {
+exports.deleteUser = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -809,12 +824,12 @@ exports.deleteUser = async (req, res) => {
     invalidateAuthUserCache(u.id);
     return res.json({ message: 'Utilisateur supprimé' });
   } catch (e) {
-    return sendError(res, e, 'Erreur suppression utilisateur');
+    return sendError(res, e, next);
   }
 };
 
 /** 🔐 Reset manuel du mot de passe (admin/master) + audit */
-exports.manualPasswordReset = async (req, res) => {
+exports.manualPasswordReset = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -911,12 +926,12 @@ exports.manualPasswordReset = async (req, res) => {
       },
     });
   } catch (e) {
-    return sendError(res, e, 'Erreur lors de la réinitialisation manuelle');
+    return sendError(res, e, next);
   }
 };
 
 /** 📜 Historique audit reset manuel par utilisateur (admin/master) */
-exports.listManualPasswordResetAudit = async (req, res) => {
+exports.listManualPasswordResetAudit = async (req, res, next) => {
   try {
     if (!req.user || req.user.role !== 'admin') {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -985,6 +1000,6 @@ exports.listManualPasswordResetAudit = async (req, res) => {
       })),
     });
   } catch (e) {
-    return sendError(res, e, "Erreur lors de la lecture de l'historique");
+    return sendError(res, e, next);
   }
 };

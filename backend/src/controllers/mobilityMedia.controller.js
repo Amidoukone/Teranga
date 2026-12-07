@@ -61,7 +61,7 @@ async function storeMobilityMedia(file, kindConfig) {
   return uploaded;
 }
 
-exports.upload = async (req, res) => {
+exports.upload = async (req, res, next) => {
   try {
     const provider = await Provider.findByPk(req.params.id);
     if (!provider) return res.status(404).json({ error: "Prestataire introuvable" });
@@ -95,8 +95,7 @@ exports.upload = async (req, res) => {
     if (error?.code === MOBILITY_MEDIA_STORAGE_ERROR_CODE) {
       return res.status(503).json({ error: error.message });
     }
-    logger.error({ err: error }, "mobility_media.upload.failed");
-    return res.status(500).json({ error: "Erreur lors de l'envoi du document Mobilite" });
+    return next(error);
   }
 };
 

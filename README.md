@@ -4,6 +4,7 @@
 Mettre en place Teranga comme une franchise panafricaine pilotée par un siège central (Teranga OS) et opérée localement par pays/région, afin d’assurer des standards communs tout en permettant l’adaptation locale et l’inclusion de toutes les diasporas africaines.
 
 ## Documentation de référence
+- [Audit global : sécurité, maintenabilité, scalabilité du 6 décembre 2026](docs/AUDIT_GLOBAL_SECURITE_ARCHITECTURE_2026-12-06.md)
 - [Audit de cohérence et de fiabilité : erreurs silencieuses, bugs et incohérences du 3 novembre 2026](docs/AUDIT_COHERENCE_FIABILITE_2026-11-03.md)
 - [Plan de migration du frontend CRA vers Vite : inventaire, compatibilité et étapes](docs/PLAN_MIGRATION_FRONTEND_VITE.md)
 - [Barre supérieure simplifiée : navigation par rôle, territoire, informations et menu de compte](docs/TOPBAR_SIMPLIFIEE_2026-10-27.md)
