@@ -3,20 +3,18 @@ const { Op } = require('sequelize');
 const db = require('../../models');
 const { listOperationUpdates, findOperationUpdate, updateVersion } = require('../services/operationUpdates.service');
 const { invalidateNotificationSummary } = require('../services/notification.service');
-const logger = require('../utils/logger');
 
-function fail(error, res) {
+function fail(error, res, next) {
   if (error.status) return res.status(error.status).json({ error: error.message });
-  logger.error({ err: error }, 'operations.updates.failed');
-  return res.status(500).json({ error: 'Impossible de charger ou modifier votre suivi' });
+  return next(error);
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try { return res.json(await listOperationUpdates(db, req.user.id, req.operationUpdatesQuery)); }
-  catch (error) { return fail(error, res); }
+  catch (error) { return fail(error, res, next); }
 };
 
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     await db.sequelize.transaction(async (transaction) => {
       const Model = req.params.source === 'notification' ? db.Notification : db.Activity;
@@ -30,10 +28,10 @@ exports.remove = async (req, res) => {
     });
     invalidateNotificationSummary(req.user.id);
     return res.json({ deleted: true });
-  } catch (error) { return fail(error, res); }
+  } catch (error) { return fail(error, res, next); }
 };
 
-exports.cleanup = async (req, res) => {
+exports.cleanup = async (req, res, next) => {
   try {
     const before = new Date(Date.now() - 30 * 86400000);
     const deleted = await db.sequelize.transaction(async (transaction) => {
@@ -46,5 +44,5 @@ exports.cleanup = async (req, res) => {
       return notices + Number(result.affectedRows || 0);
     });
     return res.json({ deleted });
-  } catch (error) { return fail(error, res); }
+  } catch (error) { return fail(error, res, next); }
 };

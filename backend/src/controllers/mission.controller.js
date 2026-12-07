@@ -144,7 +144,7 @@ async function resolveTradeCategory(executionType, tradeCategoryId) {
    Maps JavaScript/Places (jamais Geocoding), ce géocodage doit donc passer par le backend
    (clé serveur). Best-effort : ne bloque jamais la capture des coordonnées côté client.
 ============================================================ */
-exports.reverseGeocodeLocation = async (req, res) => {
+exports.reverseGeocodeLocation = async (req, res, next) => {
   try {
     const latitude = Number(req.query.latitude);
     const longitude = Number(req.query.longitude);
@@ -156,15 +156,14 @@ exports.reverseGeocodeLocation = async (req, res) => {
     const address = await reverseGeocode(latitude, longitude);
     return res.json({ address });
   } catch (e) {
-    logger.error({ err: e }, 'mission.reverseGeocodeLocation.failed');
-    return res.status(500).json({ error: 'Erreur lors du géocodage inverse' });
+    return next(e);
   }
 };
 
 /* ============================================================
    POST /api/v1/missions/estimate — aucune écriture DB
 ============================================================ */
-exports.estimate = async (req, res) => {
+exports.estimate = async (req, res, next) => {
   try {
     const {
       executionType,
@@ -265,15 +264,14 @@ exports.estimate = async (req, res) => {
     return res.status(200).json({ estimate });
   } catch (e) {
     if (e.status === 400) return res.status(400).json({ error: e.message });
-    logger.error({ err: e }, 'mission.estimate.failed');
-    return res.status(500).json({ error: "Erreur lors du calcul de l'estimation" });
+    return next(e);
   }
 };
 
 /* ============================================================
    POST /api/v1/missions
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (await replayMissionRequest(req, res)) return;
     const {
@@ -508,8 +506,7 @@ exports.create = async (req, res) => {
   } catch (e) {
     if (e.name === 'SequelizeUniqueConstraintError' && await replayMissionRequest(req, res)) return;
     if (e.status === 400) return res.status(400).json({ error: e.message });
-    logger.error({ err: e }, 'mission.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création de la mission' });
+    return next(e);
   }
 };
 
@@ -518,7 +515,7 @@ exports.create = async (req, res) => {
    (endpoint séparé de la création, cf. plan section 3 : la mission ne doit
    jamais être bloquée par un échec d'upload média)
 ============================================================ */
-exports.addAttachments = async (req, res) => {
+exports.addAttachments = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -622,8 +619,7 @@ exports.addAttachments = async (req, res) => {
         error: 'Stockage des pièces jointes indisponible. Configurez IMAGEKIT_* ou UPLOADS_ROOT persistant.',
       });
     }
-    logger.error({ err: e }, 'mission.addAttachments.failed');
-    return res.status(500).json({ error: "Erreur lors de l'ajout des pièces jointes" });
+    return next(e);
   }
 };
 
@@ -673,7 +669,7 @@ async function releaseMobilityProviderIfEligible(providerId) {
    = inchangé, null = désassigner, nombre = assigner/réassigner. Pas de short-list ni de calcul
    Distance Matrix ici : le moteur de matching automatique reste le Lot 4 (section 3.4/section 6).
 ============================================================ */
-exports.assign = async (req, res) => {
+exports.assign = async (req, res, next) => {
   let reservedMobilityProviderId = null;
   try {
     const { providerId, agentId, vehicleId } = req.body;
@@ -954,8 +950,7 @@ exports.assign = async (req, res) => {
       }
     }
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'mission.assign.failed');
-    return res.status(500).json({ error: "Erreur lors de l'assignation" });
+    return next(e);
   }
 };
 
@@ -964,7 +959,7 @@ exports.assign = async (req, res) => {
    d'acceptation (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §5.2). Aucun changement de statut, juste la
    levée de la fenêtre — la mission continue normalement ensuite via updateStatus.
 ============================================================ */
-exports.accept = async (req, res) => {
+exports.accept = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -1020,8 +1015,7 @@ exports.accept = async (req, res) => {
     await service.reload();
     return res.status(200).json({ mission: service });
   } catch (e) {
-    logger.error({ err: e }, 'mission.accept.failed');
-    return res.status(500).json({ error: "Erreur lors de l'acceptation" });
+    return next(e);
   }
 };
 
@@ -1029,7 +1023,7 @@ exports.accept = async (req, res) => {
    POST /api/v1/missions/:id/decline — le prestataire assigné refuse (docs/DEV_SPEC_TERANGA_v5_PHASE2.md
    §5.2). Retour à SEARCHING_EXECUTOR, notifie le master (réaffectation nécessaire).
 ============================================================ */
-exports.decline = async (req, res) => {
+exports.decline = async (req, res, next) => {
   try {
     const provider = await findProviderForUser(req.user.id);
     if (!provider) return res.status(403).json({ error: 'Accès interdit' });
@@ -1075,15 +1069,14 @@ exports.decline = async (req, res) => {
     return res.status(200).json({ mission: updated });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'mission.decline.failed');
-    return res.status(500).json({ error: 'Erreur lors du refus' });
+    return next(e);
   }
 };
 
 /* ============================================================
    PATCH /api/v1/missions/:id/status — transition de statut (section 2).
 ============================================================ */
-exports.updateStatus = async (req, res) => {
+exports.updateStatus = async (req, res, next) => {
   try {
     const { toStatus, collectedAmount: rawCollectedAmount } = req.body;
     const service = await Service.findByPk(req.params.id);
@@ -1256,8 +1249,7 @@ exports.updateStatus = async (req, res) => {
     return res.status(200).json({ mission: updated });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'mission.updateStatus.failed');
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour du statut' });
+    return next(e);
   }
 };
 
@@ -1266,7 +1258,7 @@ exports.updateStatus = async (req, res) => {
    Ne jamais appeler Distance Matrix ici (section 8) — coût facturé à l'appel, réservé au
    recalcul explicite (GET .../track).
 ============================================================ */
-exports.pingLocation = async (req, res) => {
+exports.pingLocation = async (req, res, next) => {
   try {
     const { latitude, longitude, accuracyMeters, headingDegrees } = req.body;
     const service = await Service.findByPk(req.params.id);
@@ -1320,8 +1312,7 @@ exports.pingLocation = async (req, res) => {
 
     return res.status(201).json({ message: 'Position enregistrée', location });
   } catch (e) {
-    logger.error({ err: e }, 'mission.pingLocation.failed');
-    return res.status(500).json({ error: "Erreur lors de l'enregistrement de la position" });
+    return next(e);
   }
 };
 
@@ -1332,7 +1323,7 @@ exports.pingLocation = async (req, res) => {
    uniquement, jamais notifié). Ne bloque jamais la mission mère si aucun chauffeur n'est trouvé
    ensuite (§4.4) — c'est le job de la Phase 0/mission mère qui continue son cours normalement.
 ============================================================ */
-exports.requestLogistics = async (req, res) => {
+exports.requestLogistics = async (req, res, next) => {
   try {
     const parentService = await Service.findByPk(req.params.id);
     if (!parentService) return res.status(404).json({ error: 'Mission introuvable' });
@@ -1430,15 +1421,14 @@ exports.requestLogistics = async (req, res) => {
 
     return res.status(201).json({ mission: activated });
   } catch (e) {
-    logger.error({ err: e }, 'mission.requestLogistics.failed');
-    return res.status(500).json({ error: 'Erreur lors de la demande de transport' });
+    return next(e);
   }
 };
 
 /* ============================================================
    GET /api/v1/missions/:id/track — suivi en direct (client propriétaire), section 4.2.
 ============================================================ */
-exports.track = async (req, res) => {
+exports.track = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -1589,8 +1579,7 @@ exports.track = async (req, res) => {
       etaMinutes,
     });
   } catch (e) {
-    logger.error({ err: e }, 'mission.track.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération du suivi' });
+    return next(e);
   }
 };
 
@@ -1599,7 +1588,7 @@ exports.track = async (req, res) => {
    ou exécutant, provider exécutant). Les missions classiques (executionType='agent',
    missionStatus toujours null) restent sur /services/agent/services — non dupliquées ici.
 ============================================================ */
-exports.mine = async (req, res) => {
+exports.mine = async (req, res, next) => {
   try {
     const { value: filters, error } = myMissionsQuerySchema.validate(req.query);
     if (error) return res.status(400).json({ error: 'Filtres d’interventions invalides' });
@@ -1670,8 +1659,7 @@ exports.mine = async (req, res) => {
 
     return res.json({ missions: rows, pagination: { page, limit, offset, total: count } });
   } catch (e) {
-    logger.error({ err: e }, 'mission.mine.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération de vos missions' });
+    return next(e);
   }
 };
 
@@ -1710,7 +1698,7 @@ function rideListIncludes({ includeClient = false } = {}) {
 
 /* Listes Taxi dédiées. Le stockage reste partagé avec Service pour compatibilité,
    mais ces endpoints n'exposent plus ce détail historique dans l'expérience. */
-exports.myRides = async (req, res) => {
+exports.myRides = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 25, 100);
     const categoryIds = await getTradeCategoryIdsBySlug('mobilite');
@@ -1733,12 +1721,11 @@ exports.myRides = async (req, res) => {
 
     return res.json({ rides: rows, pagination: { page, limit, offset, total: count } });
   } catch (e) {
-    logger.error({ err: e }, 'mission.my_rides.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération de vos courses' });
+    return next(e);
   }
 };
 
-exports.myDeliveries = async (req, res) => {
+exports.myDeliveries = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 25, 100);
     const categoryIds = await getTradeCategoryIdsBySlug('livraison');
@@ -1761,12 +1748,11 @@ exports.myDeliveries = async (req, res) => {
 
     return res.json({ deliveries: rows, pagination: { page, limit, offset, total: count } });
   } catch (e) {
-    logger.error({ err: e }, 'mission.my_deliveries.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération de vos livraisons' });
+    return next(e);
   }
 };
 
-exports.dispatchRides = async (req, res) => {
+exports.dispatchRides = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 40, 100);
     const categoryIds = await getTradeCategoryIdsBySlug('mobilite');
@@ -1797,7 +1783,6 @@ exports.dispatchRides = async (req, res) => {
 
     return res.json({ rides: rows, pagination: { page, limit, offset, total: count } });
   } catch (e) {
-    logger.error({ err: e }, 'mission.dispatch_rides.failed');
-    return res.status(500).json({ error: 'Erreur lors du chargement des courses Taxi' });
+    return next(e);
   }
 };

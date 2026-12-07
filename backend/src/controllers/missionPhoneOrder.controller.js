@@ -34,7 +34,7 @@ const logger = require('../utils/logger');
  * l'appelant, et l'autorisation vient de son propre rôle admin, pas d'un secret client (une
  * différence assumée avec le flux invité homepage, où n'importe qui peut appeler l'endpoint).
  */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const {
       phone: rawPhone,
@@ -307,7 +307,6 @@ exports.create = async (req, res) => {
     });
   } catch (e) {
     if (e.status === 400) return res.status(400).json({ error: e.message });
-    logger.error({ err: e }, 'missionPhoneOrder.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création de la course' });
+    return next(e);
   }
 };

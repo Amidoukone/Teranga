@@ -950,35 +950,35 @@ exports.logout = async (req, res, next) => {
 /* ======================================================
    Mot de passe oublie (demande de reset)
 ====================================================== */
-exports.forgotPassword = async (req, res) => {
+exports.forgotPassword = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Reset mot de passe (token)
 ====================================================== */
-exports.resetPassword = async (req, res) => {
+exports.resetPassword = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Reset mot de passe (recovery code)
 ====================================================== */
-exports.recoverWithCode = async (req, res) => {
+exports.recoverWithCode = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Regenerer recovery codes (auth)
 ====================================================== */
-exports.regenerateRecoveryCodes = async (req, res) => {
+exports.regenerateRecoveryCodes = async (req, res, next) => {
   return res.status(403).json({ error: MANUAL_RESET_MESSAGE });
 };
 
 /* ======================================================
    Changer mot de passe (auth)
 ====================================================== */
-exports.changePassword = async (req, res) => {
+exports.changePassword = async (req, res, next) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -1030,10 +1030,7 @@ exports.changePassword = async (req, res) => {
       message: 'Mot de passe modifie. Veuillez vous reconnecter.',
     });
   } catch (e) {
-    logger.error('Erreur changePassword:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors du changement de mot de passe' });
+    return next(e);
   }
 };
 

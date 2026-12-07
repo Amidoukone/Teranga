@@ -244,7 +244,7 @@ async function ensureUniqueSlug(slug, excludeId = null) {
 /* ============================================================
    1️⃣ CREATE
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!canWriteProduct(req.user)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -315,15 +315,14 @@ exports.create = async (req, res) => {
       product: withLabels(created),
     });
   } catch (e) {
-    logger.error('create product:', e);
-    return res.status(500).json({ error: e.message || 'Erreur serveur' });
+    return next(e);
   }
 };
 
 /* ============================================================
    2️⃣ LIST
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     if (!canReadProduct(req.user)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -384,15 +383,14 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
-    logger.error('list products:', e);
-    return res.status(500).json({ error: 'Erreur lors de la récupération' });
+    return next(e);
   }
 };
 
 /* ============================================================
    3️⃣ DETAIL
 ============================================================ */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     if (!canReadProduct(req.user)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -412,15 +410,14 @@ exports.detail = async (req, res) => {
 
     return res.json({ product: withLabels(prod) });
   } catch (e) {
-    logger.error('detail product:', e);
-    return res.status(500).json({ error: 'Erreur lors de la récupération' });
+    return next(e);
   }
 };
 
 /* ============================================================
    4️⃣ UPDATE
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!canWriteProduct(req.user)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -560,15 +557,14 @@ exports.update = async (req, res) => {
       product: withLabels(updated),
     });
   } catch (e) {
-    logger.error('update product:', e);
-    return res.status(500).json({ error: e.message || 'Erreur serveur' });
+    return next(e);
   }
 };
 
 /* ============================================================
    5️⃣ DELETE
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!canWriteProduct(req.user)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -604,7 +600,6 @@ exports.remove = async (req, res) => {
 
     return res.json({ message: 'Produit supprimé avec succès' });
   } catch (e) {
-    logger.error('remove product:', e);
-    return res.status(500).json({ error: 'Erreur lors de la suppression' });
+    return next(e);
   }
 };

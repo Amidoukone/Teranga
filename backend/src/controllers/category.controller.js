@@ -5,7 +5,6 @@ const { Category, Product } = require('../../models');
 const { isGlobalAdmin } = require('../utils/geoScope');
 const { CATEGORY_STATUSES, getLabel } = require('../utils/labels');
 const { getPagination } = require('../utils/pagination');
-const logger = require('../utils/logger');
 
 /* ============================================================
    🔧 Helpers génériques
@@ -70,7 +69,7 @@ function canWriteCategory(req) {
 /* ============================================================
    1️⃣ CREATE — idempotent + slug auto + scope
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!canWriteCategory(req)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -117,15 +116,14 @@ exports.create = async (req, res) => {
 
     res.status(201).json({ category: withLabels(cat) });
   } catch (e) {
-    logger.error('[Category] create:', e);
-    res.status(500).json({ error: 'Erreur lors de la création de la catégorie' });
+    return next(e);
   }
 };
 
 /* ============================================================
    2️⃣ LIST — recherche + pagination + scope
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     if (!canReadCategory(req)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -163,15 +161,14 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, total: count },
     });
   } catch (e) {
-    logger.error('[Category] list:', e);
-    res.status(500).json({ error: 'Erreur lors de la récupération des catégories' });
+    return next(e);
   }
 };
 
 /* ============================================================
    3️⃣ DETAIL — avec produits liés + scope
 ============================================================ */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     if (!canReadCategory(req)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -201,15 +198,14 @@ exports.detail = async (req, res) => {
 
     res.json({ category: withLabels(cat) });
   } catch (e) {
-    logger.error('[Category] detail:', e);
-    res.status(500).json({ error: 'Erreur lors de la récupération de la catégorie' });
+    return next(e);
   }
 };
 
 /* ============================================================
    4️⃣ UPDATE — slug auto + scope
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!canWriteCategory(req)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -282,15 +278,14 @@ exports.update = async (req, res) => {
     await cat.save();
     res.json({ category: withLabels(cat) });
   } catch (e) {
-    logger.error('[Category] update:', e);
-    res.status(500).json({ error: 'Erreur lors de la mise à jour de la catégorie' });
+    return next(e);
   }
 };
 
 /* ============================================================
    5️⃣ DELETE — empêche suppression si produits associés + scope
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!canWriteCategory(req)) {
       return res.status(403).json({ error: 'Accès interdit' });
@@ -319,7 +314,6 @@ exports.remove = async (req, res) => {
     await cat.destroy();
     res.json({ message: 'Catégorie supprimée' });
   } catch (e) {
-    logger.error('[Category] remove:', e);
-    res.status(500).json({ error: 'Erreur lors de la suppression de la catégorie' });
+    return next(e);
   }
 };

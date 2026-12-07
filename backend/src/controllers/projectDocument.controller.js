@@ -331,7 +331,7 @@ async function uploadProjectDocumentFile(file, projectId, fallbackPolicy) {
 /* =========================================================
    🔹 UPLOAD documents projet
 ========================================================= */
-exports.upload = async (req, res) => {
+exports.upload = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -440,15 +440,14 @@ exports.upload = async (req, res) => {
           "Stockage des documents indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.",
       });
     }
-    logger.error("projectDocument upload error", e);
-    return res.status(500).json({ error: "Erreur lors de l'ajout du document" });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔹 LIST documents projet
 ========================================================= */
-exports.listByProject = async (req, res) => {
+exports.listByProject = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -511,17 +510,14 @@ exports.listByProject = async (req, res) => {
       documents: formatted,
     });
   } catch (e) {
-    logger.error("Erreur list documents:", e);
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la récupération des documents" });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔹 DELETE document projet
 ========================================================= */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -566,9 +562,6 @@ exports.remove = async (req, res) => {
       projectId: project.id,
     });
   } catch (e) {
-    logger.error("Erreur suppression document:", e);
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la suppression du document" });
+    return next(e);
   }
 };

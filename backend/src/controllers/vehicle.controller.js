@@ -4,7 +4,6 @@ const { Op } = require('sequelize');
 const { Provider, Service, Vehicle } = require('../../models');
 const { canManageProvider } = require('../utils/providerScope');
 const { getVehicleComplianceIssues } = require('../services/mobilityCompliance.service');
-const logger = require('../utils/logger');
 
 async function findManagedProvider(req, res) {
   const provider = await Provider.findByPk(req.params.id);
@@ -48,7 +47,7 @@ function normalizePayload(payload) {
   return normalized;
 }
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const provider = await findManagedProvider(req, res);
     if (!provider) return;
@@ -58,12 +57,11 @@ exports.list = async (req, res) => {
     });
     return res.json({ vehicles });
   } catch (error) {
-    logger.error({ err: error }, 'vehicle.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la recuperation des vehicules' });
+    return next(error);
   }
 };
 
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const provider = await findManagedProvider(req, res);
     if (!provider) return;
@@ -87,12 +85,11 @@ exports.create = async (req, res) => {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(409).json({ error: 'Cette plaque existe deja pour ce prestataire' });
     }
-    logger.error({ err: error }, 'vehicle.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la creation du vehicule' });
+    return next(error);
   }
 };
 
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const provider = await findManagedProvider(req, res);
     if (!provider) return;
@@ -140,7 +137,6 @@ exports.update = async (req, res) => {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(409).json({ error: 'Cette plaque existe deja pour ce prestataire' });
     }
-    logger.error({ err: error }, 'vehicle.update.failed');
-    return res.status(500).json({ error: 'Erreur lors de la mise a jour du vehicule' });
+    return next(error);
   }
 };

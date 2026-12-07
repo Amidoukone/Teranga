@@ -286,7 +286,7 @@ function normalizeUploadedFiles(req) {
 /* ======================================================
    📸 CREATE — Ajout de preuves (multi-pays SAFE)
 ====================================================== */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: "Non authentifié" });
@@ -612,15 +612,14 @@ exports.create = async (req, res) => {
           "Stockage des preuves indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.",
       });
     }
-    logger.error("Erreur create evidence:", e);
-    return res.status(500).json({ error: "Erreur lors de l'ajout des preuves" });
+    return next(e);
   }
 };
 /* ======================================================
    📋 LIST — avec ACL + scope géographique
    GET /evidences?taskId=...&orderId=...
 ====================================================== */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const taskId = toSafeInt(req.query?.taskId);
     const orderId = toSafeInt(req.query?.orderId);
@@ -675,17 +674,14 @@ exports.list = async (req, res) => {
 
     return res.json({ evidences: evidences.map(addLabels) });
   } catch (e) {
-    logger.error("Erreur list evidences:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des preuves",
-    });
+    return next(e);
   }
 };
 
 /* ======================================================
    📂 LIST BY TASK — GET /tasks/:id/evidences
 ====================================================== */
-exports.listByTask = async (req, res) => {
+exports.listByTask = async (req, res, next) => {
   try {
     const taskId = toSafeInt(req.params?.id || req.params?.taskId);
     if (!taskId) {
@@ -725,17 +721,14 @@ exports.listByTask = async (req, res) => {
 
     return res.json({ evidences: evidences.map(addLabels) });
   } catch (e) {
-    logger.error("Erreur listByTask:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des preuves",
-    });
+    return next(e);
   }
 };
 
 /* ======================================================
    🔹 LIST BY ORDER — GET /orders/:id/evidences
 ====================================================== */
-exports.listByOrder = async (req, res) => {
+exports.listByOrder = async (req, res, next) => {
   try {
     const orderId = toSafeInt(req.params?.id || req.params?.orderId);
     if (!orderId) {
@@ -775,10 +768,7 @@ exports.listByOrder = async (req, res) => {
 
     return res.json({ evidences: evidences.map(addLabels) });
   } catch (e) {
-    logger.error("Erreur listByOrder:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des preuves",
-    });
+    return next(e);
   }
 };
 
@@ -786,7 +776,7 @@ exports.listByOrder = async (req, res) => {
    🗑️ DELETE — admin global / admin scoped (scope)
    DELETE /evidences/:id
 ====================================================== */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params?.id);
     if (!id) {
@@ -884,9 +874,6 @@ exports.remove = async (req, res) => {
 
     return res.json({ message: "Preuve supprimée avec succès" });
   } catch (e) {
-    logger.error("Erreur remove evidence:", e);
-    return res.status(500).json({
-      error: "Erreur lors de la suppression du fichier",
-    });
+    return next(e);
   }
 };

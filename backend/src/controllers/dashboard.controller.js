@@ -599,7 +599,7 @@ async function countOrders(req) {
   };
 }
 
-exports.summary = async (req, res) => {
+exports.summary = async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store');
 
@@ -654,9 +654,6 @@ exports.summary = async (req, res) => {
       },
     });
   } catch (e) {
-    logger.error({ err: e }, 'dashboard.summary.failed');
-    return res.status(500).json({
-      error: 'Erreur lors du calcul du dashboard',
-    });
+    return next(e);
   }
 };

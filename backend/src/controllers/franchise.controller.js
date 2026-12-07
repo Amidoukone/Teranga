@@ -3,7 +3,6 @@
 const { Op } = require('sequelize');
 const { Franchise, Country, Region, User } = require('../../models');
 const { getUserGeoScope, isGlobalAdmin, canAccessGeoResource } = require('../utils/geoScope');
-const logger = require('../utils/logger');
 
 /* ======================================================
    🧩 Helpers
@@ -40,7 +39,7 @@ const ALLOWED_STATUS = new Set(['active', 'inactive', 'pending']);
    - Lecture : OK (admin/agent/client)
    - Filtres : countryId / regionId
 ====================================================== */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id);
     const regionId = toSafeInt(req.query?.regionId ?? req.query?.region_id);
@@ -73,14 +72,11 @@ exports.list = async (req, res) => {
 
     return res.json({ franchises: rows });
   } catch (e) {
-    logger.error('list franchises:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des franchises' });
+    return next(e);
   }
 };
 
-exports.listMasterCountries = async (req, res) => {
+exports.listMasterCountries = async (req, res, next) => {
   try {
     const franchiseMasters = await Franchise.findAll({
       where: {
@@ -154,17 +150,14 @@ exports.listMasterCountries = async (req, res) => {
 
     return res.json({ countries: Array.from(uniqueByIso.values()) });
   } catch (e) {
-    logger.error('list master countries:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des pays disponibles' });
+    return next(e);
   }
 };
 
 /* ======================================================
    ➕ CREATE (admin)
 ====================================================== */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!requireAdmin(req, res)) return;
 
@@ -278,17 +271,14 @@ exports.create = async (req, res) => {
 
     return res.status(201).json({ franchise: withIncludes || created });
   } catch (e) {
-    logger.error('create franchise:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la création de la franchise' });
+    return next(e);
   }
 };
 
 /* ======================================================
    ✏️ UPDATE (admin)
 ====================================================== */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!requireAdmin(req, res)) return;
 
@@ -398,9 +388,6 @@ exports.update = async (req, res) => {
 
     return res.json({ franchise: withIncludes || franchise });
   } catch (e) {
-    logger.error('update franchise:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la mise à jour de la franchise' });
+    return next(e);
   }
 };

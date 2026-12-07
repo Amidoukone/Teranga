@@ -3,7 +3,6 @@
 const { Project, ProjectPhase } = require('../../models');
 const { getLabel } = require('../utils/labels');
 const { getUserGeoScope, isGlobalAdmin, canAccessGeoResource } = require('../utils/geoScope');
-const logger = require('../utils/logger');
 
 const PHASE_STATUSES = {
   pending: 'En attente',
@@ -95,7 +94,7 @@ function canReadProject(project, user) {
 /* =========================================================
    🔹 Créer une phase
 ========================================================= */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: 'Non authentifié' });
@@ -143,15 +142,14 @@ exports.create = async (req, res) => {
       projectId: pid,
     });
   } catch (e) {
-    logger.error('Erreur création phase:', e);
-    return res.status(500).json({ error: "Erreur lors de la création de la phase" });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔹 Liste des phases d’un projet (ACL + GEO scope)
 ========================================================= */
-exports.listByProject = async (req, res) => {
+exports.listByProject = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: 'Non authentifié' });
@@ -183,15 +181,14 @@ exports.listByProject = async (req, res) => {
       })),
     });
   } catch (e) {
-    logger.error('Erreur list phases:', e);
-    return res.status(500).json({ error: 'Erreur lors de la récupération des phases' });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔹 Mise à jour d’une phase (1h pour client) + GEO scope admin
 ========================================================= */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: 'Non authentifié' });
@@ -241,15 +238,14 @@ exports.update = async (req, res) => {
       projectId: project.id,
     });
   } catch (e) {
-    logger.error('Erreur update phase:', e);
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour de la phase' });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔹 Suppression d’une phase (1h pour client) + GEO scope admin
 ========================================================= */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!req.user?.id) {
       return res.status(401).json({ error: 'Non authentifié' });
@@ -280,7 +276,6 @@ exports.remove = async (req, res) => {
       projectId: project.id,
     });
   } catch (e) {
-    logger.error('Erreur suppression phase:', e);
-    return res.status(500).json({ error: 'Erreur lors de la suppression de la phase' });
+    return next(e);
   }
 };

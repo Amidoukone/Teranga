@@ -26,7 +26,6 @@ const {
   PROVIDER_STATUS_VALUES,
   isValidProviderStatusTransition,
 } = require('../constants/providerStatus');
-const logger = require('../utils/logger');
 async function selectedProviderFilter(req, allowed) {
   if (allowed.deny) return allowed;
   const selected = selectedGeo(req.query);
@@ -76,7 +75,7 @@ function findProviderById(id) {
 /* ============================================================
    1️⃣ CREATE — candidature prestataire (étape 1 onboarding, 13.5)
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     let targetUserId;
 
@@ -195,23 +194,21 @@ exports.create = async (req, res) => {
     const created = await findProviderById(provider.id);
     return res.status(201).json({ provider: created });
   } catch (e) {
-    logger.error({ err: e }, 'provider.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création du profil prestataire' });
+    return next(e);
   }
 };
 
 /* ============================================================
    MOI — prestataire authentifié, sa propre fiche (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §3).
 ============================================================ */
-exports.me = async (req, res) => {
+exports.me = async (req, res, next) => {
   try {
     const provider = await Provider.findOne({ where: { userId: req.user.id } });
     if (!provider) return res.status(404).json({ error: 'Profil prestataire introuvable' });
 
     return res.json({ provider });
   } catch (e) {
-    logger.error({ err: e }, 'provider.me.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération du profil' });
+    return next(e);
   }
 };
 
@@ -219,7 +216,7 @@ exports.me = async (req, res) => {
    DISPONIBILITÉ — le prestataire déclare son propre statut (docs/DEV_SPEC_TERANGA_v5_PHASE2.md
    §3.2). Pas de restriction filière : inoffensif pour un prestataire hors Mobilité.
 ============================================================ */
-exports.updateMyAvailability = async (req, res) => {
+exports.updateMyAvailability = async (req, res, next) => {
   try {
     const provider = await Provider.findOne({
       where: { userId: req.user.id },
@@ -270,8 +267,7 @@ exports.updateMyAvailability = async (req, res) => {
 
     return res.json({ provider });
   } catch (e) {
-    logger.error({ err: e }, 'provider.updateMyAvailability.failed');
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour de la disponibilité' });
+    return next(e);
   }
 };
 
@@ -279,7 +275,7 @@ exports.updateMyAvailability = async (req, res) => {
    DISPONIBLES — admin/master, scope géo, filière Mobilité, statut active + available
    (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §3.3) — alimente la vue de dispatch (Lot 5).
 ============================================================ */
-exports.listAvailable = async (req, res) => {
+exports.listAvailable = async (req, res, next) => {
   try {
     const allowed = await getManageableProviderFilter(req.user);
     const filter = await selectedProviderFilter(req, allowed);
@@ -349,15 +345,14 @@ exports.listAvailable = async (req, res) => {
     return res.json({ providers });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'provider.list_available.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des chauffeurs disponibles' });
+    return next(e);
   }
 };
 
 /* ============================================================
    2️⃣ LIST — admin/category_manager, scope filière + géo
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const allowed = await getManageableProviderFilter(req.user);
     const filter = await selectedProviderFilter(req, allowed);
@@ -406,15 +401,14 @@ exports.list = async (req, res) => {
     return res.json({ providers, pagination: { page, limit, offset, total: count } });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'provider.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des prestataires' });
+    return next(e);
   }
 };
 
 /* ============================================================
    3️⃣ DETAIL — usage interne admin/category_manager uniquement
 ============================================================ */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     const provider = await findProviderById(req.params.id);
     if (!provider) return res.status(404).json({ error: 'Prestataire introuvable' });
@@ -425,12 +419,11 @@ exports.detail = async (req, res) => {
 
     return res.json({ provider, compliance: toComplianceSummary(provider) });
   } catch (e) {
-    logger.error({ err: e }, 'provider.detail.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération du prestataire' });
+    return next(e);
   }
 };
 
-exports.updateDriverCompliance = async (req, res) => {
+exports.updateDriverCompliance = async (req, res, next) => {
   try {
     const provider = await Provider.findByPk(req.params.id);
     if (!provider) return res.status(404).json({ error: 'Prestataire introuvable' });
@@ -452,14 +445,11 @@ exports.updateDriverCompliance = async (req, res) => {
     const full = await findProviderById(provider.id);
     return res.json({ provider: full, compliance: toComplianceSummary(full) });
   } catch (e) {
-    logger.error({ err: e }, 'provider.update_driver_compliance.failed');
-    return res.status(500).json({
-      error: 'Erreur lors de la mise a jour de la conformite chauffeur',
-    });
+    return next(e);
   }
 };
 
-exports.getMyDispatchPresence = async (req, res) => {
+exports.getMyDispatchPresence = async (req, res, next) => {
   try {
     const provider = await Provider.findOne({
       where: { userId: req.user.id },
@@ -488,12 +478,11 @@ exports.getMyDispatchPresence = async (req, res) => {
       liveLocation: serializeLiveLocation(provider.liveLocation),
     });
   } catch (error) {
-    logger.error({ err: error }, 'provider.get_my_dispatch_presence.failed');
-    return res.status(500).json({ error: 'Erreur lors de la recuperation de la presence GPS' });
+    return next(error);
   }
 };
 
-exports.updateMyLiveLocation = async (req, res) => {
+exports.updateMyLiveLocation = async (req, res, next) => {
   try {
     const provider = await Provider.findOne({ where: { userId: req.user.id } });
     if (!provider) return res.status(404).json({ error: 'Profil prestataire introuvable' });
@@ -526,8 +515,7 @@ exports.updateMyLiveLocation = async (req, res) => {
     });
     return res.json({ location: serializeLiveLocation(location), vehicle: vehicle.toPublicDTO() });
   } catch (error) {
-    logger.error({ err: error }, 'provider.update_my_live_location.failed');
-    return res.status(500).json({ error: "Erreur lors de l'enregistrement de la position GPS" });
+    return next(error);
   }
 };
 
@@ -536,7 +524,7 @@ exports.updateMyLiveLocation = async (req, res) => {
    l'acces au chauffeur; cette route autorise ensuite explicitement les courses avec un vehicule
    choisi. Elle est utile lorsque l'onboarding est entierement gere par l'administration.
 ============================================================ */
-exports.updateMobilityAvailability = async (req, res) => {
+exports.updateMobilityAvailability = async (req, res, next) => {
   try {
     const provider = await Provider.findByPk(req.params.id, {
       include: [{ model: TradeCategory, as: 'tradeCategories', attributes: ['slug'] }],
@@ -596,17 +584,14 @@ exports.updateMobilityAvailability = async (req, res) => {
       compliance: toComplianceSummary(full),
     });
   } catch (error) {
-    logger.error({ err: error }, 'provider.update_mobility_availability.failed');
-    return res.status(500).json({
-      error: 'Erreur lors de la mise a disposition du chauffeur',
-    });
+    return next(error);
   }
 };
 
 /* ============================================================
    4️⃣ UPDATE STATUS — onboarding pending -> probation -> active
 ============================================================ */
-exports.updateStatus = async (req, res) => {
+exports.updateStatus = async (req, res, next) => {
   try {
     const provider = await Provider.findByPk(req.params.id, {
       include: [
@@ -659,15 +644,14 @@ exports.updateStatus = async (req, res) => {
         : {}),
     });
   } catch (e) {
-    logger.error({ err: e }, 'provider.updateStatus.failed');
-    return res.status(500).json({ error: 'Erreur lors du changement de statut' });
+    return next(e);
   }
 };
 
 /* ============================================================
    5️⃣ CONTRACTS — enregistrer le contrat signé (13.6)
 ============================================================ */
-exports.addContract = async (req, res) => {
+exports.addContract = async (req, res, next) => {
   try {
     const provider = await Provider.findByPk(req.params.id);
     if (!provider) return res.status(404).json({ error: 'Prestataire introuvable' });
@@ -689,7 +673,6 @@ exports.addContract = async (req, res) => {
 
     return res.status(201).json({ contract });
   } catch (e) {
-    logger.error({ err: e }, 'provider.addContract.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création du contrat' });
+    return next(e);
   }
 };

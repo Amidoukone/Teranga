@@ -5,9 +5,8 @@
 // lieux enregistrés.
 
 const { SavedLocation } = require('../../models');
-const logger = require('../utils/logger');
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const locations = await SavedLocation.findAll({
       where: { userId: req.user.id },
@@ -15,12 +14,11 @@ exports.list = async (req, res) => {
     });
     return res.status(200).json({ savedLocations: locations });
   } catch (e) {
-    logger.error({ err: e }, 'savedLocation.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des lieux enregistrés' });
+    return next(e);
   }
 };
 
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const { label, address, latitude, longitude } = req.body;
 
@@ -34,12 +32,11 @@ exports.create = async (req, res) => {
 
     return res.status(201).json({ message: 'Lieu enregistré', savedLocation: location });
   } catch (e) {
-    logger.error({ err: e }, 'savedLocation.create.failed');
-    return res.status(500).json({ error: "Erreur lors de l'enregistrement du lieu" });
+    return next(e);
   }
 };
 
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const location = await SavedLocation.findByPk(req.params.id);
     if (!location) return res.status(404).json({ error: 'Lieu introuvable' });
@@ -50,7 +47,6 @@ exports.remove = async (req, res) => {
     await location.destroy();
     return res.status(200).json({ message: 'Lieu supprimé' });
   } catch (e) {
-    logger.error({ err: e }, 'savedLocation.remove.failed');
-    return res.status(500).json({ error: 'Erreur lors de la suppression du lieu' });
+    return next(e);
   }
 };

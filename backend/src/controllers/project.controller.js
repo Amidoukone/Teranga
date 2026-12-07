@@ -72,7 +72,7 @@ function canClientEditOrDelete(project, user) {
 /* =========================================================
    🟢 CREATE PROJECT
 ========================================================= */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -269,14 +269,11 @@ exports.create = async (req, res) => {
       },
     });
   } catch (e) {
-    logger.error({ err: e }, "project.create.failed");
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la cr??ation du projet" });
+    return next(e);
   }
 };
 
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -331,17 +328,14 @@ exports.list = async (req, res) => {
       })),
     });
   } catch (e) {
-    logger.error({ err: e }, "project.list.failed");
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la récupération des projets" });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔍 DETAIL PROJECT
 ========================================================= */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -388,17 +382,14 @@ exports.detail = async (req, res) => {
       },
     });
   } catch (e) {
-    logger.error({ err: e }, "project.detail.failed");
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la récupération du projet" });
+    return next(e);
   }
 };
 
 /* =========================================================
    🟠 UPDATE PROJECT
 ========================================================= */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -623,17 +614,14 @@ exports.update = async (req, res) => {
       },
     });
   } catch (e) {
-    logger.error({ err: e }, "project.update.failed");
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la mise à jour du projet" });
+    return next(e);
   }
 };
 
 /* =========================================================
    🔴 DELETE PROJECT
 ========================================================= */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!req.user?.id)
       return res.status(401).json({ error: "Non authentifié" });
@@ -671,10 +659,7 @@ exports.remove = async (req, res) => {
 
     return res.json({ message: "Projet supprimé avec succès" });
   } catch (e) {
-    logger.error({ err: e }, "project.remove.failed");
-    return res
-      .status(500)
-      .json({ error: "Erreur lors de la suppression du projet" });
+    return next(e);
   }
 };
 

@@ -86,7 +86,7 @@ function buildScopeOr({ countryId, regionId }) {
    client s'il est connecté, sinon omis => uniquement les filières globales,
    comportement historique inchangé pour un visiteur anonyme).
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const countryId = toSafeInt(req.query?.countryId);
     const regionId = toSafeInt(req.query?.regionId);
@@ -111,8 +111,7 @@ exports.list = async (req, res) => {
         logger.error({ err: fallbackError }, 'tradeCategory.list.legacy_schema_fallback_failed');
       }
     }
-    logger.error({ err: e }, 'tradeCategory.list.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des filières' });
+    return next(e);
   }
 };
 
@@ -121,7 +120,7 @@ exports.list = async (req, res) => {
    Admin global : tout. Master (admin scopé) : les filières globales (lecture
    seule côté écriture) + celles de son propre périmètre pays/région.
 ============================================================ */
-exports.listForAdmin = async (req, res) => {
+exports.listForAdmin = async (req, res, next) => {
   try {
     let where = {};
     if (!isGlobalAdmin(req.user)) {
@@ -143,8 +142,7 @@ exports.listForAdmin = async (req, res) => {
     return res.json({ tradeCategories });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });
-    logger.error({ err: e }, 'tradeCategory.list_for_admin.failed');
-    return res.status(500).json({ error: 'Erreur lors de la récupération des filières' });
+    return next(e);
   }
 };
 
@@ -156,7 +154,7 @@ exports.listForAdmin = async (req, res) => {
    territoire. Seul l'admin global peut choisir un périmètre arbitraire ou
    laisser vide pour une filière globale.
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const { name, slug, requiresCompany, defaultWarrantyDays, isActive } = req.body || {};
 
@@ -217,8 +215,7 @@ exports.create = async (req, res) => {
 
     return res.status(201).json({ tradeCategory: withGeo || tradeCategory });
   } catch (e) {
-    logger.error({ err: e }, 'tradeCategory.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création de la filière' });
+    return next(e);
   }
 };
 
@@ -227,7 +224,7 @@ exports.create = async (req, res) => {
    propre périmètre, jamais les globales ni celles d'un autre périmètre ;
    ne peut jamais déplacer une filière vers un autre pays/région).
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide' });
@@ -304,8 +301,7 @@ exports.update = async (req, res) => {
 
     return res.json({ tradeCategory: withGeo || tradeCategory });
   } catch (e) {
-    logger.error({ err: e }, 'tradeCategory.update.failed');
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour de la filière' });
+    return next(e);
   }
 };
 
@@ -315,7 +311,7 @@ exports.update = async (req, res) => {
    tarification, category managers) : désactiver (isActive=false) via PUT
    plutôt que de casser des données existantes.
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID invalide' });
@@ -345,7 +341,6 @@ exports.remove = async (req, res) => {
 
     return res.json({ success: true });
   } catch (e) {
-    logger.error({ err: e }, 'tradeCategory.remove.failed');
-    return res.status(500).json({ error: 'Erreur lors de la suppression de la filière' });
+    return next(e);
   }
 };

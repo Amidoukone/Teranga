@@ -339,7 +339,7 @@ async function uploadProofToImageKit(file, fallbackPolicy) {
  * - GEO auto + override admin (scope géré via ACL service)
  * ============================================================================
  */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   let uploadedProof = null;
   let persisted = false;
   try {
@@ -486,17 +486,14 @@ exports.create = async (req, res) => {
           "Stockage des preuves de transaction indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.",
       });
     }
-    logger.error({ err: e }, "transaction.create.failed");
-    return res.status(500).json({
-      error: "Erreur lors de l'ajout de la transaction",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================================
  * 2️⃣ LIST TRANSACTIONS
  * ============================================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     // Evite les 304 (ETag) qui masquent les changements pendant le debug
     res.set('Cache-Control', 'no-store');
@@ -609,17 +606,14 @@ exports.list = async (req, res) => {
       },
     });
   } catch (e) {
-    logger.error({ err: e }, "transaction.list.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des transactions",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================================
  * 3️⃣ DETAIL
  * ============================================================================ */
-exports.detail = async (req, res) => {
+exports.detail = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: "ID invalide" });
@@ -639,10 +633,7 @@ exports.detail = async (req, res) => {
 
     return res.json({ transaction: withLabels(trx) });
   } catch (e) {
-    logger.error({ err: e }, "transaction.detail.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération de la transaction",
-    });
+    return next(e);
   }
 };
 
@@ -662,7 +653,7 @@ async function discardProof(proof) {
   }
 }
 
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   let uploadedProof = null;
   let persisted = false;
   try {
@@ -745,15 +736,14 @@ exports.update = async (req, res) => {
     if (e?.code === TRANSACTION_MEDIA_STORAGE_ERROR_CODE) {
       return res.status(503).json({ error: 'Stockage des preuves de transaction indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.' });
     }
-    logger.error({ err: e }, 'transaction.update.failed');
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour de la transaction' });
+    return next(e);
   }
 };
 
 /* ============================================================================
  * 5️⃣ DELETE — ImageKit removal + ACL
  * ============================================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: "ID invalide" });
@@ -785,31 +775,25 @@ exports.remove = async (req, res) => {
 
     return res.json({ message: "Transaction supprimée" });
   } catch (e) {
-    logger.error({ err: e }, "transaction.remove.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la suppression de la transaction",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================================
  * 6️⃣ SUMMARY
  * ============================================================================ */
-exports.summary = async (req, res) => {
+exports.summary = async (req, res, next) => {
   try {
     return res.json(await loadFinancialSummary(req));
   } catch (e) {
-    logger.error({ err: e }, "transaction.summary.failed");
-    return res.status(500).json({
-      error: "Erreur lors du calcul du résumé financier",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================================
  * 7️⃣ REPORT
  * ============================================================================ */
-exports.report = async (req, res) => {
+exports.report = async (req, res, next) => {
   try {
     const { startDate, endDate } = req.query || {};
 
@@ -836,17 +820,14 @@ exports.report = async (req, res) => {
       totalsWithLabels,
     });
   } catch (e) {
-    logger.error({ err: e }, "transaction.report.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la génération du rapport",
-    });
+    return next(e);
   }
 };
 
 /* ============================================================================
  * 8️⃣ LIST BY ORDER
  * ============================================================================ */
-exports.listByOrder = async (req, res) => {
+exports.listByOrder = async (req, res, next) => {
   try {
     const orderId = toSafeInt(req.params.id);
     if (!orderId) return res.status(400).json({ error: "orderId invalide" });
@@ -870,10 +851,7 @@ exports.listByOrder = async (req, res) => {
       pagination: { page, limit, offset, total: count },
     });
   } catch (e) {
-    logger.error({ err: e }, "transaction.list_by_order.failed");
-    return res.status(500).json({
-      error: "Erreur lors de la récupération des transactions de cette commande",
-    });
+    return next(e);
   }
 };
 

@@ -9,7 +9,7 @@ const {
 } = require('../services/missionSafety.service');
 const logger = require('../utils/logger');
 
-exports.listCandidates = async (req, res) => {
+exports.listCandidates = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id, {
       include: [
@@ -58,8 +58,7 @@ exports.listCandidates = async (req, res) => {
       ...result,
     });
   } catch (error) {
-    logger.error({ err: error }, 'mobility_dispatch.list_candidates.failed');
-    return res.status(500).json({ error: 'Erreur lors de la recherche des chauffeurs' });
+    return next(error);
   }
 };
 

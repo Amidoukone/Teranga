@@ -44,7 +44,7 @@ function resolvePackageType(tradeCategory, packageType) {
  * catalogue public (champ masqué quand un seul pays est disponible), puis la destination réelle
  * peut affiner le scope si Google renvoie son pays/région.
  */
-exports.estimate = async (req, res) => {
+exports.estimate = async (req, res, next) => {
   try {
     const {
       countryId,
@@ -152,12 +152,11 @@ exports.estimate = async (req, res) => {
       destination: { address, latitude, longitude },
     });
   } catch (e) {
-    logger.error({ err: e }, 'missionRequest.estimate.failed');
-    return res.status(500).json({ error: "Erreur lors du calcul de l'estimation" });
+    return next(e);
   }
 };
 
-exports.reverseGeocodeLocation = async (req, res) => {
+exports.reverseGeocodeLocation = async (req, res, next) => {
   try {
     const latitude = Number(req.query.latitude);
     const longitude = Number(req.query.longitude);
@@ -173,8 +172,7 @@ exports.reverseGeocodeLocation = async (req, res) => {
     }
     return res.json({ address: await reverseGeocode(latitude, longitude) });
   } catch (e) {
-    logger.error({ err: e }, 'missionRequest.reverse_geocode.failed');
-    return res.status(500).json({ error: 'Erreur lors du géocodage inverse' });
+    return next(e);
   }
 };
 
@@ -190,7 +188,7 @@ exports.reverseGeocodeLocation = async (req, res) => {
  * silencieusement — il faut le bon PIN, sinon 401. Sans ça, n'importe qui
  * pourrait usurper une session en soumettant le numéro de quelqu'un d'autre.
  */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const {
       phone: rawPhone,
@@ -527,7 +525,6 @@ exports.create = async (req, res) => {
         code: 'PHONE_JUST_REGISTERED',
       });
     }
-    logger.error({ err: e }, 'missionRequest.create.failed');
-    return res.status(500).json({ error: 'Erreur lors de la création de la demande' });
+    return next(e);
   }
 };

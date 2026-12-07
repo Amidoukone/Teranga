@@ -22,7 +22,6 @@ const {
 } = require('../../models');
 const { Op } = require('sequelize');
 const { getUserGeoScope, isGlobalAdmin } = require('../utils/geoScope');
-const logger = require('../utils/logger');
 const { syncRegionTerritories } = require('../services/territorialSync.service');
 
 /* ======================================================
@@ -130,7 +129,7 @@ async function cascadeDeleteRegion(region, transaction) {
    - Filtre : ?countryId=...
    - Optionnel : ?includeCountry=true => include Country
 ====================================================== */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id);
 
@@ -170,17 +169,14 @@ exports.list = async (req, res) => {
 
     return res.json({ regions: rows });
   } catch (e) {
-    logger.error('list regions:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la récupération des régions' });
+    return next(e);
   }
 };
 
 /* ======================================================
    ➕ CREATE (admin)
 ====================================================== */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     if (!requireGlobalAdmin(req, res)) return;
 
@@ -221,10 +217,7 @@ exports.create = async (req, res) => {
 
     return res.status(201).json({ region: withCountry || created });
   } catch (e) {
-    logger.error('create region:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la création de la région' });
+    return next(e);
   }
 };
 
@@ -232,7 +225,7 @@ exports.create = async (req, res) => {
    ✏️ UPDATE (admin)
    - countryId non modifiable (anti incohérence)
 ====================================================== */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     if (!requireGlobalAdmin(req, res)) return;
 
@@ -293,17 +286,14 @@ exports.update = async (req, res) => {
 
     return res.json({ region: withCountry || region });
   } catch (e) {
-    logger.error('update region:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la mise à jour de la région' });
+    return next(e);
   }
 };
 
 /* ======================================================
    🗑️ DELETE (admin)
 ====================================================== */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     if (!requireGlobalAdmin(req, res)) return;
 
@@ -319,9 +309,6 @@ exports.remove = async (req, res) => {
 
     return res.json({ success: true });
   } catch (e) {
-    logger.error('delete region:', e);
-    return res
-      .status(500)
-      .json({ error: 'Erreur lors de la suppression de la région' });
+    return next(e);
   }
 };

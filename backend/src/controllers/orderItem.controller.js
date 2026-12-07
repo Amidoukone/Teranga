@@ -20,7 +20,6 @@ const isGlobalAdmin =
   geo.isGlobalAdmin ||
   ((u) => u?.role === 'admin' && !(u?.countryId || u?.regionId));
 const { getPagination } = require('../utils/pagination');
-const logger = require('../utils/logger');
 
 /* ============================================================
    🔧 Helpers utilitaires
@@ -225,7 +224,7 @@ async function recomputeOrderTotals(orderId, transaction = null) {
    1️⃣ CREATE — /orders/:orderId/items ou /order-items
    ➕ décrémentation du stock produit
 ============================================================ */
-exports.create = async (req, res) => {
+exports.create = async (req, res, next) => {
   try {
     const orderId = getOrderId(req);
     if (!orderId) return res.status(400).json({ error: 'orderId requis' });
@@ -321,17 +320,16 @@ exports.create = async (req, res) => {
       order: withOrderLabels(orderWithLabels || updatedOrder),
     });
   } catch (e) {
-    logger.error('create orderItem:', e);
     if (e?.status) {
       return res.status(e.status).json({ error: e.message });
     }
-    return res.status(500).json({ error: "Erreur lors de l'ajout de l'article à la commande." });
+    return next(e);
   }
 };
 /* ============================================================
    2️⃣ LIST — Items d’une commande
 ============================================================ */
-exports.list = async (req, res) => {
+exports.list = async (req, res, next) => {
   try {
     const orderId = getOrderId(req);
     if (!orderId) return res.status(400).json({ error: 'orderId requis' });
@@ -366,8 +364,7 @@ exports.list = async (req, res) => {
       pagination: { page, limit, offset, count },
     });
   } catch (e) {
-    logger.error('list orderItems:', e);
-    return res.status(500).json({ error: 'Erreur lors de la récupération des articles.' });
+    return next(e);
   }
 };
 
@@ -375,7 +372,7 @@ exports.list = async (req, res) => {
    3️⃣ UPDATE — Modification d’un article
    (⚠️ Le stock n’est pas ajusté ici pour éviter toute régression)
 ============================================================ */
-exports.update = async (req, res) => {
+exports.update = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID d’article invalide' });
@@ -427,8 +424,7 @@ exports.update = async (req, res) => {
       order: withOrderLabels(orderWithLabels),
     });
   } catch (e) {
-    logger.error('update orderItem:', e);
-    return res.status(500).json({ error: "Erreur lors de la mise à jour de l'article." });
+    return next(e);
   }
 };
 
@@ -436,7 +432,7 @@ exports.update = async (req, res) => {
    4️⃣ DELETE — Suppression d’un article
    (⚠️ On ne recrédite PAS le stock — logique existante conservée)
 ============================================================ */
-exports.remove = async (req, res) => {
+exports.remove = async (req, res, next) => {
   try {
     const id = toSafeInt(req.params.id);
     if (!id) return res.status(400).json({ error: 'ID article invalide' });
@@ -477,7 +473,6 @@ exports.remove = async (req, res) => {
       order: withOrderLabels(orderWithLabels),
     });
   } catch (e) {
-    logger.error('remove orderItem:', e);
-    return res.status(500).json({ error: "Erreur lors de la suppression de l'article." });
+    return next(e);
   }
 };

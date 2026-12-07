@@ -51,7 +51,7 @@ async function findProviderForUser(userId) {
   return Provider.findOne({ where: { userId } });
 }
 
-exports.verifyStartCode = async (req, res) => {
+exports.verifyStartCode = async (req, res, next) => {
   try {
     const result = await getMobilityService(req.params.id);
     if (result.error) return res.status(result.status).json({ error: result.error });
@@ -96,12 +96,11 @@ exports.verifyStartCode = async (req, res) => {
     return res.status(200).json({ mission: updated });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });
-    logger.error({ err: error }, 'mission_safety.verify_start_code.failed');
-    return res.status(500).json({ error: 'Erreur lors de la verification du code' });
+    return next(error);
   }
 };
 
-exports.overrideStart = async (req, res) => {
+exports.overrideStart = async (req, res, next) => {
   try {
     const result = await getMobilityService(req.params.id);
     if (result.error) return res.status(result.status).json({ error: result.error });
@@ -138,12 +137,11 @@ exports.overrideStart = async (req, res) => {
     return res.status(200).json({ mission: updated });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ error: error.message });
-    logger.error({ err: error }, 'mission_safety.override_start.failed');
-    return res.status(500).json({ error: "Erreur lors de l'autorisation du demarrage" });
+    return next(error);
   }
 };
 
-exports.createShare = async (req, res) => {
+exports.createShare = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -161,12 +159,11 @@ exports.createShare = async (req, res) => {
       expiresAt: record.expiresAt,
     });
   } catch (error) {
-    logger.error({ err: error }, 'mission_safety.create_share.failed');
-    return res.status(500).json({ error: 'Impossible de creer le lien de partage' });
+    return next(error);
   }
 };
 
-exports.revokeShare = async (req, res) => {
+exports.revokeShare = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -179,12 +176,11 @@ exports.revokeShare = async (req, res) => {
     );
     return res.status(204).send();
   } catch (error) {
-    logger.error({ err: error }, 'mission_safety.revoke_share.failed');
-    return res.status(500).json({ error: 'Impossible de desactiver le partage' });
+    return next(error);
   }
 };
 
-exports.getShared = async (req, res) => {
+exports.getShared = async (req, res, next) => {
   try {
     const share = await findValidMissionShareToken(req.params.token);
     if (!share) return res.status(404).json({ error: 'Lien invalide ou expire' });
@@ -222,12 +218,11 @@ exports.getShared = async (req, res) => {
       expiresAt: share.expiresAt,
     });
   } catch (error) {
-    logger.error({ err: error }, 'mission_safety.get_shared.failed');
-    return res.status(500).json({ error: 'Impossible de charger la course partagee' });
+    return next(error);
   }
 };
 
-exports.createRating = async (req, res) => {
+exports.createRating = async (req, res, next) => {
   try {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
@@ -267,7 +262,6 @@ exports.createRating = async (req, res) => {
     if (error?.name === 'SequelizeUniqueConstraintError') {
       return res.status(409).json({ error: 'Cette mission a deja ete notee' });
     }
-    logger.error({ err: error }, 'mission_safety.create_rating.failed');
-    return res.status(500).json({ error: "Erreur lors de l'enregistrement de la note" });
+    return next(error);
   }
 };
