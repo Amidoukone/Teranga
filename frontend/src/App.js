@@ -16,6 +16,7 @@ import SetSeo from './components/SetSeo'; // SEO centralise.
 import ToastProvider from './components/ToastProvider';
 import ConfirmProvider from './components/ConfirmProvider';
 import { GeoProvider } from './contexts/GeoContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { ROUTE_ROLES } from './routeRoles';
 import { getAnalyticsConsent, loadAnalytics } from './utils/analytics';
 import { installGlobalErrorHandlers } from './utils/errorReporter';
@@ -369,6 +370,7 @@ export default function App() {
     <ErrorBoundary>
       <ToastProvider>
         <ConfirmProvider>
+          <AuthProvider>
           <GeoProvider>
             <div className="min-h-screen flex flex-col bg-surface-main text-text-primary">
               <ScrollToTop />
@@ -1313,6 +1315,7 @@ export default function App() {
           )}
             </div>
           </GeoProvider>
+          </AuthProvider>
         </ConfirmProvider>
       </ToastProvider>
     </ErrorBoundary>

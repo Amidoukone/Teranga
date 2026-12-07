@@ -2,17 +2,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getCountries } from '../services/countries';
 import { getRegions } from '../services/regions';
 import { getGeoSelection, setGeoSelection } from '../services/geo';
-import { getLocalUser, getToken, hasSessionHint } from '../services/auth';
-import { normalizeRole } from '../utils/role';
-
-const AUTH_STORAGE_MODE = (process.env.REACT_APP_AUTH_STORAGE || 'localstorage')
-  .toLowerCase()
-  .trim();
-const USES_COOKIE_AUTH = AUTH_STORAGE_MODE === 'cookie';
+import { useAuth } from './AuthContext';
 
 const GeoContext = createContext(null);
 
+// GeoProvider delegue l'etat d'authentification (user/token/role/scope admin) a
+// AuthContext : il ne gere plus que la selection geographique (pays/region) et
+// le chargement des listes pays/region qui en dependent. `useGeo()` garde la
+// meme forme de retour (user/isAuthenticated inclus) pour ne pas casser les ~28
+// consommateurs existants, mais une vraie reduction des re-renders demanderait
+// de migrer ces consommateurs vers useAuth()/useGeo() separement (non fait ici,
+// cf. docs/AUDIT_GLOBAL_SECURITE_ARCHITECTURE_2026-12-06.md).
 export function GeoProvider({ children }) {
+  const { user, isAuthenticated, isAdmin, isScopedAdmin, scopedCountryId, scopedRegionId } = useAuth();
   const initial = getGeoSelection();
   const [countryId, setCountryId] = useState(initial.countryId);
   const [regionId, setRegionId] = useState(initial.regionId);
@@ -22,16 +24,6 @@ export function GeoProvider({ children }) {
   const [geoAttempt, setGeoAttempt] = useState(0);
   const regionRequest = useRef(0);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(getLocalUser());
-  const [token, setToken] = useState(getToken());
-  const role = normalizeRole(user?.role);
-  const isAuthenticated = USES_COOKIE_AUTH
-    ? Boolean(user) || hasSessionHint()
-    : Boolean(token);
-  const isAdmin = role === 'admin';
-  const scopedCountryId = user?.countryId ?? null;
-  const scopedRegionId = user?.regionId ?? null;
-  const isScopedAdmin = isAdmin && (scopedCountryId != null || scopedRegionId != null);
   const canSelect = isAdmin && !isScopedAdmin;
   const regionSourceCountryId = useMemo(() => {
     if (canSelect) return countryId;
@@ -69,23 +61,6 @@ export function GeoProvider({ children }) {
       }
     }
   }, [isAuthenticated]);
-
-  useEffect(() => {
-    function syncAuthState() {
-      setUser(getLocalUser());
-      setToken(getToken());
-    }
-
-    if (typeof window === 'undefined') return () => {};
-
-    window.addEventListener('storage', syncAuthState);
-    window.addEventListener('teranga_auth_changed', syncAuthState);
-
-    return () => {
-      window.removeEventListener('storage', syncAuthState);
-      window.removeEventListener('teranga_auth_changed', syncAuthState);
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
