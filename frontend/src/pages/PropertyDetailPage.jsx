@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { me } from '../services/auth';
 import { deleteProperty, getPropertyById } from '../services/properties';
 import { getFileUrl } from '../services/api';
@@ -12,7 +13,8 @@ import PropertyHistory from '../features/properties/PropertyHistory';
 
 export default function PropertyDetailPage() {
   const { id } = useParams();
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <Property key={JSON.stringify([id, user?.id, user?.role, countryId, regionId])} id={id} />;
 }
 function Property({ id }) {

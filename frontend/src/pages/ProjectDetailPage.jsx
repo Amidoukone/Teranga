@@ -7,6 +7,7 @@ import WorkProgressPanel from '../features/mission-tracking/WorkProgressPanel';
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import DossierHeader, { DossierNextAction } from '../components/DossierHeader';
 import DossierFinanceSection from '../features/finance/DossierFinanceSection';
 import ProjectTasksPanel from '../features/service-workspace/ProjectTasksPanel';
@@ -176,7 +177,8 @@ function Btn({ variant = "primary", size = "md", children, className = "", ...pr
 ============================================================ */
 export default function ProjectDetailPage() {
   const { id } = useParams();
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <ProjectDossier key={JSON.stringify([id, user?.id, user?.role, countryId, regionId])} />;
 }
 

@@ -7,6 +7,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) 
 jest.mock('react-router-dom', () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
 let mockUser = { id: 1, role: 'admin', countryId: 1 };
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser, countryId: 1, regionId: null }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
 jest.mock('../services/dashboard', () => ({ getDashboardSummary: jest.fn() }));
 jest.mock('../services/transactions', () => ({ getFinancialSummary: jest.fn() }));

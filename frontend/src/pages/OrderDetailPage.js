@@ -7,6 +7,7 @@ import WorkProgressPanel from '../features/mission-tracking/WorkProgressPanel';
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import DossierHeader, { DossierNextAction } from '../components/DossierHeader';
 import DossierFinanceSection from '../features/finance/DossierFinanceSection';
 
@@ -81,7 +82,8 @@ const DELETE_WINDOW_MS = 60 * 60 * 1000;
 ============================================================ */
 export default function OrderDetailPage() {
   const { id } = useParams();
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <OrderDossier key={JSON.stringify([id, user?.id, user?.role, countryId, regionId])} />;
 }
 

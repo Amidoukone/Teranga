@@ -13,6 +13,7 @@ jest.mock('../features/mission-tracking/WorkProgressPanel', () => () => null);
 jest.mock('../features/finance/FinancialWorkspace', () => ({ kind, reference, embedded }) => <p data-testid="project-payments">{`${kind}:${reference}:${embedded}`}</p>);
 jest.mock('react-router-dom', () => ({ Link: ({ to, children }) => <a href={to}>{children}</a>, useLocation: () => ({}), useNavigate: () => mockNavigate, useParams: () => ({ id: '14' }) }), { virtual: true });
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: { id: 1, role: 'admin' } }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
 jest.mock('../features/service-workspace/ProjectTasksPanel', () => () => null);
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
 jest.mock('../i18n', () => ({ t: (key, values) => values?.defaultValue || key }));

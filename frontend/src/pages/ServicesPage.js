@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Inbox, RefreshCw } from 'lucide-react';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { getClientRequests } from '../services/clientRequests';
 import ClientRequestCard from '../components/ClientRequestCard';
 import PaginationBar from '../components/PaginationBar';
@@ -12,7 +13,8 @@ const VIEWS = { 'en-cours': 'active', 'a-verifier': 'review', historique: 'histo
 const LIMIT = 20;
 
 export default function ServicesPage() {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <RequestsList key={JSON.stringify([user?.id, user?.role, countryId, regionId])} />;
 }
 

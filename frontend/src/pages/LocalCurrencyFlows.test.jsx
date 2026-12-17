@@ -27,6 +27,7 @@ jest.mock('../services/transactions', () => ({ createTransaction: jest.fn(), get
 jest.mock('../services/api', () => ({ get: jest.fn(), post: jest.fn() }));
 jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: { id: 4 }, countryId: 1 }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 4 } }) }));
 
 beforeEach(() => {
   jest.clearAllMocks();

@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '../components/ui';
 import useFocusTrap from '../hooks/useFocusTrap';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import ProductPurchase from '../features/shop/ProductPurchase';
 import useShopAccess from '../features/shop/useShopAccess';
 import { catalogueReturn, getProductImages } from '../features/shop/productDisplay';
@@ -23,7 +24,8 @@ import ShopSignIn from '../features/shop/ShopSignIn';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const { user, countryId, regionId, isAuthenticated } = useGeo();
+  const { user, isAuthenticated } = useAuth();
+  const { countryId, regionId } = useGeo();
   if (!isAuthenticated) return <ShopSignIn />;
   return <ProductDetail key={JSON.stringify([id, user?.id, user?.role, countryId, regionId, isAuthenticated])} isAuthenticated={isAuthenticated} />;
 }

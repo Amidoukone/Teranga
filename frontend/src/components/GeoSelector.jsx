@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function GeoSelector({ summaryOnly = false, stacked = false, idPrefix = 'geo' }) {
   const { t } = useTranslation();
+  const { scopedCountryId, scopedRegionId } = useAuth();
   const {
     countryId,
     regionId,
@@ -13,8 +15,6 @@ export default function GeoSelector({ summaryOnly = false, stacked = false, idPr
     setRegion,
     loading,
     canSelect,
-    scopedCountryId,
-    scopedRegionId,
     geoError,
     retryGeo,
   } = useGeo();

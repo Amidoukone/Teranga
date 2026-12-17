@@ -1,12 +1,14 @@
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { territoryContact } from '../utils/territoryContact';
 
 export default function useTerritorySupport() {
-  const geo = useGeo();
-  const countryId = geo.countryId || geo.user?.countryId;
-  const regionId = geo.regionId || (String(countryId) === String(geo.user?.countryId) ? geo.user?.regionId : null);
+  const { user } = useAuth();
+  const { countryId: geoCountryId, regionId: geoRegionId, countries, regions } = useGeo();
+  const countryId = geoCountryId || user?.countryId;
+  const regionId = geoRegionId || (String(countryId) === String(user?.countryId) ? user?.regionId : null);
   return territoryContact({
-    country: geo.countries?.find((country) => String(country.id) === String(countryId)),
-    region: geo.regions?.find((region) => String(region.id) === String(regionId)),
+    country: countries?.find((country) => String(country.id) === String(countryId)),
+    region: regions?.find((region) => String(region.id) === String(regionId)),
   });
 }

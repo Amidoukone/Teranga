@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { me } from '../../services/auth';
 import { getTransactionsWithMeta } from '../../services/transactions';
 import { getServiceById } from '../../services/services';
@@ -20,13 +21,14 @@ const inputClass = 'mt-1 min-h-11 w-full rounded-xl border border-border bg-surf
 const allowed = (user) => ['admin', 'agent', 'client'].includes(user?.role);
 
 export default function FinancialWorkspace({ kind: routeKind, reference: suppliedReference, embedded = false, onSaved, revision = 0 }) {
-  const geo = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   const { id } = useParams();
   const [params] = useFinancialParams(embedded);
   const queryKind = REFERENCE_KINDS.find((kind) => params.has(`${kind}Id`));
   const kind = routeKind || queryKind;
   const reference = suppliedReference ?? (routeKind ? id : kind ? params.get(`${kind}Id`) : null);
-  return <Workspace key={JSON.stringify([geo.user?.id, geo.user?.role, geo.countryId, geo.regionId, kind, reference, embedded, ...REFERENCE_KINDS.map((item) => params.get(`${item}Id`))])} kind={kind} reference={reference} embedded={embedded} onSaved={onSaved} revision={revision} />;
+  return <Workspace key={JSON.stringify([user?.id, user?.role, countryId, regionId, kind, reference, embedded, ...REFERENCE_KINDS.map((item) => params.get(`${item}Id`))])} kind={kind} reference={reference} embedded={embedded} onSaved={onSaved} revision={revision} />;
 }
 
 function Workspace({ kind, reference, embedded, onSaved, revision }) {

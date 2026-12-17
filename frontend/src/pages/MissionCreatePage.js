@@ -7,12 +7,14 @@ import MissionCreationWizard from "../features/mission-creation/MissionCreationW
 import { getBookingPath } from "../utils/requestLifecycle";
 import { getPropertyById } from '../services/properties';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function MissionCreatePage({ serviceOnly = false, unified = false }) {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   const preferredCategorySlug = unified ? searchParams.get("categorie") : null;
   if (unified && searchParams.has('bien')) return <PropertyRequest key={JSON.stringify([searchParams.get('bien'), user?.id, countryId, regionId])} id={searchParams.get('bien')} />;
   if (['mobilite', 'livraison'].includes(preferredCategorySlug)) return <Navigate to={getBookingPath(preferredCategorySlug)} replace />;

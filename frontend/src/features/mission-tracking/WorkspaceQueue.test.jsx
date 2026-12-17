@@ -7,6 +7,7 @@ let mockSearch='';
 const mockLocation={pathname:'/operations',search:''};
 const mockSummary=jest.fn();
 jest.mock('../../contexts/GeoContext',()=>({useGeo:()=>mockGeo}));
+jest.mock('../../contexts/AuthContext',()=>({useAuth:()=>mockGeo}));
 jest.mock('../../services/auth',()=>({getLocalUser:()=>mockGeo.user}));
 jest.mock('../../services/operations',()=>({getWorkspace:jest.fn()}));
 jest.mock('../../i18n/useLocale',()=>({useLocale:()=>({formatDateTime:String})}));

@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import api from '../services/api';
 import { me, getAuthHeader } from '../services/auth';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import PaginationBar from '../components/PaginationBar';
 import { getMyServices } from '../services/services';
 import {
@@ -38,7 +39,8 @@ const TASK_CURRENCY_CODES = Object.keys(CURRENCY_LABELS);
 // Contexte: gestion des taches.
 // ============================================================================
 export default function TasksPage() {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   const location = useLocation();
   return <Interventions key={JSON.stringify([user?.id, user?.role, countryId, regionId, new URLSearchParams(location.search).get('propertyId')])}
     countryId={user?.role === 'admin' ? countryId : null} regionId={user?.role === 'admin' ? regionId : null} />;

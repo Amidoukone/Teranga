@@ -6,6 +6,7 @@ import { Building2, FolderKanban, RefreshCw } from 'lucide-react';
 import { getProjects } from '../services/projects';
 import { getProperties } from '../services/properties';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 
 function DossierFamily({ icon: Icon, title, description, count, href, action }) {
   return (
@@ -32,7 +33,8 @@ export default function DossiersPage() {
   // Un changement de territoire (admin global) doit remonter la page pour recharger les
   // compteurs : sans ce remount, elle restait figée sur l'ancien territoire jusqu'au
   // rechargement complet, contrairement à ManagementHome/OperationsCenterPage.
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <Dossiers key={JSON.stringify([user?.id, countryId, regionId])} />;
 }
 

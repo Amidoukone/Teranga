@@ -7,6 +7,7 @@ const mockTranslate = (key) => key;
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate, i18n: { language: 'fr' } }) }));
 jest.mock('react-router-dom', () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => mockScope }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({}) }));
 jest.mock('../services/auth', () => ({ getLocalUser: () => ({ id: 10, role: 'admin' }) }));
 jest.mock('../services/operations', () => ({ assignClassicAgent: jest.fn(), getAssignableAgents: jest.fn(), getFieldReadiness: jest.fn(), getOperatingCatalog: jest.fn(), getOperations: jest.fn(), updateCoordination: jest.fn(), updateOperatingOffer: jest.fn() }));
 const view = () => <OperationsPage initialEntityType="service" />;
