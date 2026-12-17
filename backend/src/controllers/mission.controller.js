@@ -4,39 +4,31 @@
 // section 4.1 + 3.3). Distinct de missionRequest.controller.js (point d'entrée invité de la
 // homepage, Lot 2) : ici pas de bootstrap de compte, le client a déjà une session.
 
-const { Op, fn, col, where: sqlWhere, literal } = require('sequelize');
+const { Op, literal } = require('sequelize');
 const { myMissionsQuerySchema } = require('../validators/myMissions.schemas');
-const { MISSION_HISTORY_STATUSES } = require('../constants/missionStatus');
-const { getServicePaymentState } = require('../services/servicePaymentState.service');
 const {
   Service,
   User,
   TradeCategory,
   Evidence,
   Provider,
-  MissionRating,
   Vehicle,
   ExecutorLocation,
   Property,
   sequelize,
 } = require('../../models');
 const { geocodeAddress, reverseGeocode, reverseGeocodeDetails } = require('../services/geocoding.service');
-const { getDistanceMatrix } = require('../services/distanceMatrix.service');
 const { estimateMission } = require('../services/priceEstimate.service');
 const { isServiceAvailable } = require('../services/localCatalog.service');
 const { findEligibleVehicleForProvider } = require('../services/mobilityCompliance.service');
 const { upsertProviderLiveLocation } = require('../services/providerPresence.service');
-const {
-  getMissionStartCode,
-  resolveAssistancePhone,
-  serializeOptionalPosition,
-} = require('../services/missionSafety.service');
+const { getMissionStartCode } = require('../services/missionSafety.service');
 const {
   transitionMissionStatus,
   ACTIVE_STATUSES,
 } = require('../services/missionStatus.service');
 const { notifyServiceCreated, notifyServiceStatusUpdate } = require('../services/serviceNotification.service');
-const { getCompletionState, assertCompletionReady } = require('../services/missionCompletion.service');
+const { assertCompletionReady } = require('../services/missionCompletion.service');
 const {
   resolveMissionDestination,
   resolveMissionPickup,
@@ -49,6 +41,15 @@ const {
   resolveMissionTransitionAuthorization,
   applyPostTransitionEffects,
 } = require('../services/missionTransition.service');
+const {
+  resolveMissionTrackingAccess,
+  buildMissionTrackingView,
+} = require('../services/missionTracking.service');
+const {
+  resolveLogisticsRequestExecutor,
+  createOrReuseLogisticsRequest,
+} = require('../services/missionLogisticsRequest.service');
+const { resolveMineMissionsWhere } = require('../services/missionMineQuery.service');
 const { createHash } = require('crypto');
 
 function missionRequestHash(body) {
@@ -929,15 +930,10 @@ exports.requestLogistics = async (req, res, next) => {
     const parentService = await Service.findByPk(req.params.id);
     if (!parentService) return res.status(404).json({ error: 'Mission introuvable' });
 
-    let isExecutor = false;
-    if (req.user.role === 'agent') {
-      isExecutor =
-        parentService.executionType === 'agent' &&
-        String(parentService.agentId) === String(req.user.id);
-    } else if (req.user.role === 'provider') {
-      const provider = await findProviderForUser(req.user.id);
-      isExecutor = Boolean(provider) && String(parentService.providerId) === String(provider.id);
-    }
+    const isExecutor = await resolveLogisticsRequestExecutor({
+      parentService,
+      actor: req.user,
+    });
     if (!isExecutor) return res.status(403).json({ error: 'Accès interdit' });
 
     if (!ACTIVE_STATUSES.includes(parentService.missionStatus)) {
@@ -946,82 +942,18 @@ exports.requestLogistics = async (req, res, next) => {
       });
     }
 
-    // Une seule sous-mission logistique active à la fois par mission mère — évite les doublons
-    // en cas de double-clic, pas une vraie règle métier au-delà de ça.
-    const existingActive = await Service.findOne({
-      where: {
-        parentServiceId: parentService.id,
-        missionStatus: { [Op.notIn]: ['VALIDATED', 'CLOSED', 'CANCELLED_BY_CLIENT', 'NO_EXECUTOR_FOUND'] },
-      },
-    });
-    if (existingActive) {
-      return res.status(200).json({ mission: existingActive });
-    }
-
-    const mobiliteCategory = await TradeCategory.findOne({
-      where: { slug: 'mobilite', isActive: true },
-    });
-    if (!mobiliteCategory) {
-      return res.status(503).json({ error: 'Filière Mobilité indisponible pour le moment' });
-    }
-
     const { latitude, longitude, address } = req.body;
-
-    const childService = await Service.create({
-      clientId: parentService.clientId,
-      agentId: null,
-      createdById: req.user.id,
-      propertyId: null,
-      parentServiceId: parentService.id,
-      type: 'other',
-      title: `Déplacement — mission #${parentService.id}`,
-      address: parentService.address,
-      latitude: parentService.latitude,
-      longitude: parentService.longitude,
-      pickupAddress: address || null,
-      pickupLatitude: latitude,
-      pickupLongitude: longitude,
-      status: 'created',
-      countryId: parentService.countryId,
-      regionId: parentService.regionId,
-      executionType: 'provider',
-      tradeCategoryId: mobiliteCategory.id,
-      missionStatus: 'CREATED',
+    const { mission, created } = await createOrReuseLogisticsRequest({
+      parentService,
+      actorId: req.user.id,
+      latitude,
+      longitude,
+      address,
     });
 
-    const activated = await transitionMissionStatus({
-      service: childService,
-      toStatus: 'SEARCHING_EXECUTOR',
-      actorType: 'system',
-      actorId: null,
-    });
-
-    try {
-      const masters = await getAdminRecipientIds({
-        countryId: parentService.countryId,
-        regionId: parentService.regionId,
-      });
-      if (masters.length > 0) {
-        await emitEvent({
-          recipients: masters,
-          actorId: req.user.id,
-          entityType: 'service',
-          entityId: activated.id,
-          action: 'created',
-          title: 'Déplacement interne demandé',
-          message: `Un exécutant demande un transport pour la mission #${parentService.id}.`,
-          metadata: { parentServiceId: parentService.id },
-          countryId: parentService.countryId,
-          regionId: parentService.regionId,
-          notificationMode: 'create',
-        });
-      }
-    } catch (err) {
-      logger.warn('Notification demande logistique échouée:', err?.message || err);
-    }
-
-    return res.status(201).json({ mission: activated });
+    return res.status(created ? 201 : 200).json({ mission });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
@@ -1034,151 +966,21 @@ exports.track = async (req, res, next) => {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
 
-    // Sous-mission mobilité interne, jamais accessible à un client même via clientId hérité
-    // (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §4) — même garde que updateStatus.
-    if (service.parentServiceId && req.user.role === 'client') {
+    const { allowed, isExecutor } = await resolveMissionTrackingAccess({
+      service,
+      actor: req.user,
+    });
+    if (!allowed) {
       return res.status(403).json({ error: 'Accès interdit pour cette mission' });
     }
 
-    let isExecutor = false;
-
-    if (req.user.role === 'client') {
-      if (String(service.clientId) !== String(req.user.id)) {
-        return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-      }
-    } else if (req.user.role === 'agent') {
-      if (String(service.agentId) !== String(req.user.id)) {
-        return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-      }
-      // Supervision passive (voir exports.updateStatus) : un agent ne pilote la mission que s'il
-      // en est réellement l'exécutant (executionType='agent'), sinon simple lecture superviseur.
-      isExecutor = service.executionType === 'agent';
-    } else if (req.user.role === 'provider') {
-      const provider = await findProviderForUser(req.user.id);
-      if (!provider || String(service.providerId) !== String(provider.id)) {
-        return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-      }
-      isExecutor = true;
-    } else {
-      return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-    }
-
-    const location = await ExecutorLocation.findOne({
-      where: { serviceId: service.id },
-      order: [['recordedAt', 'DESC']],
+    const view = await buildMissionTrackingView({
+      service,
+      actor: req.user,
+      skipEta: String(req.query.skipEta || '') === '1',
     });
 
-    const position = serializeOptionalPosition(location);
-    let etaMinutes = null;
-    const destLat = Number(service.latitude);
-    const destLng = Number(service.longitude);
-    const pickupLat = Number(service.pickupLatitude);
-    const pickupLng = Number(service.pickupLongitude);
-    const headingToPickup = ['ASSIGNED', 'EN_ROUTE'].includes(service.missionStatus);
-    const etaTarget =
-      headingToPickup && Number.isFinite(pickupLat) && Number.isFinite(pickupLng)
-        ? { lat: pickupLat, lng: pickupLng }
-        : Number.isFinite(destLat) && Number.isFinite(destLng)
-        ? { lat: destLat, lng: destLng }
-        : null;
-
-    const shouldCalculateEta = String(req.query.skipEta || '') !== '1';
-    if (shouldCalculateEta && position && !position.isStale && etaTarget) {
-      const result = await getDistanceMatrix(
-        [{ lat: position.latitude, lng: position.longitude }],
-        [etaTarget]
-      );
-      const element = result?.rows?.[0]?.[0];
-      if (element?.status === 'OK' && element.durationSeconds != null) {
-        etaMinutes = Math.round(element.durationSeconds / 60);
-      }
-    }
-
-    // Slug filière — sert uniquement à l'affichage conditionnel côté client (ex. réconciliation
-    // cash livraison §5, plaque visible Mobilité §2 — docs/DEV_SPEC_TERANGA_v7_PHASE4.md), jamais
-    // à une règle de permission.
-    let tradeCategorySlug = null;
-    if (service.tradeCategoryId) {
-      const tradeCategoryRecord = await TradeCategory.findByPk(service.tradeCategoryId, {
-        attributes: ['slug'],
-      });
-      tradeCategorySlug = tradeCategoryRecord?.slug || null;
-    }
-
-    // Réputation visible (docs/DEV_SPEC_TERANGA_v4_PHASE0.md §3.1) — signal de réassurance montré
-    // au moment où le client sait qui est affecté, pas un outil de sélection (l'affectation reste
-    // manuelle, admin/master). toPublicDTO() garantit l'anonymisation (jamais phone/email/legal_name).
-    // Plaque visible uniquement pour Teranga Taxi (docs/DEV_SPEC_TERANGA_v7_PHASE4.md §2) — le
-    // client attend physiquement un véhicule identifiable, contrairement aux autres filières.
-    let provider = null;
-    let vehicle = null;
-    if (service.providerId) {
-      const providerRecord = await Provider.findByPk(service.providerId);
-      provider = providerRecord
-        ? providerRecord.toPublicDTO({
-            includePlate: tradeCategorySlug === 'mobilite' && !service.vehicleId,
-          })
-        : null;
-    }
-    if (tradeCategorySlug === 'mobilite' && service.vehicleId) {
-      const vehicleRecord = await Vehicle.findByPk(service.vehicleId);
-      vehicle = vehicleRecord ? vehicleRecord.toPublicDTO() : null;
-    }
-
-    const [assistancePhone, rating] = await Promise.all([
-      resolveAssistancePhone(service),
-      MissionRating.findOne({
-        where: { serviceId: service.id },
-        attributes: ['id', 'score', 'comment', 'createdAt'],
-      }),
-    ]);
-    const canSeeStartCode =
-      req.user.role === 'client' &&
-      tradeCategorySlug === 'mobilite' &&
-      !service.startAuthorizedAt &&
-      ['CREATED', 'SEARCHING_EXECUTOR', 'ASSIGNED', 'EN_ROUTE', 'ON_SITE'].includes(
-        service.missionStatus
-      );
-
-    const paymentState = req.user.role === 'client' ? await getServicePaymentState(service).catch((error) => { logger.warn({ err: error, serviceId: service.id }, 'mission.paymentState.unavailable'); return null; }) : null;
-    return res.status(200).json({
-      tradeCategorySlug,
-      paymentState,
-      missionStatus: service.missionStatus,
-      completion: await getCompletionState(service),
-      status: service.status,
-      title: service.title,
-      budget: service.budget,
-      currency: service.currency,
-      executionType: service.executionType,
-      viewerRole: req.user.role,
-      isExecutor,
-      parentServiceId: service.parentServiceId || null,
-      acceptanceDeadlineAt: service.acceptanceDeadlineAt || null,
-      realtimeTrackingRequired: false,
-      assistancePhone,
-      startCode: canSeeStartCode ? getMissionStartCode(service) : null,
-      startAuthorizedAt: service.startAuthorizedAt || null,
-      startAuthorizationMethod: service.startAuthorizationMethod || null,
-      rating: rating || null,
-      provider,
-      vehicle,
-      pickupAddress: service.pickupAddress || null,
-      requestedVehicleType: service.requestedVehicleType || null,
-      packageType: service.packageType || null,
-      recipientName: service.recipientName || null,
-      recipientPhone: service.recipientPhone || null,
-      packageHandling: Array.isArray(service.packageHandling) ? service.packageHandling : [],
-      collectedAmount: service.collectedAmount ?? null,
-      pickupLatitude: service.pickupLatitude != null ? Number(service.pickupLatitude) : null,
-      pickupLongitude: service.pickupLongitude != null ? Number(service.pickupLongitude) : null,
-      destination:
-        Number.isFinite(destLat) && Number.isFinite(destLng)
-          ? { latitude: destLat, longitude: destLng, address: service.address }
-          : null,
-      position,
-      etaMinutes,
-    });
+    return res.status(200).json({ ...view, isExecutor });
   } catch (e) {
     return next(e);
   }
@@ -1197,55 +999,16 @@ exports.mine = async (req, res, next) => {
     const { limit, offset, page } = getPagination(req);
     const tradeCategorySlug = String(req.query.tradeCategorySlug || '').trim();
 
-    let where;
-    if (req.user.role === 'agent') {
-      where = { agentId: req.user.id, missionStatus: { [Op.ne]: null } };
-    } else if (req.user.role === 'provider') {
-      const provider = await findProviderForUser(req.user.id);
-      if (!provider) {
-        return res.json({ missions: [], pagination: { page, limit, offset, total: 0 } });
-      }
-      where = { providerId: provider.id };
-    } else {
-      return res.status(403).json({ error: 'Accès interdit' });
+    const where = await resolveMineMissionsWhere({
+      actor: req.user,
+      filters,
+      tradeCategorySlug,
+      excludeTradeCategorySlug: req.query.excludeTradeCategorySlug,
+    });
+    if (where === null) {
+      return res.json({ missions: [], pagination: { page, limit, offset, total: 0 } });
     }
 
-    if (tradeCategorySlug) {
-      const categoryIds = (
-        await TradeCategory.findAll({
-          where: { slug: tradeCategorySlug },
-          attributes: ['id'],
-        })
-      ).map((category) => category.id);
-      where.tradeCategoryId = categoryIds.length ? { [Op.in]: categoryIds } : -1;
-    }
-
-    if (filters.view) where[Op.and] = [{ missionStatus: { [filters.view === 'history' ? Op.in : Op.notIn]: MISSION_HISTORY_STATUSES } }];
-    if (filters.view === 'offers') {
-      where.missionStatus = 'ASSIGNED';
-      where.acceptanceDeadlineAt = { [Op.gte]: new Date() };
-    }
-    if (filters.kind !== 'all') {
-      const slugs = filters.kind === 'service' ? ['mobilite', 'livraison'] : [filters.kind === 'taxi' ? 'mobilite' : 'livraison'];
-      const categories = await TradeCategory.findAll({ where: { slug: { [Op.in]: slugs } }, attributes: ['id'] });
-      const ids = categories.map((category) => category.id);
-      const condition = filters.kind === 'service'
-        ? { [Op.or]: [{ tradeCategoryId: null }, { tradeCategoryId: { [Op.notIn]: ids } }] }
-        : { tradeCategoryId: { [Op.in]: ids } };
-      where[Op.and] = [...(where[Op.and] || []), condition];
-    }
-    if (filters.q) {
-      // LOCATE treats %, _ and backslashes literally; Sequelize escapes the value.
-      const search = ['title', 'description', 'address', 'pickupAddress'].map((field) => sqlWhere(fn('LOCATE', filters.q, col(`Service.${field}`)), { [Op.gt]: 0 }));
-      const id = Number(filters.q.replace(/^#/, ''));
-      if (/^#?[1-9][0-9]*$/.test(filters.q) && Number.isSafeInteger(id)) search.push({ id });
-      where[Op.and] = [...(where[Op.and] || []), { [Op.or]: search }];
-    }
-    if (req.query.excludeTradeCategorySlug) {
-      const slugs = String(req.query.excludeTradeCategorySlug).slice(0, 100).split(',').map((value) => value.trim()).filter(Boolean);
-      const categories = await TradeCategory.findAll({ where: { slug: { [Op.in]: slugs } }, attributes: ['id'] });
-      if (categories.length) where[Op.and] = [...(where[Op.and] || []), { tradeCategoryId: { [Op.notIn]: categories.map((category) => category.id) } }];
-    }
     const { rows, count } = await Service.findAndCountAll({
       where,
       include: [
@@ -1260,6 +1023,7 @@ exports.mine = async (req, res, next) => {
 
     return res.json({ missions: rows, pagination: { page, limit, offset, total: count } });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
