@@ -7,36 +7,29 @@
 const { Op, fn, col, where: sqlWhere, literal } = require('sequelize');
 const { myMissionsQuerySchema } = require('../validators/myMissions.schemas');
 const { MISSION_HISTORY_STATUSES } = require('../constants/missionStatus');
-const { getServicePaymentState } = require('../services/servicePaymentState.service');
 const {
   Service,
   User,
   TradeCategory,
   Evidence,
   Provider,
-  MissionRating,
   Vehicle,
   ExecutorLocation,
   Property,
   sequelize,
 } = require('../../models');
 const { geocodeAddress, reverseGeocode, reverseGeocodeDetails } = require('../services/geocoding.service');
-const { getDistanceMatrix } = require('../services/distanceMatrix.service');
 const { estimateMission } = require('../services/priceEstimate.service');
 const { isServiceAvailable } = require('../services/localCatalog.service');
 const { findEligibleVehicleForProvider } = require('../services/mobilityCompliance.service');
 const { upsertProviderLiveLocation } = require('../services/providerPresence.service');
-const {
-  getMissionStartCode,
-  resolveAssistancePhone,
-  serializeOptionalPosition,
-} = require('../services/missionSafety.service');
+const { getMissionStartCode } = require('../services/missionSafety.service');
 const {
   transitionMissionStatus,
   ACTIVE_STATUSES,
 } = require('../services/missionStatus.service');
 const { notifyServiceCreated, notifyServiceStatusUpdate } = require('../services/serviceNotification.service');
-const { getCompletionState, assertCompletionReady } = require('../services/missionCompletion.service');
+const { assertCompletionReady } = require('../services/missionCompletion.service');
 const {
   resolveMissionDestination,
   resolveMissionPickup,
@@ -49,6 +42,10 @@ const {
   resolveMissionTransitionAuthorization,
   applyPostTransitionEffects,
 } = require('../services/missionTransition.service');
+const {
+  resolveMissionTrackingAccess,
+  buildMissionTrackingView,
+} = require('../services/missionTracking.service');
 const { createHash } = require('crypto');
 
 function missionRequestHash(body) {
@@ -1034,151 +1031,21 @@ exports.track = async (req, res, next) => {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
 
-    // Sous-mission mobilité interne, jamais accessible à un client même via clientId hérité
-    // (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §4) — même garde que updateStatus.
-    if (service.parentServiceId && req.user.role === 'client') {
+    const { allowed, isExecutor } = await resolveMissionTrackingAccess({
+      service,
+      actor: req.user,
+    });
+    if (!allowed) {
       return res.status(403).json({ error: 'Accès interdit pour cette mission' });
     }
 
-    let isExecutor = false;
-
-    if (req.user.role === 'client') {
-      if (String(service.clientId) !== String(req.user.id)) {
-        return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-      }
-    } else if (req.user.role === 'agent') {
-      if (String(service.agentId) !== String(req.user.id)) {
-        return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-      }
-      // Supervision passive (voir exports.updateStatus) : un agent ne pilote la mission que s'il
-      // en est réellement l'exécutant (executionType='agent'), sinon simple lecture superviseur.
-      isExecutor = service.executionType === 'agent';
-    } else if (req.user.role === 'provider') {
-      const provider = await findProviderForUser(req.user.id);
-      if (!provider || String(service.providerId) !== String(provider.id)) {
-        return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-      }
-      isExecutor = true;
-    } else {
-      return res.status(403).json({ error: 'Accès interdit pour cette mission' });
-    }
-
-    const location = await ExecutorLocation.findOne({
-      where: { serviceId: service.id },
-      order: [['recordedAt', 'DESC']],
+    const view = await buildMissionTrackingView({
+      service,
+      actor: req.user,
+      skipEta: String(req.query.skipEta || '') === '1',
     });
 
-    const position = serializeOptionalPosition(location);
-    let etaMinutes = null;
-    const destLat = Number(service.latitude);
-    const destLng = Number(service.longitude);
-    const pickupLat = Number(service.pickupLatitude);
-    const pickupLng = Number(service.pickupLongitude);
-    const headingToPickup = ['ASSIGNED', 'EN_ROUTE'].includes(service.missionStatus);
-    const etaTarget =
-      headingToPickup && Number.isFinite(pickupLat) && Number.isFinite(pickupLng)
-        ? { lat: pickupLat, lng: pickupLng }
-        : Number.isFinite(destLat) && Number.isFinite(destLng)
-        ? { lat: destLat, lng: destLng }
-        : null;
-
-    const shouldCalculateEta = String(req.query.skipEta || '') !== '1';
-    if (shouldCalculateEta && position && !position.isStale && etaTarget) {
-      const result = await getDistanceMatrix(
-        [{ lat: position.latitude, lng: position.longitude }],
-        [etaTarget]
-      );
-      const element = result?.rows?.[0]?.[0];
-      if (element?.status === 'OK' && element.durationSeconds != null) {
-        etaMinutes = Math.round(element.durationSeconds / 60);
-      }
-    }
-
-    // Slug filière — sert uniquement à l'affichage conditionnel côté client (ex. réconciliation
-    // cash livraison §5, plaque visible Mobilité §2 — docs/DEV_SPEC_TERANGA_v7_PHASE4.md), jamais
-    // à une règle de permission.
-    let tradeCategorySlug = null;
-    if (service.tradeCategoryId) {
-      const tradeCategoryRecord = await TradeCategory.findByPk(service.tradeCategoryId, {
-        attributes: ['slug'],
-      });
-      tradeCategorySlug = tradeCategoryRecord?.slug || null;
-    }
-
-    // Réputation visible (docs/DEV_SPEC_TERANGA_v4_PHASE0.md §3.1) — signal de réassurance montré
-    // au moment où le client sait qui est affecté, pas un outil de sélection (l'affectation reste
-    // manuelle, admin/master). toPublicDTO() garantit l'anonymisation (jamais phone/email/legal_name).
-    // Plaque visible uniquement pour Teranga Taxi (docs/DEV_SPEC_TERANGA_v7_PHASE4.md §2) — le
-    // client attend physiquement un véhicule identifiable, contrairement aux autres filières.
-    let provider = null;
-    let vehicle = null;
-    if (service.providerId) {
-      const providerRecord = await Provider.findByPk(service.providerId);
-      provider = providerRecord
-        ? providerRecord.toPublicDTO({
-            includePlate: tradeCategorySlug === 'mobilite' && !service.vehicleId,
-          })
-        : null;
-    }
-    if (tradeCategorySlug === 'mobilite' && service.vehicleId) {
-      const vehicleRecord = await Vehicle.findByPk(service.vehicleId);
-      vehicle = vehicleRecord ? vehicleRecord.toPublicDTO() : null;
-    }
-
-    const [assistancePhone, rating] = await Promise.all([
-      resolveAssistancePhone(service),
-      MissionRating.findOne({
-        where: { serviceId: service.id },
-        attributes: ['id', 'score', 'comment', 'createdAt'],
-      }),
-    ]);
-    const canSeeStartCode =
-      req.user.role === 'client' &&
-      tradeCategorySlug === 'mobilite' &&
-      !service.startAuthorizedAt &&
-      ['CREATED', 'SEARCHING_EXECUTOR', 'ASSIGNED', 'EN_ROUTE', 'ON_SITE'].includes(
-        service.missionStatus
-      );
-
-    const paymentState = req.user.role === 'client' ? await getServicePaymentState(service).catch((error) => { logger.warn({ err: error, serviceId: service.id }, 'mission.paymentState.unavailable'); return null; }) : null;
-    return res.status(200).json({
-      tradeCategorySlug,
-      paymentState,
-      missionStatus: service.missionStatus,
-      completion: await getCompletionState(service),
-      status: service.status,
-      title: service.title,
-      budget: service.budget,
-      currency: service.currency,
-      executionType: service.executionType,
-      viewerRole: req.user.role,
-      isExecutor,
-      parentServiceId: service.parentServiceId || null,
-      acceptanceDeadlineAt: service.acceptanceDeadlineAt || null,
-      realtimeTrackingRequired: false,
-      assistancePhone,
-      startCode: canSeeStartCode ? getMissionStartCode(service) : null,
-      startAuthorizedAt: service.startAuthorizedAt || null,
-      startAuthorizationMethod: service.startAuthorizationMethod || null,
-      rating: rating || null,
-      provider,
-      vehicle,
-      pickupAddress: service.pickupAddress || null,
-      requestedVehicleType: service.requestedVehicleType || null,
-      packageType: service.packageType || null,
-      recipientName: service.recipientName || null,
-      recipientPhone: service.recipientPhone || null,
-      packageHandling: Array.isArray(service.packageHandling) ? service.packageHandling : [],
-      collectedAmount: service.collectedAmount ?? null,
-      pickupLatitude: service.pickupLatitude != null ? Number(service.pickupLatitude) : null,
-      pickupLongitude: service.pickupLongitude != null ? Number(service.pickupLongitude) : null,
-      destination:
-        Number.isFinite(destLat) && Number.isFinite(destLng)
-          ? { latitude: destLat, longitude: destLng, address: service.address }
-          : null,
-      position,
-      etaMinutes,
-    });
+    return res.status(200).json({ ...view, isExecutor });
   } catch (e) {
     return next(e);
   }
