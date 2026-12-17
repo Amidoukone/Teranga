@@ -12,7 +12,6 @@ const {
   Service,
   User,
   TradeCategory,
-  SavedLocation,
   Evidence,
   Provider,
   MissionRating,
@@ -38,6 +37,10 @@ const {
 } = require('../services/missionStatus.service');
 const { notifyServiceCreated, notifyServiceStatusUpdate } = require('../services/serviceNotification.service');
 const { getCompletionState, assertCompletionReady } = require('../services/missionCompletion.service');
+const {
+  resolveMissionDestination,
+  resolveMissionPickup,
+} = require('../services/missionLocationResolution.service');
 const { createHash } = require('crypto');
 
 function missionRequestHash(body) {
@@ -313,102 +316,27 @@ exports.create = async (req, res, next) => {
       packageHandling: rawPackageHandling,
     });
 
-    let trimmedAddress = rawAddress ? String(rawAddress).trim() : null;
-    let latitude = rawLatitude != null ? Number(rawLatitude) : null;
-    let longitude = rawLongitude != null ? Number(rawLongitude) : null;
+    const {
+      address: trimmedAddress,
+      latitude,
+      longitude,
+      geocodedCountryIso,
+      geocodedAdminAreaName,
+    } = await resolveMissionDestination({
+      userId: req.user.id,
+      savedLocationId,
+      rawAddress,
+      rawLatitude,
+      rawLongitude,
+      selectedCountryId,
+    });
 
-    if (savedLocationId) {
-      const savedLocation = await SavedLocation.findOne({
-        where: { id: savedLocationId, userId: req.user.id },
-      });
-      if (!savedLocation) {
-        return res.status(404).json({ error: 'Lieu enregistré introuvable' });
-      }
-      trimmedAddress = savedLocation.address;
-      latitude = Number(savedLocation.latitude);
-      longitude = Number(savedLocation.longitude);
-    }
-
-    // Pays/région de destination (géocodés, best-effort) : la mission est routée/tarifée selon
-    // où elle a réellement lieu, pas selon le compte du client (correction transfrontalière —
-    // un client à Bamako doit pouvoir demander une mission à Abidjan). Sans biais vers le pays
-    // du compte, contrairement à l'ancien comportement.
-    let geocodedCountryIso = null;
-    let geocodedAdminAreaName = null;
-    const hadCoordinatesAlready = Number.isFinite(latitude) && Number.isFinite(longitude);
-
-    if (trimmedAddress && !hadCoordinatesAlready) {
-      // Coordonnées dérivées quand un lieu est fourni sans être déjà résolues côté client
-      // (dette 0.5, même règle que missionRequest.controller.js) : géocodage serveur, 400 si
-      // l'adresse ne résout à rien — jamais de mission avec une adresse saisie mais des
-      // coordonnées nulles.
-      const geocoded = await geocodeAddress(trimmedAddress);
-      if (!geocoded || !Number.isFinite(geocoded.latitude) || !Number.isFinite(geocoded.longitude)) {
-        return res.status(400).json({
-          error: 'Adresse introuvable. Veuillez préciser un lieu plus précis.',
-        });
-      }
-      latitude = geocoded.latitude;
-      longitude = geocoded.longitude;
-      geocodedCountryIso = geocoded.countryIso;
-      geocodedAdminAreaName = geocoded.adminAreaName;
-    } else if (trimmedAddress) {
-      // Coordonnées déjà résolues (lieu enregistré ou fournies par le client) : géocodage
-      // uniquement pour en déduire le pays/région, jamais bloquant ici puisqu'on a déjà des
-      // coordonnées valides.
-      const geocoded = await geocodeAddress(trimmedAddress);
-      if (geocoded) {
-        geocodedCountryIso = geocoded.countryIso;
-        geocodedAdminAreaName = geocoded.adminAreaName;
-      }
-    }
-
-    if (selectedCountryId && !geocodedCountryIso &&
-      Number.isFinite(latitude) && Number.isFinite(longitude)) {
-      const details = await reverseGeocodeDetails(latitude, longitude);
-      if (!details?.countryIso) {
-        return res.status(400).json({ error: 'Impossible de vérifier le pays de cette position.' });
-      }
-      geocodedCountryIso = details.countryIso;
-      geocodedAdminAreaName = details.adminAreaName;
-    }
-
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      latitude = null;
-      longitude = null;
-    }
-
-    // Retrait — obligatoire pour livraison et mobilité (docs/DEV_SPEC_TERANGA_v7_PHASE4.md §1.1,
-    // qui étend la règle posée en Phase 3 Lot 1). Ne pilote jamais le pays/région de la mission
-    // (la dépose le fait déjà ci-dessus) : c'est uniquement une seconde position, jamais
-    // géocodée pour en dériver un scope.
-    let pickupAddress = rawPickupAddress ? String(rawPickupAddress).trim() : null;
-    let pickupLatitude = rawPickupLatitude != null ? Number(rawPickupLatitude) : null;
-    let pickupLongitude = rawPickupLongitude != null ? Number(rawPickupLongitude) : null;
-
-    if (pickupAddress && (!Number.isFinite(pickupLatitude) || !Number.isFinite(pickupLongitude))) {
-      const geocodedPickup = await geocodeAddress(pickupAddress);
-      if (!geocodedPickup || !Number.isFinite(geocodedPickup.latitude) || !Number.isFinite(geocodedPickup.longitude)) {
-        return res.status(400).json({
-          error: 'Adresse de retrait introuvable. Veuillez préciser un lieu plus précis.',
-        });
-      }
-      pickupLatitude = geocodedPickup.latitude;
-      pickupLongitude = geocodedPickup.longitude;
-    }
-
-    if (!Number.isFinite(pickupLatitude) || !Number.isFinite(pickupLongitude)) {
-      pickupLatitude = null;
-      pickupLongitude = null;
-      pickupAddress = pickupAddress || null;
-    }
-
-    if (PICKUP_REQUIRED_SLUGS.includes(tradeCategory?.slug) &&
-      !pickupAddress && (pickupLatitude === null || pickupLongitude === null)) {
-      return res.status(400).json({
-        error: 'Le point de départ est obligatoire pour cette filière',
-      });
-    }
+    const { pickupAddress, pickupLatitude, pickupLongitude } = await resolveMissionPickup({
+      rawPickupAddress,
+      rawPickupLatitude,
+      rawPickupLongitude,
+      required: PICKUP_REQUIRED_SLUGS.includes(tradeCategory?.slug),
+    });
 
     const missionGeoScope = await resolveMissionGeoScope({
       countryIso: geocodedCountryIso,
@@ -505,7 +433,7 @@ exports.create = async (req, res, next) => {
     });
   } catch (e) {
     if (e.name === 'SequelizeUniqueConstraintError' && await replayMissionRequest(req, res)) return;
-    if (e.status === 400) return res.status(400).json({ error: e.message });
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
