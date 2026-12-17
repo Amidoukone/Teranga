@@ -1,6 +1,6 @@
 'use strict';
 
-const { Property, User, Country, Sequelize } = require('../../models');
+const { Property, User } = require('../../models');
 const { Op } = require('sequelize');
 const { geocodeAddress } = require('../services/geocoding.service');
 
@@ -23,6 +23,10 @@ const {
   uploadPhotosToImageKit,
   deleteImageKitFiles,
 } = require('../services/propertyMedia.service');
+const {
+  resolvePropertyOwner,
+  resolvePropertyGeoScope,
+} = require('../services/propertyOwnership.service');
 
 /* ============================================================
    Helpers utilitaires
@@ -84,38 +88,9 @@ const PROPERTY_MAX_FILES = Math.max(
 // et fallback local tous deux indisponibles), que ce contrôleur détecte dans ses catch.
 const MEDIA_STORAGE_ERROR_CODE = 'PROPERTY_MEDIA_STORAGE_UNAVAILABLE';
 
-async function resolveCountryIdFromLegacy(countryValue) {
-  const trimmed = toTrimOrNull(countryValue);
-  if (!trimmed) return null;
-
-  const isoCandidate = trimmed.length === 2 ? trimmed.toUpperCase() : null;
-  const normalizedName = trimmed.toLowerCase();
-
-  const record = await Country.findOne({
-    where: {
-      isActive: true,
-      [Op.or]: [
-        isoCandidate ? { isoCode: isoCandidate } : null,
-        Sequelize.where(Sequelize.fn('lower', Sequelize.col('name')), normalizedName),
-      ].filter(Boolean),
-    },
-    attributes: ['id'],
-  });
-
-  return record ? record.id : null;
-}
-
 /* ============================================================
    Helpers GeoScope
 ============================================================ */
-function toScopeFromObj(obj) {
-  if (!obj) return { countryId: null, regionId: null };
-  return {
-    countryId: toSafeInt(obj.countryId ?? obj.country_id, null),
-    regionId: toSafeInt(obj.regionId ?? obj.region_id, null),
-  };
-}
-
 function canAccessByGeoScope(user, resource) {
   return canAccessGeoResource(resource, user);
 }
@@ -288,12 +263,9 @@ exports.listByClient = async (req, res, next) => {
    CREATE Property
 ============================================================ */
 exports.create = async (req, res, next) => {
+  let photos = [];
   try {
     const {
-      ownerId,
-      clientId,
-      ownerEmail,
-
       title,
       type,
       address,
@@ -305,12 +277,6 @@ exports.create = async (req, res, next) => {
       roomCount,
       description,
       status,
-
-      // Multi-country (new, non-blocking)
-      countryId,
-      regionId,
-      country_id,
-      region_id,
     } = req.body || {};
 
     if (!title || !type || !address || !city) {
@@ -332,33 +298,10 @@ exports.create = async (req, res, next) => {
       }
     }
 
-    /* Owner resolution */
-    let targetOwnerId = req.user.id;
-    let targetOwner = req.user;
-
-    // admin/master peuvent créer pour un client
-    if (req.user.role === 'admin') {
-      const candidateId = toSafeInt(ownerId) || toSafeInt(clientId) || null;
-
-      if (candidateId) {
-        const user = await User.findByPk(candidateId);
-        if (!user) {
-          return res.status(400).json({ error: 'ownerId/clientId invalide' });
-        }
-        if (user.role !== 'client') {
-          return res.status(400).json({ error: 'Le propriétaire doit être un client' });
-        }
-        targetOwnerId = user.id;
-        targetOwner = user;
-      } else if (ownerEmail) {
-        const user = await User.findOne({ where: { email: ownerEmail } });
-        if (!user || user.role !== 'client') {
-          return res.status(400).json({ error: 'ownerEmail invalide ou non client' });
-        }
-        targetOwnerId = user.id;
-        targetOwner = user;
-      }
-    }
+    const { targetOwnerId, targetOwner } = await resolvePropertyOwner({
+      actor: req.user,
+      body: req.body || {},
+    });
 
     if ((req.files?.length || 0) > PROPERTY_MAX_FILES) {
       return res.status(400).json({
@@ -367,71 +310,17 @@ exports.create = async (req, res, next) => {
     }
 
     /* 🔥 Upload fichiers (ImageKit + fallback local, non bloquant) */
-    const photos = req.files?.length ? await uploadPhotosToImageKit(req.files) : [];
+    photos = req.files?.length ? await uploadPhotosToImageKit(req.files) : [];
 
     // Multi-country:
     // - admin global : peut définir librement
     // - admin scoped : doit rester dans scope, et on force si nécessaire
     // - client/agent : non bloquant => null
-    const desiredCountryId = toSafeInt(countryId ?? country_id, null);
-    const desiredRegionId = toSafeInt(regionId ?? region_id, null);
-    const ownerScope = toScopeFromObj(targetOwner);
-    let fallbackCountryId =
-      desiredCountryId !== null ? desiredCountryId : ownerScope.countryId;
-    const fallbackRegionId =
-      desiredRegionId !== null ? desiredRegionId : ownerScope.regionId;
-
-    if (fallbackCountryId === null && targetOwner?.country) {
-      fallbackCountryId = await resolveCountryIdFromLegacy(targetOwner.country);
-    }
-
-    let finalCountryId = null;
-    let finalRegionId = null;
-
-    if (isGlobalAdmin(req.user)) {
-      finalCountryId = fallbackCountryId;
-      finalRegionId = fallbackRegionId;
-    } else if (req.user.role === 'admin') {
-      const scope = getUserGeoScope ? getUserGeoScope(req.user) : { countryId: null, regionId: null };
-
-      // si scope region => on force region (et country optionnel)
-      if (scope.regionId) {
-        finalRegionId = scope.regionId;
-        finalCountryId = scope.countryId ?? fallbackCountryId ?? null;
-
-        if (fallbackRegionId && String(fallbackRegionId) !== String(scope.regionId)) {
-          await deleteImageKitFiles(photos);
-          return res.status(403).json({ error: 'regionId hors scope' });
-        }
-        if (scope.countryId && fallbackCountryId && String(fallbackCountryId) !== String(scope.countryId)) {
-          await deleteImageKitFiles(photos);
-          return res.status(403).json({ error: 'countryId hors scope' });
-        }
-      } else if (scope.countryId) {
-        finalCountryId = scope.countryId;
-        finalRegionId = fallbackRegionId ?? null;
-
-        if (fallbackCountryId && String(fallbackCountryId) !== String(scope.countryId)) {
-          await deleteImageKitFiles(photos);
-          return res.status(403).json({ error: 'countryId hors scope' });
-        }
-      } else {
-        // admin scoped sans scope réel => fallback permissif
-        finalCountryId = fallbackCountryId;
-        finalRegionId = fallbackRegionId;
-      }
-    } else {
-      finalCountryId = fallbackCountryId;
-      finalRegionId = fallbackRegionId;
-    }
-
-    if (!isGlobalAdmin(req.user)) {
-      const targetScope = { countryId: finalCountryId, regionId: finalRegionId };
-      if (!canAccessByGeoScope(req.user, targetScope)) {
-        await deleteImageKitFiles(photos);
-        return res.status(403).json({ error: 'countryId/regionId hors scope' });
-      }
-    }
+    const { countryId: finalCountryId, regionId: finalRegionId } = await resolvePropertyGeoScope({
+      actor: req.user,
+      targetOwner,
+      body: req.body || {},
+    });
 
     const created = await Property.create({
       ownerId: targetOwnerId,
@@ -481,6 +370,13 @@ exports.create = async (req, res, next) => {
         error:
           'Stockage des images indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.',
       });
+    }
+    if (e.status) {
+      // Les rejets de owner/scope levés par propertyOwnership.service.js peuvent survenir
+      // après l'upload des photos (resolvePropertyGeoScope) : nettoyer systématiquement est
+      // un no-op sûr si `photos` est encore vide (rejets de resolvePropertyOwner, plus tôt).
+      await deleteImageKitFiles(photos);
+      return res.status(e.status).json({ error: e.message });
     }
     return next(e);
   }
