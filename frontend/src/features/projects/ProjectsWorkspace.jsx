@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { me } from '../../services/auth';
 import { getProjects } from '../../services/projects';
 import { useLocale } from '../../i18n/useLocale';
@@ -11,7 +12,8 @@ import PaginationBar from '../../components/PaginationBar';
 import ProjectEditor, { projectFieldClass, projectStates } from './ProjectEditor';
 
 export default function ProjectsWorkspace() {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <Projects key={JSON.stringify([user?.id, user?.role, countryId, regionId])} countryId={countryId} regionId={regionId} />;
 }
 function Projects({ countryId, regionId }) {

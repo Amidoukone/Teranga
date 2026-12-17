@@ -6,6 +6,7 @@ let mockId='29';
 const mockGeo={user:{id:7,role:'agent'},countryId:1};
 const mockLocation={state:{from:'/operations?vue=a-faire&q=compteur'},search:''};
 jest.mock('../contexts/GeoContext',()=>({useGeo:()=>mockGeo}));
+jest.mock('../contexts/AuthContext',()=>({useAuth:()=>mockGeo}));
 jest.mock('react-router-dom',()=>({useParams:()=>({id:mockId}),useLocation:()=>mockLocation,Link:({to,state,children,...props})=><a href={to} {...props}>{children}</a>}),{virtual:true});
 jest.mock('react-i18next',()=>{const t=(key)=>key;return{useTranslation:()=>({t})};});
 jest.mock('../i18n/useLocale',()=>({useLocale:()=>({formatDate:String,formatNumber:String})}));

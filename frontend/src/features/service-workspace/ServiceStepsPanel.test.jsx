@@ -9,6 +9,7 @@ import { confirmAction } from '../../utils/confirm';
 const mockGeo = { user: { id: 7 }, countryId: 1, regionId: 2 };
 const mockLocation = { pathname: '/services/14', search: '', state: null };
 jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatDate: String, formatNumber: String }) }));
 jest.mock('react-i18next', () => { const t = (key, values = {}) => key === 'serviceSteps.view' ? `Ouvrir ${values.name}` : key; return { useTranslation: () => ({ t }) }; });
 jest.mock('react-router-dom', () => ({ useLocation: () => mockLocation, Link: ({ children, to, state, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });

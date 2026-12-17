@@ -18,6 +18,7 @@ jest.mock('../services/properties', () => ({ getProperties: jest.fn() }));
 
 const mockGeo = { user: { id: 7 }, countryId: null, regionId: null };
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 
 describe('DossiersPage', () => {
   beforeEach(() => {

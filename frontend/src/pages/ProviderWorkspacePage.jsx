@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { acceptMission, declineMission, getMyMissions } from '../services/missions';
 import { getRequestDetailPath, getRequestKind, isRequestHistory } from '../utils/requestLifecycle';
 import { useLocale } from '../i18n/useLocale';
@@ -20,7 +20,7 @@ export function ProviderWorkspaceAlias({ kind }) {
 }
 
 export default function ProviderWorkspacePage() {
-  const { user } = useGeo();
+  const { user } = useAuth();
   return <Interventions key={JSON.stringify([user?.id, user?.role])} />;
 }
 

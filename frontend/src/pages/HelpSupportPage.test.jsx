@@ -8,6 +8,7 @@ let mockLocation = { state: null };
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
 jest.mock('react-router-dom', () => ({ Link: ({ children, to, state, ...props }) => <a href={to} data-return-from={state?.from} {...props}>{children}</a>, useLocation: () => mockLocation, useSearchParams: () => [new URLSearchParams(mockSearch)] }), { virtual: true });
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../hooks/useTerritorySupport', () => () => ({ phone: '+22370000000' }));
 jest.mock('../components/SetSeo', () => () => null);
 jest.mock('../services/services', () => ({ getServiceById: jest.fn() }));

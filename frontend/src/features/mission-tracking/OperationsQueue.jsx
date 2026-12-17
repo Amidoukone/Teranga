@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { getLocalUser } from '../../services/auth';
 import { getAssignableAgents, getFieldReadiness, getOperatingCatalog, getOperations, updateCoordination } from '../../services/operations';
 import { getRequestDetailPath } from '../../utils/requestLifecycle';
@@ -13,9 +14,10 @@ const orderRows = (a, b) => Number(b.coordination?.state === 'escalated') - Numb
   (a.coordination?.nextActionAt ? new Date(a.coordination.nextActionAt).getTime() : Infinity) - (b.coordination?.nextActionAt ? new Date(b.coordination.nextActionAt).getTime() : Infinity);
 
 export default function OperationsQueue(props) {
-  const geo = useGeo();
-  const user = geo.user || getLocalUser();
-  return <Queue key={JSON.stringify([user?.id, geo.countryId, geo.regionId])} {...props} user={user} countryId={geo.countryId} regionId={geo.regionId} />;
+  const { user: authUser } = useAuth();
+  const { countryId, regionId } = useGeo();
+  const user = authUser || getLocalUser();
+  return <Queue key={JSON.stringify([user?.id, countryId, regionId])} {...props} user={user} countryId={countryId} regionId={regionId} />;
 }
 
 function Queue({ initialEntityType = 'all', embedded, focusedId, active = true, renderOffer, user, countryId, regionId }) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { me } from '../../services/auth';
 import { getProperties } from '../../services/properties';
 import { PROPERTY_TYPES } from '../../utils/labels';
@@ -10,7 +11,8 @@ import PropertyEditor, { propertyTypes } from './PropertyEditor';
 import { dossierFieldClass as projectFieldClass } from '../../components/formStyles';
 
 export default function PropertiesWorkspace() {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <Properties key={JSON.stringify([user?.id, user?.role, countryId, regionId])} countryId={countryId} regionId={regionId} />;
 }
 function Properties({ countryId, regionId }) {

@@ -10,6 +10,7 @@ const t = (key) => key;
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
 jest.mock('../../i18n', () => ({ t: (key, values) => values?.defaultValue || key }));
 jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../../services/auth', () => ({ me: jest.fn() }));
 jest.mock('../../services/properties', () => ({ getProperties: jest.fn(), getPropertyById: jest.fn(), createProperty: jest.fn(), deleteProperty: jest.fn() }));
 jest.mock('../../services/api', () => ({ get: jest.fn(), put: jest.fn(), getFileUrl: (path) => path }));

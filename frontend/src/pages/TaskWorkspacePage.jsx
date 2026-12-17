@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { getTaskWorkspace } from '../services/tasks';
 import { StepCard } from '../features/service-workspace/ServiceStepsPanel';
 
 export default function TaskWorkspacePage() {
   const { id } = useParams();
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <TaskCase key={JSON.stringify([id,user?.id,user?.role,countryId,regionId])} id={id} />;
 }
 function TaskCase({ id }) {

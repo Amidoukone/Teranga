@@ -19,6 +19,7 @@ jest.mock('react-router-dom', () => ({
   useSearchParams: () => { const React = require('react'); return React.useState(() => new URLSearchParams(mockParams)); },
 }), { virtual: true });
 jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: jest.fn() }) }));
 jest.mock('../../services/auth', () => ({ me: jest.fn() }));
 jest.mock('../../services/services', () => ({ getServiceById: jest.fn() }));

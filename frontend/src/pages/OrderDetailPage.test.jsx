@@ -16,6 +16,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
 jest.mock('../i18n', () => ({ t: (key, options) => options?.defaultValue || key }));
 jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: jest.fn() }) }));
 jest.mock('../services/orders', () => ({ getOrderById: jest.fn(), updateOrder: jest.fn(), addOrderItem: jest.fn(), deleteOrderItem: jest.fn() }));
 jest.mock('../services/evidences', () => ({ getOrderEvidences: jest.fn(), uploadOrderEvidences: jest.fn(), deleteOrderEvidence: jest.fn() }));

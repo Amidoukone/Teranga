@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { me } from '../../services/auth';
 import { createOrder, deleteOrder, getOrders } from '../../services/orders';
 import { getProducts } from '../../services/products';
@@ -70,7 +71,8 @@ function NewOrderForm({ user, active, onCancel, onCreated }) {
 }
 
 export default function OrdersWorkspace() {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <Orders key={JSON.stringify([user?.id, user?.role, countryId, regionId])} countryId={countryId} regionId={regionId} />;
 }
 

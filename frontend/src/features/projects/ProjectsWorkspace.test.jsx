@@ -13,6 +13,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
 jest.mock('../../i18n', () => ({ t: (key, values) => values?.defaultValue || key }));
 jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
 jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../../services/auth', () => ({ me: jest.fn() }));
 jest.mock('../../services/projects', () => ({ getProjects: jest.fn(), createProject: jest.fn(), updateProject: jest.fn() }));
 jest.mock('../../services/api', () => ({ get: jest.fn() }));

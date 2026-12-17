@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { useLocale } from '../../i18n/useLocale';
 import { getProducts } from '../../services/products';
 import { getCategories } from '../../services/categories';
@@ -17,7 +18,8 @@ const sortLabels = ['sortPriceAsc', 'sortPriceDesc', 'sortNameAsc', 'sortNameDes
 const positiveInt = (value, fallback) => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : fallback;
 
 export default function CatalogWorkspace() {
-  const { user, countryId, regionId, isAuthenticated } = useGeo();
+  const { user, isAuthenticated } = useAuth();
+  const { countryId, regionId } = useGeo();
   if (!isAuthenticated) return <ShopSignIn />;
   return <Catalogue key={JSON.stringify([user?.id, user?.role, countryId, regionId, isAuthenticated])} isAuthenticated={isAuthenticated} />;
 }

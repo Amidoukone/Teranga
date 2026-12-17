@@ -20,6 +20,7 @@ jest.mock('react-router-dom', () => {
 }, { virtual: true });
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser, countryId: 1 }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../services/clientRequests', () => ({ getClientRequests: jest.fn() }));
 jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDate: String }) }));
 const items = [

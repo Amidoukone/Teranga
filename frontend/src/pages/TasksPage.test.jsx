@@ -20,6 +20,7 @@ jest.mock('react-router-dom', () => ({
 }), { virtual: true });
 jest.mock('react-i18next', () => { const t = (key) => key; return { initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t }) }; });
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../services/api', () => ({ get: jest.fn(), post: jest.fn() }));
 jest.mock('../services/auth', () => ({ me: jest.fn(), getAuthHeader: () => ({}) }));
 jest.mock('../services/services', () => ({ getMyServices: jest.fn() }));

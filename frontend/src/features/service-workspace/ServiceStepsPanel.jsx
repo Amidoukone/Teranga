@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { getServiceSteps, updateTaskStatus } from '../../services/tasks';
 import { useLocale } from '../../i18n/useLocale';
 import PaginationBar from '../../components/PaginationBar';
@@ -10,7 +11,8 @@ import StepCreationForm from './StepCreationForm';
 import StepAssignmentForm from './StepAssignmentForm';
 
 export default function ServiceStepsPanel(props) {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const rawTaskId = Number(params.get('etape'));

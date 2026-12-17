@@ -9,6 +9,7 @@ let mockQuery = '';
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
 jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
 jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 jest.mock('../../services/auth', () => ({ me: jest.fn() }));
 jest.mock('../../services/products', () => ({ getProducts: jest.fn() }));
 jest.mock('../../services/categories', () => ({ getCategories: async () => [] }));

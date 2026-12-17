@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGeo } from '../../contexts/GeoContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { getWorkspace } from '../../services/operations';
 import { getLocalUser } from '../../services/auth';
 import { getRequestDetailPath } from '../../utils/requestLifecycle';
@@ -23,7 +24,8 @@ export default function WorkspaceQueue({ view, active = true, onSummary }) {
   const { t } = useTranslation();
   const locale = useLocale();
   const formatDeadline = locale.formatDateTime || locale.formatDate;
-  const { user: geoUser, countryId, regionId } = useGeo();
+  const { user: geoUser } = useAuth();
+  const { countryId, regionId } = useGeo();
   const user = geoUser || getLocalUser();
   const [params,setParams] = useSearchParams();
   const location = useLocation();

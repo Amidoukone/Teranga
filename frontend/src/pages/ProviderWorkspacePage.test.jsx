@@ -23,6 +23,7 @@ jest.mock('react-router-dom', () => {
 }, { virtual: true });
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../services/missions', () => ({ getMyMissions: jest.fn(), acceptMission: jest.fn(), declineMission: jest.fn() }));
 jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDateTime: String }) }));
 const service = { id: 1, title: 'Réparation', missionStatus: 'IN_PROGRESS' };

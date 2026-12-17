@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CheckCheck, Inbox, RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { getLocalUser } from '../services/auth';
 import { normalizeRole } from '../utils/roles';
 import { getNotificationSummary, markAllNotificationsRead, markNotificationRead } from '../services/notifications';
@@ -153,9 +154,10 @@ function Updates({ view, userId, role, onUnread }) {
 }
 
 export default function OperationsCenterPage() {
-  const geo = useGeo();
-  const user = geo.user || getLocalUser();
-  return <Center key={JSON.stringify([user?.id,user?.role,geo.countryId,geo.regionId])} user={user} />;
+  const { user: authUser } = useAuth();
+  const { countryId, regionId } = useGeo();
+  const user = authUser || getLocalUser();
+  return <Center key={JSON.stringify([user?.id,user?.role,countryId,regionId])} user={user} />;
 }
 
 function Center({ user }) {

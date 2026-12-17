@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import useTerritorySupport from '../hooks/useTerritorySupport';
 import { getServiceById } from '../services/services';
 import { getMissionTrack } from '../services/missions';
@@ -19,11 +19,11 @@ export default function HelpSupportPage() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const location = useLocation();
-  const geo = useGeo();
+  const { user } = useAuth();
   const local = useTerritorySupport();
   const id = /^[1-9][0-9]*$/.test(params.get('demande') || '') ? params.get('demande') : null;
-  const mission = params.get('suivi') === 'mission' || geo.user?.role === 'provider';
-  const back = id && geo.user ? dossierReturn(location.state?.dossierFrom, id) : null;
+  const mission = params.get('suivi') === 'mission' || user?.role === 'provider';
+  const back = id && user ? dossierReturn(location.state?.dossierFrom, id) : null;
   const [request, setRequest] = useState(null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -31,20 +31,20 @@ export default function HelpSupportPage() {
   useEffect(() => {
     let active = true;
     setRequest(null); setFailed(false);
-    if (!id || !geo.user) { setLoading(false); return undefined; }
+    if (!id || !user) { setLoading(false); return undefined; }
     setLoading(true);
-    const load = mission && geo.user.role !== 'admin' ? getMissionTrack(id, { skipEta: 1 }) : getServiceById(id);
+    const load = mission && user.role !== 'admin' ? getMissionTrack(id, { skipEta: 1 }) : getServiceById(id);
     load.then((value) => { if (active) setRequest(value); }).catch(() => { if (active) setFailed(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [id, geo.user, mission, attempt]);
+  }, [id, user, mission, attempt]);
   // Une référence précise utilise son propre territoire, jamais celui du compte par défaut.
   const phone = id ? request?.assistancePhone : local.phone;
   const message = id ? t('requestHelp.message', { id, title: request?.title || '' }) : t('serviceOrders.quickAccess.whatsappMessage');
   const tel = buildTelHref(phone);
   const whatsapp = buildWhatsappHref(phone, message);
   const email = t('homePage.contact.info.email');
-  const requestsPath = { client: '/demandes', agent: '/agent/services', provider: '/prestataire/interventions', admin: '/operations' }[geo.user?.role] || '/login';
-  const requestsLabel = { agent: 'roleViews.agentServices', provider: 'providerWorkspace.title', admin: 'nav.home' }[geo.user?.role] || 'requestHelp.findRequest';
+  const requestsPath = { client: '/demandes', agent: '/agent/services', provider: '/prestataire/interventions', admin: '/operations' }[user?.role] || '/login';
+  const requestsLabel = { agent: 'roleViews.agentServices', provider: 'providerWorkspace.title', admin: 'nav.home' }[user?.role] || 'requestHelp.findRequest';
   return <div className="app-page-wrap role-workspace"><div className="app-page-shell max-w-3xl space-y-5">
     <SetSeo title={t('seo.pages.helpSupport.title')} />
     <header><h1 className="app-page-headline">{t('requestHelp.title')}</h1><p className="mt-2 text-text-secondary">{t('requestHelp.hint')}</p></header>
@@ -60,7 +60,7 @@ export default function HelpSupportPage() {
     </section>
     <nav aria-label={t('requestHelp.options')} className="grid gap-3 sm:grid-cols-2">
       <Link to={requestsPath} className="btn-secondary min-h-12 rounded-xl px-4 py-3 text-center">{t(requestsLabel)}</Link>
-      <Link to={geo.user ? '/settings' : '/login'} className="btn-secondary min-h-12 rounded-xl px-4 py-3 text-center">{t('nav.security')}</Link>
+      <Link to={user ? '/settings' : '/login'} className="btn-secondary min-h-12 rounded-xl px-4 py-3 text-center">{t('nav.security')}</Link>
     </nav>
     <details className="rounded-2xl border border-border p-4"><summary className="cursor-pointer font-semibold">{t('requestHelp.resources')}</summary><div className="mt-3 flex flex-wrap gap-4 text-sm"><Link to="/terms">{t('footer.links.terms')}</Link><Link to="/privacy">{t('footer.links.privacy')}</Link></div></details>
   </div></div>;

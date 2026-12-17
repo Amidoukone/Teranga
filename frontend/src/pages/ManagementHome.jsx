@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CarFront, PackageCheck } from 'lucide-react';
 import { useGeo } from '../contexts/GeoContext';
+import { useAuth } from '../contexts/AuthContext';
 import { getDashboardSummary } from '../services/dashboard';
 import { getFinancialSummary } from '../services/transactions';
 import { useLocale } from '../i18n/useLocale';
@@ -10,14 +11,16 @@ import WorkspaceHeader from '../components/WorkspaceHeader';
 import { managementNavigation } from '../utils/managementNavigation';
 
 export default function ManagementHome() {
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   return <Management key={JSON.stringify([user?.id, user?.role, countryId, regionId])} />;
 }
 
 function Management() {
   const { t } = useTranslation();
   const { formatNumber } = useLocale();
-  const { user, countryId, regionId } = useGeo();
+  const { user } = useAuth();
+  const { countryId, regionId } = useGeo();
   const groups = managementNavigation(user);
   const scope = JSON.stringify([countryId, regionId]);
   const [overviewOpen, setOverviewOpen] = useState(false);

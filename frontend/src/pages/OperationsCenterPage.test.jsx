@@ -22,6 +22,7 @@ jest.mock('react-router-dom', () => {
   };
 }, { virtual: true });
 jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
+jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('../services/auth', () => ({ getLocalUser: () => mockUser }));
 jest.mock('../utils/roles', () => ({ normalizeRole: (role) => role }));
 jest.mock('../utils/labels', () => ({ formatStatus: (status) => status }));
