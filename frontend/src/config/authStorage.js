@@ -3,10 +3,9 @@
 // changer sans verifier la config Netlify, qui impose cookie+fallback desactive
 // en prod (cf. docs/AUDIT_GLOBAL_SECURITE_ARCHITECTURE_2026-12-06.md, P0-1).
 //
-// Module partage pour eviter de dupliquer cette lecture d'env var (c'etait le
-// cas dans App.js, NavBar.js, GeoContext.jsx, services/auth.js, services/api.js).
-// Seul GeoContext/AuthContext a ete migre vers ce module pour l'instant ; les
-// quatre autres fichiers gardent leur propre copie (dette notee, cf. audit P2-10).
+// Module partage, seule source de verite : App.js, NavBar.js, AuthContext.jsx,
+// services/auth.js et services/api.js importent tous isCookieAuthMode() d'ici
+// (dette notee en P2-10 de docs/AUDIT_GLOBAL_SECURITE_ARCHITECTURE_2026-12-06.md, desormais soldee).
 const AUTH_STORAGE_MODE = (process.env.REACT_APP_AUTH_STORAGE || 'localstorage')
   .toLowerCase()
   .trim();

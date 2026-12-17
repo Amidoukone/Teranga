@@ -27,6 +27,7 @@ import { GEO_SELECTION_CHANGED_EVENT } from './services/geo';
 import { normalizeRole } from './utils/role'; // ensure roles are canonical (admin/agent/client)
 import { buildAuthFeedbackState } from './utils/authFeedback';
 import { loginDestination } from './utils/loginDestination';
+import { isCookieAuthMode } from './config/authStorage';
 
 // Contexte: routage et guardes d'acces.
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -105,11 +106,6 @@ const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'));
 const OrderTransactionsPage = lazy(() => import('./pages/OrderTransactionsPage'));
 
 // Contexte: routage et guardes d'acces.
-
-const AUTH_STORAGE_MODE = (process.env.REACT_APP_AUTH_STORAGE || 'localstorage')
-  .toLowerCase()
-  .trim();
-const USES_COOKIE_AUTH = AUTH_STORAGE_MODE === 'cookie';
 
 // ============================================================================
 // Contexte: routage et guardes d'acces.
@@ -224,7 +220,7 @@ function getSession() {
   const user = getLocalUser();
 
  // Contexte: routage et guardes d'acces.
-  const hasSession = USES_COOKIE_AUTH
+  const hasSession = isCookieAuthMode()
     ? Boolean(user) || hasSessionHint()
     : Boolean(token);
 
@@ -283,7 +279,7 @@ function PublicOnly({ children }) {
   const location = useLocation();
   const { token, user, hasSession } = getSession();
   const userKey = user?.id || user?.email || '';
-  const sessionKey = USES_COOKIE_AUTH ? (userKey || 'cookie') : (token || '');
+  const sessionKey = isCookieAuthMode() ? (userKey || 'cookie') : (token || '');
   const [checked, setChecked] = useState(() => !hasSession);
   const [allow, setAllow] = useState(() => !hasSession);
 

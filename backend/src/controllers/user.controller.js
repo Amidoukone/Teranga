@@ -1,19 +1,26 @@
 'use strict';
 
 const bcrypt = require('bcrypt');
-const { Op, fn, col, where: sqlWhere } = require('sequelize');
-const { User, Country, Region, Activity, RefreshToken } = require('../../models');
-const { applyGeoScope, getUserGeoScope, isGlobalAdmin } = require('../utils/geoScope');
-const { createActivities } = require('../services/activity.service');
+const { Op } = require('sequelize');
+const { User, Activity } = require('../../models');
+const { getUserGeoScope, isGlobalAdmin } = require('../utils/geoScope');
 const {
   isScopedAdmin,
   isAdminRole,
-  getCountryIsoById,
   canAccessUserByScope,
   assertGlobalAdminOnly,
+  scopeUserWhereToActor,
 } = require('../services/userAccess.service');
+const {
+  toSafeInt,
+  toSafeUser,
+  normalizeCountry,
+  normalizeLanguage,
+  ensureUniquePhone,
+  resolveGeoScopeInput,
+} = require('../services/userProfile.service');
+const { performManualPasswordReset } = require('../services/userPasswordReset.service');
 const { invalidateAuthUserCache } = require('../services/authCache.service');
-const { selectedGeo } = require('../utils/selectedGeo');
 const { getPagination } = require('../utils/pagination');
 const logger = require('../utils/logger');
 const { normalizePhone, isValidPhone } = require('../utils/contactIdentity');
@@ -28,98 +35,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // même régime que 'agent'/'client' (pas de promotion admin-global-only comme pour 'admin').
 const ASSIGNABLE_ROLES = ['client', 'agent', 'admin', 'provider', 'category_manager'];
 
-const COUNTRY_NAME_TO_ISO2 = {
-  mali: 'ML',
-  'sénégal': 'SN',
-  senegal: 'SN',
-  "côte d\'ivoire": 'CI',
-  'cote d’ivoire': 'CI',
-  'cote d ivoire': 'CI',
-  'ivory coast': 'CI',
-  'burkina faso': 'BF',
-  niger: 'NE',
-  guinée: 'GN',
-  guinee: 'GN',
-  ghana: 'GH',
-  togo: 'TG',
-  benin: 'BJ',
-  gabon: 'GA',
-  france: 'FR',
-  'royaume-uni': 'GB',
-  uk: 'GB',
-  'united states': 'US',
-  usa: 'US',
-};
-
-function toSafeInt(v) {
-  if (v === null || v === undefined || v === '') return null;
-  const n = parseInt(String(v), 10);
-  return Number.isNaN(n) ? null : n;
-}
-
 function toTrimOrNull(v) {
   if (v === null || v === undefined) return null;
   const s = String(v).trim();
   return s.length ? s : null;
-}
-
-async function ensureUniquePhone(phone, excludeUserId = null) {
-  if (!phone) return null;
-  const existing = await User.findOne({ where: { phone } });
-  if (!existing) return null;
-  if (excludeUserId && Number(existing.id) === Number(excludeUserId)) return null;
-  return 'Téléphone déjà utilisé';
-}
-
-function toSafeUser(u) {
-  if (!u) return null;
-  return {
-    id: u.id,
-    email: u.email,
-    firstName: u.firstName,
-    lastName: u.lastName,
-    phone: u.phone,
-    language: u.language || 'fr',
-    country: u.country,
-    countryId: u.countryId ?? null,
-    regionId: u.regionId ?? null,
-    role: u.role,
-    createdAt: u.createdAt,
-    updatedAt: u.updatedAt,
-  };
-}
-
-/**
- * Normalise country legacy (ISO2)
- * - null/"" => null
- * - "ML" => "ML"
- * - "Mali" => "ML" (mapping)
- * - sinon throw 400
- */
-function normalizeCountry(input) {
-  if (input == null) return null;
-  const raw = String(input).trim();
-  if (!raw) return null;
-
-  if (raw.length === 2) return raw.toUpperCase();
-
-  const mapped = COUNTRY_NAME_TO_ISO2[raw.toLowerCase()];
-  if (mapped) return mapped;
-
-  const err = new Error(
-    'Pays invalide : utilisez un code ISO-2 (ex: ML, FR, SN).'
-  );
-  err.status = 400;
-  throw err;
-}
-
-function normalizeLanguage(input) {
-  if (input === null || input === undefined) return null;
-  const raw = String(input).trim().toLowerCase();
-  if (!raw) return null;
-  if (raw.startsWith('fr')) return 'fr';
-  if (raw.startsWith('en')) return 'en';
-  return null;
 }
 
 /**
@@ -138,169 +57,6 @@ function sendError(res, err, next) {
   }
 
   return next(err);
-}
-
-/* =========================================================
-   🔒 SECURITY HELPERS (NEW — ZERO REGRESSION)
-========================================================= */
-
-/**
- * Admin MASTER = admin + scope (countryId ou regionId)
- * Admin GLOBAL = admin sans scope
- */
-/* =========================================================
-   🔎 GEO RESOLUTION (Country / Region)
-========================================================= */
-
-async function findCountryByInput(input) {
-  const trimmed = toTrimOrNull(input);
-  if (!trimmed) return null;
-
-  const isoCandidate = trimmed.length === 2 ? trimmed.toUpperCase() : null;
-  const normalizedName = trimmed.toLowerCase();
-
-  const matches = await Country.findAll({
-    where: {
-      [Op.or]: [
-        isoCandidate ? { isoCode: isoCandidate } : null,
-        sqlWhere(fn('LOWER', col('name')), normalizedName),
-      ].filter(Boolean),
-    },
-    limit: 2,
-  });
-
-  if (matches.length === 0) {
-    const err = new Error(`Pays introuvable pour "${trimmed}"`);
-    err.status = 400;
-    throw err;
-  }
-
-  if (matches.length > 1) {
-    const err = new Error(
-      `Pays ambigu pour "${trimmed}" (précise le nom exact)`
-    );
-    err.status = 400;
-    throw err;
-  }
-
-  return matches[0];
-}
-
-async function findRegionByInput(input, codeInput, countryId) {
-  const name = toTrimOrNull(input);
-  const code = toTrimOrNull(codeInput);
-  if (!name && !code) return null;
-
-  const whereParts = [];
-  if (name) {
-    whereParts.push(sqlWhere(fn('LOWER', col('name')), name.toLowerCase()));
-  }
-  if (code) whereParts.push({ code: code.toUpperCase() });
-
-  const whereClause = { [Op.or]: whereParts };
-  if (countryId) whereClause.countryId = countryId;
-
-  const matches = await Region.findAll({
-    where: whereClause,
-    limit: 2,
-  });
-
-  if (matches.length === 0) {
-    const err = new Error(`Région introuvable pour "${name || code}"`);
-    err.status = 400;
-    throw err;
-  }
-
-  if (matches.length > 1) {
-    const err = new Error(
-      `Région ambiguë pour "${name || code}" (précise le pays ou le code)`
-    );
-    err.status = 400;
-    throw err;
-  }
-
-  return matches[0];
-}
-
-/**
- * Résout le scope (countryId/regionId) à partir de multiples entrées possibles.
- * - supporte countryId/country_id + regionId/region_id
- * - supporte scopeCountry/scopeRegion (+ alias)
- * - vérifie cohérence région ↔ pays
- * - renvoie aussi hasGeoInput pour savoir si l’utilisateur a tenté un scope
- */
-async function resolveGeoScopeInput(body = {}) {
-  const rawCountryId = toSafeInt(body?.countryId ?? body?.country_id);
-  const rawRegionId = toSafeInt(body?.regionId ?? body?.region_id);
-
-  const scopeCountryInput = toTrimOrNull(
-    body?.scopeCountry ??
-      body?.countryName ??
-      body?.scopeCountryName ??
-      body?.countryScope
-  );
-  const scopeCountryIso = toTrimOrNull(body?.scopeCountryIso ?? body?.countryIso);
-
-  const scopeRegionInput = toTrimOrNull(
-    body?.scopeRegion ??
-      body?.regionName ??
-      body?.scopeRegionName ??
-      body?.regionScope
-  );
-  const scopeRegionCode = toTrimOrNull(body?.scopeRegionCode ?? body?.regionCode);
-
-  let countryId = rawCountryId ?? null;
-  let regionId = rawRegionId ?? null;
-
-  const hasGeoInput = Boolean(
-    rawCountryId != null ||
-      rawRegionId != null ||
-      scopeCountryInput ||
-      scopeCountryIso ||
-      scopeRegionInput ||
-      scopeRegionCode
-  );
-
-  // 1) Résoudre pays si absent
-  if (!countryId && (scopeCountryInput || scopeCountryIso)) {
-    const country = await findCountryByInput(scopeCountryIso || scopeCountryInput);
-    countryId = country?.id ?? null;
-  }
-
-  // 2) Résoudre région si absente
-  if (!regionId && (scopeRegionInput || scopeRegionCode)) {
-    const region = await findRegionByInput(scopeRegionInput, scopeRegionCode, countryId);
-    regionId = region?.id ?? null;
-
-    // Inférer pays depuis région si absent
-    if (!countryId) {
-      countryId = region?.countryId ?? null;
-    }
-
-    // Cohérence région → pays
-    if (
-      countryId &&
-      region?.countryId &&
-      String(region.countryId) !== String(countryId)
-    ) {
-      const err = new Error('La région ne correspond pas au pays fourni');
-      err.status = 400;
-      throw err;
-    }
-  }
-
-  // 3) Si regionId donné directement mais pays absent, inférer
-  if (regionId && !countryId) {
-    const region = await Region.findByPk(regionId);
-    if (!region) {
-      const err = new Error('Région introuvable');
-      err.status = 400;
-      throw err;
-    }
-    countryId = region.countryId ?? null;
-  }
-
-  return { countryId, regionId, hasGeoInput };
 }
 
 /* =========================================================
@@ -432,41 +188,7 @@ exports.listByRole = async (req, res, next) => {
       };
     }
 
-    let finalWhere = where;
-
-    if (!isGlobalAdmin(req.user)) {
-      const scope = getUserGeoScope(req.user);
-
-      if (scope.regionId != null) {
-        finalWhere = { ...finalWhere, regionId: scope.regionId };
-      } else if (scope.countryId != null) {
-        const scopeOr = [{ countryId: scope.countryId }];
-        const actorIso = await getCountryIsoById(scope.countryId);
-
-        if (actorIso) {
-          scopeOr.push({
-            [Op.and]: [{ countryId: null }, { regionId: null }, { country: actorIso }],
-          });
-        }
-
-        const andFilters = Array.isArray(finalWhere[Op.and])
-          ? [...finalWhere[Op.and]]
-          : [];
-        andFilters.push({ [Op.or]: scopeOr });
-        finalWhere = { ...finalWhere, [Op.and]: andFilters };
-      } else {
-        finalWhere = { ...finalWhere, id: 0 };
-      }
-    }
-
-    const selection = selectedGeo(req.query);
-    const selectionClauses = [];
-    if (selection.countryId) {
-      const iso = await getCountryIsoById(selection.countryId);
-      selectionClauses.push({ [Op.or]: [{ countryId: selection.countryId }, ...(iso ? [{ countryId: null, regionId: null, country: iso }] : [])] });
-    }
-    if (selection.regionId) selectionClauses.push({ regionId: selection.regionId });
-    finalWhere = { [Op.and]: [finalWhere, ...selectionClauses] };
+    const finalWhere = await scopeUserWhereToActor(req.user, where, req.query);
 
     const attributes = [
       'id',
@@ -866,52 +588,14 @@ exports.manualPasswordReset = async (req, res, next) => {
       });
     }
 
-    targetUser.passwordHash = await bcrypt.hash(newPassword, 10);
-    await targetUser.save();
-
-    let revokedSessions = 0;
-    if (invalidateSessions) {
-      const [count] = await RefreshToken.update(
-        { revokedAt: new Date(), revokedByIp: req.ip || null },
-        { where: { userId: targetUser.id, revokedAt: null } }
-      );
-      revokedSessions = Number(count || 0);
-    }
-
-    const actorName = [req.user.firstName, req.user.lastName]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
-    const actorLabel = actorName || req.user.email || `admin#${req.user.id}`;
-    const targetName = [targetUser.firstName, targetUser.lastName]
-      .filter(Boolean)
-      .join(' ')
-      .trim();
-    const targetLabel = targetName || targetUser.email || `user#${targetUser.id}`;
-
-    const activityTitle = 'Réinitialisation manuelle du mot de passe';
-    const activityMessage = `Le mot de passe de ${targetLabel} a été réinitialisé manuellement par ${actorLabel}.`;
-
-    await createActivities({
-      recipients: [req.user.id, targetUser.id],
-      actorId: req.user.id,
-      entityType: 'user_password',
-      entityId: targetUser.id,
-      action: 'manual_reset',
-      title: activityTitle,
-      message: activityMessage,
-      progress: 'done',
-      metadata: {
-        reason: reason || null,
-        targetUserId: targetUser.id,
-        targetUserEmail: targetUser.email || null,
-        actorIp: req.ip || null,
-        actorUserAgent: req.get?.('user-agent') || null,
-        invalidateSessions,
-        revokedSessions,
-      },
-      countryId: targetUser.countryId ?? req.user.countryId ?? null,
-      regionId: targetUser.regionId ?? req.user.regionId ?? null,
+    const { revokedSessions } = await performManualPasswordReset({
+      actor: req.user,
+      targetUser,
+      newPassword,
+      reason,
+      invalidateSessions,
+      actorIp: req.ip || null,
+      actorUserAgent: req.get?.('user-agent') || null,
     });
 
     return res.json({
