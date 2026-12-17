@@ -41,6 +41,10 @@ const {
   resolveMissionDestination,
   resolveMissionPickup,
 } = require('../services/missionLocationResolution.service');
+const {
+  releaseMobilityProviderIfEligible,
+  resolveMissionAssignment,
+} = require('../services/missionAssignment.service');
 const { createHash } = require('crypto');
 
 function missionRequestHash(body) {
@@ -64,7 +68,6 @@ const { emitEvent } = require('../services/activity.service');
 const mediaUpload = require('../services/mediaUpload.service');
 const { canAccessGeoResource } = require('../utils/geoScope');
 const { selectedGeo } = require('../utils/selectedGeo');
-const { isProviderCountryMatchesMission } = require('../utils/providerScope');
 const { resolveMissionGeoScope } = require('../utils/resolveMissionGeoScope');
 const { resolveDeliveryDetails } = require('../utils/deliveryDetails');
 const { getPagination } = require('../utils/pagination');
@@ -73,21 +76,6 @@ const logger = require('../utils/logger');
 
 const MISSION_ATTACHMENT_LOCAL_FALLBACK_ENV_VAR = 'MISSION_ATTACHMENT_ALLOW_LOCAL_FALLBACK';
 const MISSION_ATTACHMENT_STORAGE_ERROR_CODE = 'MISSION_ATTACHMENT_STORAGE_UNAVAILABLE';
-const DEFAULT_ACCEPTANCE_WINDOW_SECONDS = 5 * 60;
-const MIN_ACCEPTANCE_WINDOW_SECONDS = 2 * 60;
-const MAX_ACCEPTANCE_WINDOW_SECONDS = 15 * 60;
-
-function getAcceptanceWindowSeconds() {
-  const configured = Number(process.env.MISSION_ACCEPTANCE_WINDOW_SECONDS);
-  if (
-    !Number.isFinite(configured) ||
-    configured < MIN_ACCEPTANCE_WINDOW_SECONDS ||
-    configured > MAX_ACCEPTANCE_WINDOW_SECONDS
-  ) {
-    return DEFAULT_ACCEPTANCE_WINDOW_SECONDS;
-  }
-  return Math.round(configured);
-}
 
 // Libellés courts pour les notifications de transition (section 4.2/2).
 const MISSION_STATUS_LABELS = {
@@ -551,43 +539,6 @@ exports.addAttachments = async (req, res, next) => {
   }
 };
 
-async function findActiveProviderForTradeCategory(providerId, tradeCategoryId) {
-  return Provider.findOne({
-    where: { id: providerId, status: 'active' },
-    include: [
-      {
-        model: TradeCategory,
-        as: 'tradeCategories',
-        where: { id: tradeCategoryId },
-        required: true,
-        attributes: [],
-      },
-    ],
-  });
-}
-
-async function releaseMobilityProviderIfEligible(providerId) {
-  if (!providerId) return false;
-  const provider = await Provider.findByPk(providerId, { include: [{ model: TradeCategory, as: 'tradeCategories', attributes: ['slug'], through: { attributes: [] } }] });
-  if (!provider) return false;
-  const activeMissionCount = await Service.count({ where: { providerId, missionStatus: { [Op.in]: ACTIVE_STATUSES } } });
-  if (activeMissionCount) return false;
-  const transport = !Array.isArray(provider.tradeCategories) || provider.tradeCategories.some((category) => PICKUP_REQUIRED_SLUGS.includes(category.slug));
-  const eligibility =
-    provider.status === 'active' && transport
-      ? await findEligibleVehicleForProvider({
-          provider,
-          requestedVehicleType: null,
-        })
-      : { vehicle: null };
-  const availabilityStatus = provider.status === 'active' && (!transport || eligibility.vehicle) ? 'available' : 'offline';
-  const [released] = await Provider.update(
-    { availabilityStatus },
-    { where: { id: provider.id, availabilityStatus: 'busy' } }
-  );
-  return released === 1;
-}
-
 /* ============================================================
    POST /api/v1/missions/:id/assign — assignation/réassignation/désassignation (admin), section
    4.2/3.3 + extension "superviseur agent" pour les filières hors transport. Taxi et Livraison
@@ -630,199 +581,22 @@ exports.assign = async (req, res, next) => {
       });
     }
 
-    let directUpdates = isDriverOnlyMission && service.agentId ? { agentId: null } : {};
-    let shouldNotify = false;
-    let mobilityProviderToRelease = null;
-    let mobilityAssignmentGuard = null;
+    const resolution = await resolveMissionAssignment({
+      service,
+      tradeCategory,
+      isMobility,
+      isDriverOnlyMission,
+      isPickupRequiredCategory: PICKUP_REQUIRED_SLUGS.includes(tradeCategory?.slug),
+      agentId,
+      providerId,
+      vehicleId,
+      actorId: req.user.id,
+    });
 
-    // --- Agent superviseur : réservé aux filières hors Taxi/Livraison. ---
-    if (agentId !== undefined) {
-      if (agentId === null) {
-        directUpdates.agentId = null;
-      } else {
-        const agent = await User.findByPk(agentId);
-        if (!agent || agent.role !== 'agent') {
-          return res.status(400).json({ error: "agentId invalide : ce n'est pas un agent" });
-        }
-        if (!canAccessGeoResource(service, agent)) {
-          return res.status(403).json({ error: 'Agent hors scope géographique' });
-        }
-        directUpdates.agentId = agent.id;
-      }
-      shouldNotify = true;
-    }
-
-    // --- Prestataire : exécutant, pilote la machine à états. ---
-    if (providerId !== undefined) {
-      if (providerId === null) {
-        mobilityProviderToRelease = isMobility ? service.providerId : null;
-        if (['CREATED', 'SEARCHING_EXECUTOR'].includes(service.missionStatus)) {
-          // Deja sans prestataire : supprimer aussi un eventuel vehicule devenu orphelin.
-          if (service.vehicleId) {
-            directUpdates.vehicleId = null;
-            shouldNotify = true;
-          }
-        } else if (['ASSIGNED', 'EN_ROUTE'].includes(service.missionStatus)) {
-          service = await transitionMissionStatus({
-            service,
-            toStatus: 'SEARCHING_EXECUTOR',
-            actorType: 'admin',
-            actorId: req.user.id,
-            extraFields: { providerId: null, vehicleId: null, ...directUpdates },
-          });
-          directUpdates = {};
-          shouldNotify = true;
-        } else {
-          return res.status(400).json({
-            error:
-              'Impossible de désassigner à ce stade, réassignez directement un autre prestataire',
-          });
-        }
-      } else {
-        const provider = await findActiveProviderForTradeCategory(providerId, service.tradeCategoryId);
-        if (!provider) {
-          return res.status(400).json({
-            error: 'Prestataire invalide, inactif, ou ne couvrant pas cette filière',
-          });
-        }
-
-        // Couverture géographique : indépendant du scope de l'admin qui assigne (un admin
-        // global n'a pas de restriction de scope, cf. isGlobalAdmin) — c'est le prestataire qui
-        // doit couvrir le PAYS de destination réel de la mission, jamais l'inverse.
-        if (!(await isProviderCountryMatchesMission(service, provider))) {
-          return res.status(400).json({
-            error: 'Ce prestataire ne couvre pas le pays de destination de cette mission',
-          });
-        }
-        if (tradeCategory?.slug === 'livraison' && service.packageType === 'bulky') {
-          const hasCar = await Vehicle.count({
-            where: { providerId: provider.id, status: 'active', vehicleType: 'car' },
-          });
-          if (!hasCar) {
-            return res.status(400).json({
-              error: 'Un véhicule adapté est requis pour un colis volumineux',
-            });
-          }
-        }
-        if (
-          isMobility &&
-          service.providerId &&
-          String(service.providerId) !== String(provider.id)
-        ) {
-          mobilityProviderToRelease = service.providerId;
-        }
-
-        let assignedVehicle = null;
-        if (isMobility) {
-          const canAssignFromCurrentState = [
-            'CREATED',
-            'SEARCHING_EXECUTOR',
-            'ASSIGNED',
-            'EN_ROUTE',
-            'ON_SITE',
-            'IN_PROGRESS',
-          ].includes(service.missionStatus);
-          if (!canAssignFromCurrentState) {
-            return res.status(400).json({
-              error: 'Cette mission ne peut pas etre (re)assignee dans son etat actuel',
-            });
-          }
-          if (provider.availabilityStatus !== 'available') {
-            return res.status(400).json({ error: "Ce chauffeur n'est plus disponible" });
-          }
-          const eligibility = await findEligibleVehicleForProvider({
-            provider,
-            requestedVehicleType: service.requestedVehicleType || 'motorcycle',
-            vehicleId: vehicleId || null,
-          });
-          if (!eligibility.vehicle) {
-            const issues = [...eligibility.driverIssues, ...eligibility.vehicleIssues];
-            return res.status(400).json({
-              error: `Chauffeur ou vehicule non conforme : ${issues.join(', ')}`,
-              complianceIssues: issues,
-            });
-          }
-          assignedVehicle = eligibility.vehicle;
-
-          const activeMissionCount = await Service.count({
-            where: {
-              id: { [Op.ne]: service.id },
-              providerId: provider.id,
-              missionStatus: { [Op.in]: ACTIVE_STATUSES },
-            },
-          });
-          if (activeMissionCount > 0) {
-            return res.status(409).json({ error: 'Ce chauffeur a deja une course en cours' });
-          }
-          const [reserved] = await Provider.update(
-            { availabilityStatus: 'busy' },
-            {
-              where: {
-                id: provider.id,
-                status: 'active',
-                availabilityStatus: 'available',
-              },
-            }
-          );
-          if (reserved !== 1) {
-            return res.status(409).json({ error: "Ce chauffeur vient d'etre reserve" });
-          }
-          reservedMobilityProviderId = provider.id;
-        }
-
-        // Fenêtre d'acceptation (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §5.2) — uniquement filière
-        // Mobilité, NULL partout ailleurs (comportement inchangé pour les autres filières).
-        let acceptanceDeadlineAt = null;
-        if (service.tradeCategoryId) {
-          // Dispatch partagé (docs/DEV_SPEC_TERANGA_v6_PHASE3.md §3) : la fenêtre d'acceptation
-          // n'est pas spécifique à Mobilité, seule cette condition la limitait artificiellement.
-          if (PICKUP_REQUIRED_SLUGS.includes(tradeCategory?.slug)) {
-            acceptanceDeadlineAt = new Date(Date.now() + getAcceptanceWindowSeconds() * 1000);
-          }
-        }
-
-        if (['CREATED', 'SEARCHING_EXECUTOR'].includes(service.missionStatus)) {
-          if (service.missionStatus === 'CREATED') {
-            service = await transitionMissionStatus({
-              service,
-              toStatus: 'SEARCHING_EXECUTOR',
-              actorType: 'system',
-              actorId: null,
-            });
-          }
-          service = await transitionMissionStatus({
-            service,
-            toStatus: 'ASSIGNED',
-            actorType: 'admin',
-            actorId: req.user.id,
-            extraFields: {
-              providerId: provider.id,
-              vehicleId: assignedVehicle?.id || null,
-              acceptanceDeadlineAt,
-              ...directUpdates,
-            },
-          });
-          directUpdates = {};
-        } else if (['ASSIGNED', 'EN_ROUTE', 'ON_SITE', 'IN_PROGRESS'].includes(service.missionStatus)) {
-          // Réassignation vers un autre exécutant : pas de transition d'état, un nouvel exécutant
-          // prend la suite immédiatement.
-          directUpdates.providerId = provider.id;
-          directUpdates.vehicleId = assignedVehicle?.id || null;
-          directUpdates.acceptanceDeadlineAt = acceptanceDeadlineAt;
-          if (isMobility) {
-            mobilityAssignmentGuard = {
-              providerId: service.providerId,
-              missionStatus: service.missionStatus,
-            };
-          }
-        } else {
-          return res.status(400).json({
-            error: 'Cette mission ne peut pas être (ré)assignée dans son état actuel',
-          });
-        }
-        shouldNotify = true;
-      }
-    }
+    service = resolution.service;
+    const directUpdates = resolution.directUpdates;
+    const { shouldNotify, mobilityProviderToRelease, mobilityAssignmentGuard } = resolution;
+    reservedMobilityProviderId = resolution.reservedMobilityProviderId;
 
     if (Object.keys(directUpdates).length > 0) {
       if (mobilityAssignmentGuard) {
@@ -859,6 +633,9 @@ exports.assign = async (req, res, next) => {
 
     return res.status(200).json({ message: 'Assignation mise à jour', mission: service });
   } catch (e) {
+    if (e.reservedMobilityProviderId && !reservedMobilityProviderId) {
+      reservedMobilityProviderId = e.reservedMobilityProviderId;
+    }
     if (reservedMobilityProviderId) {
       try {
         const activeMissionCount = await Service.count({
@@ -877,7 +654,12 @@ exports.assign = async (req, res, next) => {
         );
       }
     }
-    if (e.status) return res.status(e.status).json({ error: e.message });
+    if (e.status) {
+      return res.status(e.status).json({
+        error: e.message,
+        ...(e.complianceIssues ? { complianceIssues: e.complianceIssues } : {}),
+      });
+    }
     return next(e);
   }
 };
