@@ -21,6 +21,7 @@ const { canAccessGeoResource, getUserGeoScope, isGlobalAdmin } = require('../../
 const {
   resolvePropertyOwner,
   resolvePropertyGeoScope,
+  resolvePropertyUpdateGeoScope,
 } = require('../../src/services/propertyOwnership.service');
 
 describe('propertyOwnership.service.resolvePropertyOwner', () => {
@@ -224,5 +225,128 @@ describe('propertyOwnership.service.resolvePropertyGeoScope', () => {
 
     expect(Country.findOne).toHaveBeenCalled();
     expect(result.countryId).toBe(6);
+  });
+});
+
+describe('propertyOwnership.service.resolvePropertyUpdateGeoScope', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    canAccessGeoResource.mockReturnValue(true);
+  });
+
+  test('a non-admin actor never touches the territory, only the final scope is checked', () => {
+    isGlobalAdmin.mockReturnValue(false);
+
+    const updates = resolvePropertyUpdateGeoScope({
+      actor: { id: 7, role: 'client' },
+      property: { countryId: 2, regionId: null },
+      body: { countryId: 9, regionId: 9 },
+    });
+
+    expect(updates).toEqual({});
+    expect(canAccessGeoResource).toHaveBeenCalledWith({ countryId: 2, regionId: null }, { id: 7, role: 'client' });
+  });
+
+  test('throws 403 when a non-admin owner is outside their own property scope', () => {
+    isGlobalAdmin.mockReturnValue(false);
+    canAccessGeoResource.mockReturnValue(false);
+
+    expect(() =>
+      resolvePropertyUpdateGeoScope({
+        actor: { id: 7, role: 'client' },
+        property: { countryId: 2, regionId: null },
+        body: {},
+      })
+    ).toThrow(expect.objectContaining({ status: 403, message: 'Mise à jour hors scope géographique' }));
+  });
+
+  test('a global admin freely sets the submitted countryId/regionId', () => {
+    isGlobalAdmin.mockReturnValue(true);
+
+    const updates = resolvePropertyUpdateGeoScope({
+      actor: { id: 1, role: 'admin' },
+      property: { countryId: 2, regionId: null },
+      body: { countryId: 5, regionId: 11 },
+    });
+
+    expect(updates).toEqual({ countryId: 5, regionId: 11 });
+  });
+
+  test('a global admin leaves the territory untouched when no field is submitted', () => {
+    isGlobalAdmin.mockReturnValue(true);
+
+    const updates = resolvePropertyUpdateGeoScope({
+      actor: { id: 1, role: 'admin' },
+      property: { countryId: 2, regionId: null },
+      body: {},
+    });
+
+    expect(updates).toEqual({});
+  });
+
+  test('a region-scoped admin is rejected when submitting a mismatched regionId', () => {
+    isGlobalAdmin.mockReturnValue(false);
+    getUserGeoScope.mockReturnValue({ countryId: 2, regionId: 9 });
+
+    expect(() =>
+      resolvePropertyUpdateGeoScope({
+        actor: { id: 1, role: 'admin' },
+        property: { countryId: 2, regionId: 9 },
+        body: { regionId: 11 },
+      })
+    ).toThrow(expect.objectContaining({ status: 403, message: 'regionId hors scope' }));
+  });
+
+  test('a region-scoped admin has the region forced and infers the country', () => {
+    isGlobalAdmin.mockReturnValue(false);
+    getUserGeoScope.mockReturnValue({ countryId: 2, regionId: 9 });
+
+    const updates = resolvePropertyUpdateGeoScope({
+      actor: { id: 1, role: 'admin' },
+      property: { countryId: 2, regionId: 9 },
+      body: {},
+    });
+
+    expect(updates).toEqual({ countryId: 2, regionId: 9 });
+  });
+
+  test('a country-scoped admin is rejected when submitting a mismatched countryId', () => {
+    isGlobalAdmin.mockReturnValue(false);
+    getUserGeoScope.mockReturnValue({ countryId: 2, regionId: null });
+
+    expect(() =>
+      resolvePropertyUpdateGeoScope({
+        actor: { id: 1, role: 'admin' },
+        property: { countryId: 2, regionId: null },
+        body: { countryId: 5 },
+      })
+    ).toThrow(expect.objectContaining({ status: 403, message: 'countryId hors scope' }));
+  });
+
+  test('a country-scoped admin can set the region freely within their country', () => {
+    isGlobalAdmin.mockReturnValue(false);
+    getUserGeoScope.mockReturnValue({ countryId: 2, regionId: null });
+
+    const updates = resolvePropertyUpdateGeoScope({
+      actor: { id: 1, role: 'admin' },
+      property: { countryId: 2, regionId: null },
+      body: { regionId: 7 },
+    });
+
+    expect(updates).toEqual({ countryId: 2, regionId: 7 });
+  });
+
+  test('an admin with no real scope leaves the territory untouched, checked against the existing property scope', () => {
+    isGlobalAdmin.mockReturnValue(false);
+    getUserGeoScope.mockReturnValue({ countryId: null, regionId: null });
+
+    const updates = resolvePropertyUpdateGeoScope({
+      actor: { id: 1, role: 'admin' },
+      property: { countryId: 4, regionId: 12 },
+      body: { countryId: 99 },
+    });
+
+    expect(updates).toEqual({});
+    expect(canAccessGeoResource).toHaveBeenCalledWith({ countryId: 4, regionId: 12 }, expect.anything());
   });
 });

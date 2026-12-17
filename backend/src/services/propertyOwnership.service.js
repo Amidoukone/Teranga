@@ -157,7 +157,69 @@ async function resolvePropertyGeoScope({ actor, targetOwner, body }) {
   return { countryId: finalCountryId, regionId: finalRegionId };
 }
 
+/**
+ * Résout les champs `countryId`/`regionId` modifiés lors d'une mise à jour de bien (PATCH
+ * /properties/:id) : admin global libre, admin scopé limité à son périmètre (région prioritaire
+ * sur pays), client/agent jamais autorisés à déplacer le territoire (le bloc entier est ignoré
+ * pour eux — la vérification finale de scope porte alors sur le territoire *inchangé* du bien).
+ * Vérifie ensuite que l'acteur reste dans son propre scope sur le résultat final. Même
+ * ordonnancement et mêmes messages que l'ancien contrôleur inline ; lance une erreur
+ * `{status:403}` pour chaque rejet. Retourne seulement les champs réellement modifiés, à fusionner
+ * dans `updates` par l'appelant — contrairement à `resolvePropertyGeoScope` (création), pas
+ * besoin d'async ici : aucune résolution legacy par nom de pays sur une mise à jour.
+ */
+function resolvePropertyUpdateGeoScope({ actor, property, body }) {
+  const updates = {};
+  const isAdminOrMaster = actor.role === 'admin';
+
+  if (isAdminOrMaster) {
+    const desiredCountryId = toSafeInt(body?.countryId ?? body?.country_id, null);
+    const desiredRegionId = toSafeInt(body?.regionId ?? body?.region_id, null);
+
+    if (isGlobalAdmin(actor)) {
+      if (body?.countryId !== undefined || body?.country_id !== undefined) {
+        updates.countryId = desiredCountryId;
+      }
+      if (body?.regionId !== undefined || body?.region_id !== undefined) {
+        updates.regionId = desiredRegionId;
+      }
+    } else {
+      const scope = getUserGeoScope ? getUserGeoScope(actor) : { countryId: null, regionId: null };
+
+      // scope région prioritaire
+      if (scope.regionId) {
+        if (desiredRegionId && String(desiredRegionId) !== String(scope.regionId)) {
+          throw Object.assign(new Error('regionId hors scope'), { status: 403 });
+        }
+        updates.regionId = scope.regionId;
+        updates.countryId = scope.countryId ?? desiredCountryId ?? property.countryId ?? null;
+      } else if (scope.countryId) {
+        if (desiredCountryId && String(desiredCountryId) !== String(scope.countryId)) {
+          throw Object.assign(new Error('countryId hors scope'), { status: 403 });
+        }
+        updates.countryId = scope.countryId;
+        if (body?.regionId !== undefined || body?.region_id !== undefined) {
+          updates.regionId = desiredRegionId;
+        }
+      }
+    }
+  }
+
+  if (!isGlobalAdmin(actor)) {
+    const nextScope = {
+      countryId: updates.countryId ?? property.countryId,
+      regionId: updates.regionId ?? property.regionId,
+    };
+    if (!canAccessByGeoScope(actor, nextScope)) {
+      throw Object.assign(new Error('Mise à jour hors scope géographique'), { status: 403 });
+    }
+  }
+
+  return updates;
+}
+
 module.exports = {
   resolvePropertyOwner,
   resolvePropertyGeoScope,
+  resolvePropertyUpdateGeoScope,
 };

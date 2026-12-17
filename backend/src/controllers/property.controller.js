@@ -14,7 +14,6 @@ const {
 const {
   applyGeoScopeForModel,
   canAccessGeoResource,
-  getUserGeoScope,
   isGlobalAdmin,
 } = require('../utils/geoScope');
 const { getPagination } = require('../utils/pagination');
@@ -22,10 +21,12 @@ const {
   normalizeStoredPhotos,
   uploadPhotosToImageKit,
   deleteImageKitFiles,
+  resolvePropertyPhotosUpdate,
 } = require('../services/propertyMedia.service');
 const {
   resolvePropertyOwner,
   resolvePropertyGeoScope,
+  resolvePropertyUpdateGeoScope,
 } = require('../services/propertyOwnership.service');
 
 /* ============================================================
@@ -42,35 +43,6 @@ const toTrimOrNull = (v) => {
   if (v === undefined || v === null) return null;
   const s = String(v).trim();
   return s.length ? s : null;
-};
-
-const toStringArray = (value) => {
-  if (Array.isArray(value)) {
-    return value
-      .map((entry) => String(entry || '').trim())
-      .filter(Boolean);
-  }
-
-  if (value === undefined || value === null) return [];
-
-  const raw = String(value).trim();
-  if (!raw) return [];
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed
-        .map((entry) => String(entry || '').trim())
-        .filter(Boolean);
-    }
-  } catch {
-    // ignore invalid JSON and fallback to raw string format
-  }
-
-  return raw
-    .split(',')
-    .map((entry) => String(entry || '').trim())
-    .filter(Boolean);
 };
 
 const toSafeInt = (v, fallback = null) => {
@@ -460,113 +432,14 @@ exports.update = async (req, res, next) => {
        - admin scoped : uniquement dans son scope
        - client : interdit
     ======================================================== */
-    if (isAdminOrMaster) {
-      const desiredCountryId = toSafeInt(
-        body.countryId ?? body.country_id,
-        null
-      );
-      const desiredRegionId = toSafeInt(
-        body.regionId ?? body.region_id,
-        null
-      );
-
-      if (isGlobalAdmin(req.user)) {
-        if (body.countryId !== undefined || body.country_id !== undefined)
-          updates.countryId = desiredCountryId;
-        if (body.regionId !== undefined || body.region_id !== undefined)
-          updates.regionId = desiredRegionId;
-      } else {
-        const scope = getUserGeoScope
-          ? getUserGeoScope(req.user)
-          : { countryId: null, regionId: null };
-
-        // scope région prioritaire
-        if (scope.regionId) {
-          if (
-            desiredRegionId &&
-            String(desiredRegionId) !== String(scope.regionId)
-          ) {
-            return res.status(403).json({ error: 'regionId hors scope' });
-          }
-          updates.regionId = scope.regionId;
-          updates.countryId =
-            scope.countryId ?? desiredCountryId ?? p.countryId ?? null;
-        } else if (scope.countryId) {
-          if (
-            desiredCountryId &&
-            String(desiredCountryId) !== String(scope.countryId)
-          ) {
-            return res.status(403).json({ error: 'countryId hors scope' });
-          }
-          updates.countryId = scope.countryId;
-          if (body.regionId !== undefined || body.region_id !== undefined) {
-            updates.regionId = desiredRegionId;
-          }
-        }
-      }
-    }
-
-    if (!isGlobalAdmin(req.user)) {
-      const nextScope = {
-        countryId: updates.countryId ?? p.countryId,
-        regionId: updates.regionId ?? p.regionId,
-      };
-      if (!canAccessByGeoScope(req.user, nextScope)) {
-        return res.status(403).json({ error: 'Mise à jour hors scope géographique' });
-      }
-    }
+    Object.assign(updates, resolvePropertyUpdateGeoScope({ actor: req.user, property: p, body }));
 
     /* ========================================================
        🔥 Gestion photos (ImageKit)
     ======================================================== */
-    const replace = String(body.replacePhotos || '').toLowerCase() === 'true';
-    const existingPhotos = normalizeStoredPhotos(p.photos || []);
-    const requestedRemovedUrls = new Set(
-      toStringArray(
-        body.removePhotos ??
-          body.removedPhotos ??
-          body.photosToRemove ??
-          body.removePhotoUrls
-      )
-    );
-    const photosToRemove = existingPhotos.filter((ph) =>
-      requestedRemovedUrls.has(ph.url)
-    );
-    const keptExistingPhotos = existingPhotos.filter(
-      (ph) => !requestedRemovedUrls.has(ph.url)
-    );
-    const incomingFilesCount = req.files?.length || 0;
-
-    const maxNewFiles = replace
-      ? PROPERTY_MAX_FILES
-      : Math.max(0, PROPERTY_MAX_FILES - keptExistingPhotos.length);
-    if (incomingFilesCount > maxNewFiles) {
-      return res.status(400).json({
-        error: replace
-          ? `Maximum ${PROPERTY_MAX_FILES} fichiers autorisés par bien`
-          : `Limite atteinte: ce bien contient déjà ${keptExistingPhotos.length}/${PROPERTY_MAX_FILES} fichiers`,
-      });
-    }
-
-    let newPhotos = [];
-    if (incomingFilesCount > 0) {
-      newPhotos = await uploadPhotosToImageKit(req.files);
-    }
-
-    const photosChanged = replace
-      ? incomingFilesCount > 0 || photosToRemove.length > 0
-      : photosToRemove.length > 0 || newPhotos.length > 0;
-
-    if (photosChanged) {
-      if (replace) {
-        await deleteImageKitFiles(existingPhotos);
-      } else {
-        await deleteImageKitFiles(photosToRemove);
-      }
-
-      updates.photos = replace
-        ? newPhotos
-        : [...keptExistingPhotos, ...newPhotos];
+    const photosResult = await resolvePropertyPhotosUpdate({ property: p, body, files: req.files });
+    if (photosResult !== undefined) {
+      updates.photos = photosResult;
     }
 
     await p.update(updates);
@@ -592,6 +465,7 @@ exports.update = async (req, res, next) => {
           'Stockage des images indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.',
       });
     }
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };

@@ -266,8 +266,104 @@ async function deleteImageKitFiles(photoObjects = []) {
   }
 }
 
+function toSafeIntLocal(v, fallback = null) {
+  if (v === null || v === undefined || v === '') return fallback;
+  const n = parseInt(String(v), 10);
+  return Number.isNaN(n) ? fallback : n;
+}
+
+const PROPERTY_MAX_FILES = Math.max(
+  1,
+  toSafeIntLocal(process.env.PROPERTY_MAX_FILES, 10) || 10
+);
+
+function toStringArray(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => String(entry || '').trim())
+      .filter(Boolean);
+  }
+
+  if (value === undefined || value === null) return [];
+
+  const raw = String(value).trim();
+  if (!raw) return [];
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((entry) => String(entry || '').trim())
+        .filter(Boolean);
+    }
+  } catch {
+    // ignore invalid JSON and fallback to raw string format
+  }
+
+  return raw
+    .split(',')
+    .map((entry) => String(entry || '').trim())
+    .filter(Boolean);
+}
+
+/**
+ * Résout le nouvel ensemble de photos d'un bien pour PATCH /properties/:id : remplacement total
+ * (`replacePhotos=true`, upload des nouveaux + suppression de tout l'existant) ou ajout/retrait
+ * sélectif (upload des nouveaux fichiers + retrait des urls demandées). Retourne `undefined` si
+ * rien ne change (l'appelant ne doit alors pas toucher `updates.photos`), ou le tableau final de
+ * photos sinon. Même logique et mêmes messages que l'ancien contrôleur inline ; lance une erreur
+ * `{status:400}` pour la limite de fichiers dépassée — avant tout upload, donc aucun nettoyage à
+ * faire sur ce rejet précis.
+ */
+async function resolvePropertyPhotosUpdate({ property, body, files }) {
+  const replace = String(body?.replacePhotos || '').toLowerCase() === 'true';
+  const existingPhotos = normalizeStoredPhotos(property.photos || []);
+  const requestedRemovedUrls = new Set(
+    toStringArray(
+      body?.removePhotos ?? body?.removedPhotos ?? body?.photosToRemove ?? body?.removePhotoUrls
+    )
+  );
+  const photosToRemove = existingPhotos.filter((ph) => requestedRemovedUrls.has(ph.url));
+  const keptExistingPhotos = existingPhotos.filter((ph) => !requestedRemovedUrls.has(ph.url));
+  const incomingFilesCount = files?.length || 0;
+
+  const maxNewFiles = replace
+    ? PROPERTY_MAX_FILES
+    : Math.max(0, PROPERTY_MAX_FILES - keptExistingPhotos.length);
+  if (incomingFilesCount > maxNewFiles) {
+    throw Object.assign(
+      new Error(
+        replace
+          ? `Maximum ${PROPERTY_MAX_FILES} fichiers autorisés par bien`
+          : `Limite atteinte: ce bien contient déjà ${keptExistingPhotos.length}/${PROPERTY_MAX_FILES} fichiers`
+      ),
+      { status: 400 }
+    );
+  }
+
+  let newPhotos = [];
+  if (incomingFilesCount > 0) {
+    newPhotos = await uploadPhotosToImageKit(files);
+  }
+
+  const photosChanged = replace
+    ? incomingFilesCount > 0 || photosToRemove.length > 0
+    : photosToRemove.length > 0 || newPhotos.length > 0;
+
+  if (!photosChanged) return undefined;
+
+  if (replace) {
+    await deleteImageKitFiles(existingPhotos);
+  } else {
+    await deleteImageKitFiles(photosToRemove);
+  }
+
+  return replace ? newPhotos : [...keptExistingPhotos, ...newPhotos];
+}
+
 module.exports = {
   normalizeStoredPhotos,
   uploadPhotosToImageKit,
   deleteImageKitFiles,
+  resolvePropertyPhotosUpdate,
 };
