@@ -56,12 +56,9 @@ import TopbarAccountMenu from "./TopbarAccountMenu";
 import { preloadRoute } from "../utils/routePreload";
 import { buildAuthFeedbackState } from "../utils/authFeedback";
 import useFocusTrap from "../hooks/useFocusTrap";
+import { isCookieAuthMode } from "../config/authStorage";
 
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
-const AUTH_STORAGE_MODE = (process.env.REACT_APP_AUTH_STORAGE || "localstorage")
-  .toLowerCase()
-  .trim();
-const USES_COOKIE_AUTH = AUTH_STORAGE_MODE === "cookie";
 const NOTIFICATION_SUMMARY_POLL_MS = (() => {
   const raw = Number.parseInt(
     String(process.env.REACT_APP_NOTIFICATION_SUMMARY_POLL_MS || ""),
@@ -406,12 +403,12 @@ function NavBar() {
 
   const [user, setUser] = useState(() => {
     const localUser = getLocalUser();
-    if (USES_COOKIE_AUTH) return localUser || null;
+    if (isCookieAuthMode()) return localUser || null;
     return getToken() ? localUser : null;
   });
   const [loading, setLoading] = useState(() => {
     const localUser = getLocalUser();
-    if (USES_COOKIE_AUTH) return !localUser && hasSessionHint();
+    if (isCookieAuthMode()) return !localUser && hasSessionHint();
     return getToken() ? !localUser : false;
   });
 
@@ -456,7 +453,7 @@ function NavBar() {
 
   const loadNotificationSummary = useCallback(async (options = {}) => {
     const requestId = ++notificationRequestId.current;
-    const hasSession = USES_COOKIE_AUTH
+    const hasSession = isCookieAuthMode()
       ? Boolean(getLocalUser()) || hasSessionHint()
       : Boolean(getToken());
     if (!user || !hasSession) {
@@ -498,7 +495,7 @@ function NavBar() {
     async function load() {
       const token = getToken();
       const localUser = getLocalUser();
-      const hasSession = USES_COOKIE_AUTH
+      const hasSession = isCookieAuthMode()
         ? Boolean(localUser) || hasSessionHint()
         : Boolean(token);
 
@@ -513,7 +510,7 @@ function NavBar() {
       try {
         const res = await me();
         if (!active) return;
-        const stillHasSession = USES_COOKIE_AUTH
+        const stillHasSession = isCookieAuthMode()
           ? Boolean(getLocalUser()) || hasSessionHint()
           : Boolean(getToken());
 
@@ -538,7 +535,7 @@ function NavBar() {
   useEffect(() => {
     function onAuthChanged() {
       const localUser = getLocalUser();
-      const hasSession = USES_COOKIE_AUTH
+      const hasSession = isCookieAuthMode()
         ? Boolean(localUser) || hasSessionHint()
         : Boolean(getToken());
       setUser(hasSession ? localUser || null : null);

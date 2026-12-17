@@ -2,6 +2,7 @@
 import axios from 'axios';
 import { protectCreation, settleCreation } from './creationRequests';
 import { fixMojibakeDeep } from '../utils/mojibake';
+import { isCookieAuthMode } from '../config/authStorage';
 
 /**
  * ============================================================
@@ -117,11 +118,6 @@ const ORIGINS = resolveOrigins();
 
 export const API_BASE_URL = ORIGINS.API_BASE_URL;
 export let FILE_BASE_URL = ORIGINS.FILE_BASE_URL;
-// Défaut 'localstorage' intentionnel (dev local sans cookie cross-site) — ne pas
-// changer sans vérifier la config Netlify, qui impose cookie+fallback désactivé en prod.
-const AUTH_STORAGE_MODE = String(
-  process.env.REACT_APP_AUTH_STORAGE || 'localstorage'
-).toLowerCase().trim();
 const COOKIE_BEARER_FALLBACK_RAW = String(
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK || ''
 ).toLowerCase().trim();
@@ -153,7 +149,7 @@ function parseBooleanLike(value, fallback = false) {
 }
 
 function usesCookieAuth() {
-  return AUTH_STORAGE_MODE === 'cookie';
+  return isCookieAuthMode();
 }
 
 function isRuntimeCookieBearerFallbackActive() {

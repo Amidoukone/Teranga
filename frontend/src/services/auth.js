@@ -1,6 +1,7 @@
 // frontend/src/services/auth.js
 import api from './api';
 import { setLanguage, normalizeLanguage } from '../i18n';
+import { isCookieAuthMode } from '../config/authStorage';
 
 /**
  * ============================================================
@@ -21,11 +22,6 @@ const CSRF_TOKEN_KEY = 'teranga_csrf_token';
 const REFRESH_TOKEN_KEY = 'teranga_refresh_token';
 const CSRF_COOKIE = 'teranga_csrf';
 const COOKIE_BEARER_FALLBACK_ACTIVE_KEY = 'teranga_cookie_bearer_fallback_active';
-// Défaut 'localstorage' intentionnel (dev local sans cookie cross-site) — ne pas
-// changer sans vérifier la config Netlify, qui impose cookie+fallback désactivé en prod.
-const AUTH_STORAGE_MODE = (process.env.REACT_APP_AUTH_STORAGE || 'localstorage')
-  .toLowerCase()
-  .trim();
 const COOKIE_BEARER_FALLBACK_RAW = String(
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK || ''
 )
@@ -47,10 +43,6 @@ function parseBooleanLike(value, fallback = false) {
   if (['1', 'true', 'yes', 'on'].includes(value)) return true;
   if (['0', 'false', 'no', 'off'].includes(value)) return false;
   return fallback;
-}
-
-function isCookieAuthMode() {
-  return AUTH_STORAGE_MODE === 'cookie';
 }
 
 function isRuntimeCookieBearerFallbackActive() {
