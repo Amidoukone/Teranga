@@ -45,6 +45,10 @@ const {
   releaseMobilityProviderIfEligible,
   resolveMissionAssignment,
 } = require('../services/missionAssignment.service');
+const {
+  resolveMissionTransitionAuthorization,
+  applyPostTransitionEffects,
+} = require('../services/missionTransition.service');
 const { createHash } = require('crypto');
 
 function missionRequestHash(body) {
@@ -62,7 +66,6 @@ async function replayMissionRequest(req, res) {
   }
   return true;
 }
-const { recalcProviderBadge } = require('../services/providerBadge.service');
 const { getAdminRecipientIds } = require('../services/notification.service');
 const { emitEvent } = require('../services/activity.service');
 const mediaUpload = require('../services/mediaUpload.service');
@@ -94,16 +97,6 @@ const MISSION_STATUS_LABELS = {
   RESOLVED_REDO: 'Litige résolu (reprise)',
   RESOLVED_CLOSED: 'Litige clôturé',
 };
-
-// Transitions que le client propriétaire peut déclencher lui-même (section 2).
-const CLIENT_TRIGGERABLE = ['CANCELLED_BY_CLIENT', 'VALIDATED'];
-// Transitions que l'exécutant assigné (agent ou prestataire) peut déclencher (section 2).
-const EXECUTOR_TRIGGERABLE = ['EN_ROUTE', 'ON_SITE', 'IN_PROGRESS', 'COMPLETED'];
-// Transitions gérées exclusivement par le parcours de litige structuré
-// (docs/DEV_SPEC_TERANGA_v4_PHASE0.md §2) — jamais via ce PATCH générique, même pour un admin,
-// pour qu'une résolution ne puisse jamais se faire sans motif/preuve (ouverture) ou sans
-// justification écrite (résolution). Voir dispute.controller.js.
-const DISPUTE_MANAGED_STATUSES = ['DISPUTED', 'RESOLVED_REFUND', 'RESOLVED_REDO', 'RESOLVED_CLOSED'];
 
 // Filières nécessitant un point de départ distinct de la destination — colis à retirer
 // (livraison) ou passager à prendre en charge (mobilité, Teranga Taxi, docs/DEV_SPEC_TERANGA_v7_PHASE4.md
@@ -792,45 +785,11 @@ exports.updateStatus = async (req, res, next) => {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
 
-    // Sous-mission mobilité interne (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §4) : clientId n'est
-    // qu'une association technique héritée de la mission mère, jamais un vrai droit d'accès —
-    // un client ne doit jamais pouvoir agir sur une sous-mission qui lui est invisible.
-    if (service.parentServiceId && req.user.role === 'client') {
-      return res.status(403).json({ error: 'Accès interdit pour cette transition' });
-    }
-
-    let allowed = false;
-    let actorType = req.user.role;
-
-    if (req.user.role === 'admin') {
-      allowed =
-        !DISPUTE_MANAGED_STATUSES.includes(toStatus) && canAccessGeoResource(service, req.user);
-    } else if (req.user.role === 'client') {
-      allowed =
-        String(service.clientId) === String(req.user.id) && CLIENT_TRIGGERABLE.includes(toStatus);
-    } else if (req.user.role === 'agent') {
-      // Supervision passive (voir exports.assign) : un agent posé comme superviseur sur une
-      // mission filière (executionType='provider') ne pilote jamais la machine à états — seul
-      // le prestataire assigné le peut. Un agent ne déclenche des transitions que sur les
-      // missions dont il est réellement l'exécutant (executionType='agent').
-      allowed =
-        service.executionType === 'agent' &&
-        String(service.agentId) === String(req.user.id) &&
-        EXECUTOR_TRIGGERABLE.includes(toStatus);
-    } else if (req.user.role === 'provider') {
-      const provider = await findProviderForUser(req.user.id);
-      allowed =
-        Boolean(provider) &&
-        String(service.providerId) === String(provider.id) &&
-        EXECUTOR_TRIGGERABLE.includes(toStatus);
-      // Fenêtre d'acceptation en attente (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §5.2) : le
-      // prestataire doit confirmer via /accept avant de pouvoir faire progresser la mission.
-      if (allowed && service.acceptanceDeadlineAt) {
-        return res.status(400).json({
-          error: "Confirmez d'abord la course (voir POST .../accept) avant de la faire progresser",
-        });
-      }
-    }
+    const { allowed, actorType } = await resolveMissionTransitionAuthorization({
+      service,
+      actor: req.user,
+      toStatus,
+    });
 
     if (!allowed) {
       return res.status(403).json({ error: 'Accès interdit pour cette transition' });
@@ -881,80 +840,12 @@ exports.updateStatus = async (req, res, next) => {
       status: updated.status,
     });
 
-    // Clôture automatique des sous-missions mobilité interne à la confirmation de dépose
-    // (docs/DEV_SPEC_TERANGA_v5_PHASE2.md §4.3) — pas de client à faire valider. La réputation du
-    // chauffeur (bloc ci-dessous) ne s'applique volontairement pas ici : `toStatus` reste
-    // 'COMPLETED', pas 'VALIDATED' — un déplacement interne n'est pas une mission client à
-    // valoriser dans le compteur public.
-    if (toStatus === 'COMPLETED' && updated.parentServiceId) {
-      updated = await transitionMissionStatus({
-        service: updated,
-        toStatus: 'VALIDATED',
-        actorType: 'system',
-        actorId: null,
-      });
-    }
-
-    // Réconciliation cash à la remise, filière livraison uniquement (docs/DEV_SPEC_TERANGA_v6_PHASE3.md
-    // §5) — `toStatus` (pas `updated.missionStatus`, qui peut avoir été recascadé ci-dessus) est la
-    // transition réellement demandée par l'exécutant. Jamais bloquant : un écart notifie le master,
-    // rien de plus.
-    if (toStatus === 'COMPLETED' && rawCollectedAmount != null && !updated.parentServiceId) {
-      const collectedAmount = Number(rawCollectedAmount);
-      if (Number.isFinite(collectedAmount)) {
-        try {
-          const tradeCategory = updated.tradeCategoryId
-            ? await TradeCategory.findByPk(updated.tradeCategoryId, { attributes: ['slug'] })
-            : null;
-          if (tradeCategory?.slug === 'livraison') {
-            const budget = updated.budget != null ? Number(updated.budget) : null;
-            if (budget != null && Math.abs(collectedAmount - budget) > 1) {
-              const masters = await getAdminRecipientIds({
-                countryId: updated.countryId,
-                regionId: updated.regionId,
-              });
-              if (masters.length > 0) {
-                await emitEvent({
-                  recipients: masters,
-                  actorId: req.user.id,
-                  entityType: 'service',
-                  entityId: updated.id,
-                  action: 'status_updated',
-                  title: 'Écart de montant collecté',
-                  message: `Mission #${updated.id} : montant collecté (${collectedAmount}) différent du montant attendu (${budget}).`,
-                  countryId: updated.countryId,
-                  regionId: updated.regionId,
-                  notificationMode: 'create',
-                });
-              }
-            }
-          }
-        } catch (err) {
-          logger.warn('Réconciliation cash échouée:', err?.message || err);
-        }
-      }
-    }
-
-    // Réputation (docs/DEV_SPEC_TERANGA_v4_PHASE0.md §3.2) — VALIDATED est le signal de succès
-    // fiable (le client confirme), contrairement à CLOSED qui n'est pas systématiquement atteint
-    // dans ce système ; completedMissionsCount n'était incrémenté nulle part avant ce lot.
-    if (updated.providerId && ['VALIDATED', 'CLOSED'].includes(toStatus)) {
-      try {
-        if (toStatus === 'VALIDATED') {
-          await Provider.increment('completedMissionsCount', {
-            by: 1,
-            where: { id: updated.providerId },
-          });
-        }
-        await recalcProviderBadge(updated.providerId);
-      } catch (err) {
-        logger.warn('Mise à jour réputation prestataire échouée:', err?.message || err);
-      }
-    }
-
-    if (updated.providerId && ['COMPLETED', 'CANCELLED_BY_CLIENT'].includes(toStatus)) {
-      await releaseMobilityProviderIfEligible(updated.providerId);
-    }
+    updated = await applyPostTransitionEffects({
+      toStatus,
+      updated,
+      rawCollectedAmount,
+      actorId: req.user.id,
+    });
 
     return res.status(200).json({ mission: updated });
   } catch (e) {
