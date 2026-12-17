@@ -1,6 +1,6 @@
 'use strict';
 
-const { Property, User, Country, Sequelize } = require('../../models');
+const { Property, User } = require('../../models');
 const { Op } = require('sequelize');
 const { geocodeAddress } = require('../services/geocoding.service');
 
@@ -10,26 +10,24 @@ const {
   getLabel,
 } = require('../utils/labels');
 
-// 🔹 Instance ImageKit (backend/src/helpers/teranga-imagekit.js)
-const imageKit = require('../helpers/teranga-imagekit');
-const fs = require('fs');
-const path = require('path');
-
 // ✅ GeoScope (strict + admin global)
 const {
   applyGeoScopeForModel,
   canAccessGeoResource,
-  getUserGeoScope,
   isGlobalAdmin,
 } = require('../utils/geoScope');
 const { getPagination } = require('../utils/pagination');
-const logger = require('../utils/logger');
-const { resolveUploadsRoot } = require('../utils/uploadsRoot');
 const {
-  buildMediaStorageDiagnostics,
-  isImageKitConfigured,
-} = require('../utils/mediaStorageDiagnostics');
-const { evaluateLocalMediaFallback } = require('../utils/mediaStoragePolicy');
+  normalizeStoredPhotos,
+  uploadPhotosToImageKit,
+  deleteImageKitFiles,
+  resolvePropertyPhotosUpdate,
+} = require('../services/propertyMedia.service');
+const {
+  resolvePropertyOwner,
+  resolvePropertyGeoScope,
+  resolvePropertyUpdateGeoScope,
+} = require('../services/propertyOwnership.service');
 
 /* ============================================================
    Helpers utilitaires
@@ -47,35 +45,6 @@ const toTrimOrNull = (v) => {
   return s.length ? s : null;
 };
 
-const toStringArray = (value) => {
-  if (Array.isArray(value)) {
-    return value
-      .map((entry) => String(entry || '').trim())
-      .filter(Boolean);
-  }
-
-  if (value === undefined || value === null) return [];
-
-  const raw = String(value).trim();
-  if (!raw) return [];
-
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) {
-      return parsed
-        .map((entry) => String(entry || '').trim())
-        .filter(Boolean);
-    }
-  } catch {
-    // ignore invalid JSON and fallback to raw string format
-  }
-
-  return raw
-    .split(',')
-    .map((entry) => String(entry || '').trim())
-    .filter(Boolean);
-};
-
 const toSafeInt = (v, fallback = null) => {
   if (v === null || v === undefined || v === '') return fallback;
   const n = parseInt(String(v), 10);
@@ -86,151 +55,16 @@ const PROPERTY_MAX_FILES = Math.max(
   1,
   toSafeInt(process.env.PROPERTY_MAX_FILES, 10) || 10
 );
+// Doit rester identique à la constante de même nom dans propertyMedia.service.js — c'est le
+// code d'erreur par lequel le service signale une indisponibilité de stockage média (ImageKit
+// et fallback local tous deux indisponibles), que ce contrôleur détecte dans ses catch.
 const MEDIA_STORAGE_ERROR_CODE = 'PROPERTY_MEDIA_STORAGE_UNAVAILABLE';
-const PROPERTY_LOCAL_FALLBACK_ENV_VAR = 'PROPERTY_ALLOW_LOCAL_FALLBACK';
-
-async function resolveCountryIdFromLegacy(countryValue) {
-  const trimmed = toTrimOrNull(countryValue);
-  if (!trimmed) return null;
-
-  const isoCandidate = trimmed.length === 2 ? trimmed.toUpperCase() : null;
-  const normalizedName = trimmed.toLowerCase();
-
-  const record = await Country.findOne({
-    where: {
-      isActive: true,
-      [Op.or]: [
-        isoCandidate ? { isoCode: isoCandidate } : null,
-        Sequelize.where(Sequelize.fn('lower', Sequelize.col('name')), normalizedName),
-      ].filter(Boolean),
-    },
-    attributes: ['id'],
-  });
-
-  return record ? record.id : null;
-}
-
-/** Indique si ImageKit est configuré (évite les blocages inutiles) */
-function isImageKitEnabled() {
-  return isImageKitConfigured(process.env);
-}
-
-function resolveLocalFallbackPolicy() {
-  return evaluateLocalMediaFallback({
-    moduleFallbackEnvVar: PROPERTY_LOCAL_FALLBACK_ENV_VAR,
-  });
-}
-
-function propertyMediaDiagnostics(extra = {}) {
-  return buildMediaStorageDiagnostics({
-    module: 'property',
-    ...extra,
-  });
-}
-
-function mediaStorageError() {
-  const err = new Error(
-    'Stockage media indisponible. Configurez IMAGEKIT_* ou UPLOADS_ROOT persistant.'
-  );
-  err.code = MEDIA_STORAGE_ERROR_CODE;
-  return err;
-}
 
 /* ============================================================
    Helpers GeoScope
 ============================================================ */
-function toScopeFromObj(obj) {
-  if (!obj) return { countryId: null, regionId: null };
-  return {
-    countryId: toSafeInt(obj.countryId ?? obj.country_id, null),
-    regionId: toSafeInt(obj.regionId ?? obj.region_id, null),
-  };
-}
-
 function canAccessByGeoScope(user, resource) {
   return canAccessGeoResource(resource, user);
-}
-
-function sanitizeBasename(value) {
-  return String(value || '')
-    .replace(/[^a-zA-Z0-9._-]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function buildLocalPropertyFileName(originalName = 'file') {
-  const base = path.basename(originalName || 'file');
-  const ext = path.extname(base || '').toLowerCase();
-  const stem = base.slice(0, base.length - ext.length);
-  const safeStem = sanitizeBasename(stem) || 'file';
-  const safeExt = ext && ext.length <= 10 ? ext : '';
-  const salt = Math.random().toString(36).slice(2, 8);
-  const timestamp = Date.now();
-  return `property_${timestamp}_${salt}_${safeStem}${safeExt}`;
-}
-
-async function savePropertyFileLocally(file) {
-  if (!file?.buffer) {
-    throw new Error('Fichier invalide: buffer absent');
-  }
-
-  const uploadsRoot = resolveUploadsRoot();
-  const propertiesDir = path.join(uploadsRoot, 'properties');
-  await fs.promises.mkdir(propertiesDir, { recursive: true });
-
-  const localName = buildLocalPropertyFileName(file.originalname);
-  const absolutePath = path.join(propertiesDir, localName);
-  await fs.promises.writeFile(absolutePath, file.buffer);
-
-  return {
-    url: `/uploads/properties/${localName}`,
-    fileId: null,
-  };
-}
-
-function isLocalUploadPath(filePath) {
-  return typeof filePath === 'string' && /^\/?uploads\//.test(filePath);
-}
-
-async function removeLocalUpload(filePath) {
-  if (!isLocalUploadPath(filePath)) return;
-
-  const relPath = filePath.replace(/^\/+/, '');
-  const uploadsRoot = path.resolve(resolveUploadsRoot());
-  const uploadsRelativePath = relPath.replace(/^uploads\/+/i, '');
-  const absolutePath = path.resolve(path.join(uploadsRoot, uploadsRelativePath));
-
-  if (
-    absolutePath !== uploadsRoot &&
-    !absolutePath.startsWith(`${uploadsRoot}${path.sep}`)
-  ) {
-    logger.warn({ filePath }, 'property.local_file.delete.blocked_path');
-    return;
-  }
-
-  try {
-    await fs.promises.unlink(absolutePath);
-  } catch (err) {
-    logger.warn(
-      { filePath, message: err?.message },
-      'property.local_file.delete.failed'
-    );
-  }
-}
-
-function normalizeStoredPhotoItem(value) {
-  if (!value) return null;
-  if (typeof value === 'string') {
-    return { url: value, fileId: null };
-  }
-  if (typeof value === 'object' && value.url) {
-    return { url: String(value.url), fileId: value.fileId || null };
-  }
-  return null;
-}
-
-function normalizeStoredPhotos(value) {
-  if (!Array.isArray(value)) return [];
-  return value.map(normalizeStoredPhotoItem).filter(Boolean);
 }
 
 /* ============================================================
@@ -248,150 +82,6 @@ function addLabels(p) {
     typeLabel: getLabel(obj.type, PROPERTY_TYPES),
     statusLabel: getLabel(obj.status, PROPERTY_STATUSES),
   };
-}
-
-/* ============================================================
-   ImageKit Upload
-============================================================ */
-async function uploadPhotosToImageKit(files = []) {
-  if (!files || !files.length) return [];
-
-  const imageKitEnabled = isImageKitEnabled();
-  const fallbackPolicy = resolveLocalFallbackPolicy();
-  const allowLocalFallback = fallbackPolicy.allowLocalFallback;
-  if (!imageKitEnabled) {
-    if (!allowLocalFallback) {
-      logger.error(
-        propertyMediaDiagnostics({
-          allowLocalFallback,
-          fallbackPolicy,
-          moduleFallbackEnvVar: PROPERTY_LOCAL_FALLBACK_ENV_VAR,
-        }),
-        'property.media_storage.unconfigured.production'
-      );
-      throw mediaStorageError();
-    }
-    logger.warn(
-      propertyMediaDiagnostics({
-        allowLocalFallback,
-        fallbackPolicy,
-        moduleFallbackEnvVar: PROPERTY_LOCAL_FALLBACK_ENV_VAR,
-      }),
-      'property.imagekit.disabled.fallback_local'
-    );
-  }
-
-  const uploads = await Promise.all(
-    files.map(async (f) => {
-      const ext = path.extname(f.originalname || '').replace('.', '') || 'jpg';
-
-      if (imageKitEnabled) {
-        try {
-          const uploaded = await imageKit.upload({
-            // Buffer provided by multer.memoryStorage()
-            file: f.buffer,
-            fileName: `prop_${Date.now()}_${Math.round(Math.random() * 1e9)}.${ext}`,
-            folder: '/teranga/properties',
-          });
-
-          const uploadedUrl =
-            uploaded?.url || uploaded?.fileUrl || uploaded?.path || '';
-
-          if (uploadedUrl) {
-            return {
-              url: uploadedUrl,
-              fileId: uploaded?.fileId || null,
-            };
-          }
-
-          logger.warn(
-            propertyMediaDiagnostics({
-              fileName: f?.originalname,
-              allowLocalFallback,
-              fallbackPolicy,
-              moduleFallbackEnvVar: PROPERTY_LOCAL_FALLBACK_ENV_VAR,
-            }),
-            'property.imagekit.upload_missing_url.fallback_local'
-          );
-        } catch (e) {
-          logger.warn(
-            propertyMediaDiagnostics({
-              err: e,
-              fileName: f?.originalname,
-              allowLocalFallback,
-              fallbackPolicy,
-              moduleFallbackEnvVar: PROPERTY_LOCAL_FALLBACK_ENV_VAR,
-            }),
-            'property.imagekit.upload.failed.fallback_local'
-          );
-          if (!allowLocalFallback) {
-            throw mediaStorageError();
-          }
-        }
-      }
-
-      if (!allowLocalFallback) {
-        throw mediaStorageError();
-      }
-
-      try {
-        const localSaved = await savePropertyFileLocally(f);
-        return {
-          url: localSaved.url,
-          fileId: localSaved.fileId,
-        };
-      } catch (e) {
-        logger.error(
-          propertyMediaDiagnostics({
-            err: e,
-            fileName: f?.originalname,
-            allowLocalFallback,
-            fallbackPolicy,
-            moduleFallbackEnvVar: PROPERTY_LOCAL_FALLBACK_ENV_VAR,
-          }),
-          'property.local_upload.failed'
-        );
-        if (!allowLocalFallback) {
-          throw mediaStorageError();
-        }
-        return null;
-      }
-    })
-  );
-
-  return uploads.filter(Boolean);
-}
-
-/* ============================================================
-   DELETE ImageKit
-============================================================ */
-async function deleteImageKitFiles(photoObjects = []) {
-  const normalized = normalizeStoredPhotos(photoObjects);
-  if (!normalized.length) return;
-
-  const imageKitEnabled = isImageKitEnabled();
-  if (!imageKitEnabled && normalized.some((p) => p.fileId)) {
-    logger.warn(
-      'property.imagekit.disabled.remote_delete_skipped'
-    );
-  }
-
-  for (const p of normalized) {
-    if (p.fileId && imageKitEnabled) {
-      try {
-        await imageKit.deleteFile(p.fileId);
-      } catch (e) {
-        logger.warn(
-          `Warning: unable to delete ImageKit fileId=${p.fileId}`,
-          e?.message || e
-        );
-      }
-    }
-
-    if (isLocalUploadPath(p.url)) {
-      await removeLocalUpload(p.url);
-    }
-  }
 }
 
 /* ============================================================
@@ -545,12 +235,9 @@ exports.listByClient = async (req, res, next) => {
    CREATE Property
 ============================================================ */
 exports.create = async (req, res, next) => {
+  let photos = [];
   try {
     const {
-      ownerId,
-      clientId,
-      ownerEmail,
-
       title,
       type,
       address,
@@ -562,12 +249,6 @@ exports.create = async (req, res, next) => {
       roomCount,
       description,
       status,
-
-      // Multi-country (new, non-blocking)
-      countryId,
-      regionId,
-      country_id,
-      region_id,
     } = req.body || {};
 
     if (!title || !type || !address || !city) {
@@ -589,33 +270,10 @@ exports.create = async (req, res, next) => {
       }
     }
 
-    /* Owner resolution */
-    let targetOwnerId = req.user.id;
-    let targetOwner = req.user;
-
-    // admin/master peuvent créer pour un client
-    if (req.user.role === 'admin') {
-      const candidateId = toSafeInt(ownerId) || toSafeInt(clientId) || null;
-
-      if (candidateId) {
-        const user = await User.findByPk(candidateId);
-        if (!user) {
-          return res.status(400).json({ error: 'ownerId/clientId invalide' });
-        }
-        if (user.role !== 'client') {
-          return res.status(400).json({ error: 'Le propriétaire doit être un client' });
-        }
-        targetOwnerId = user.id;
-        targetOwner = user;
-      } else if (ownerEmail) {
-        const user = await User.findOne({ where: { email: ownerEmail } });
-        if (!user || user.role !== 'client') {
-          return res.status(400).json({ error: 'ownerEmail invalide ou non client' });
-        }
-        targetOwnerId = user.id;
-        targetOwner = user;
-      }
-    }
+    const { targetOwnerId, targetOwner } = await resolvePropertyOwner({
+      actor: req.user,
+      body: req.body || {},
+    });
 
     if ((req.files?.length || 0) > PROPERTY_MAX_FILES) {
       return res.status(400).json({
@@ -624,71 +282,17 @@ exports.create = async (req, res, next) => {
     }
 
     /* 🔥 Upload fichiers (ImageKit + fallback local, non bloquant) */
-    const photos = req.files?.length ? await uploadPhotosToImageKit(req.files) : [];
+    photos = req.files?.length ? await uploadPhotosToImageKit(req.files) : [];
 
     // Multi-country:
     // - admin global : peut définir librement
     // - admin scoped : doit rester dans scope, et on force si nécessaire
     // - client/agent : non bloquant => null
-    const desiredCountryId = toSafeInt(countryId ?? country_id, null);
-    const desiredRegionId = toSafeInt(regionId ?? region_id, null);
-    const ownerScope = toScopeFromObj(targetOwner);
-    let fallbackCountryId =
-      desiredCountryId !== null ? desiredCountryId : ownerScope.countryId;
-    const fallbackRegionId =
-      desiredRegionId !== null ? desiredRegionId : ownerScope.regionId;
-
-    if (fallbackCountryId === null && targetOwner?.country) {
-      fallbackCountryId = await resolveCountryIdFromLegacy(targetOwner.country);
-    }
-
-    let finalCountryId = null;
-    let finalRegionId = null;
-
-    if (isGlobalAdmin(req.user)) {
-      finalCountryId = fallbackCountryId;
-      finalRegionId = fallbackRegionId;
-    } else if (req.user.role === 'admin') {
-      const scope = getUserGeoScope ? getUserGeoScope(req.user) : { countryId: null, regionId: null };
-
-      // si scope region => on force region (et country optionnel)
-      if (scope.regionId) {
-        finalRegionId = scope.regionId;
-        finalCountryId = scope.countryId ?? fallbackCountryId ?? null;
-
-        if (fallbackRegionId && String(fallbackRegionId) !== String(scope.regionId)) {
-          await deleteImageKitFiles(photos);
-          return res.status(403).json({ error: 'regionId hors scope' });
-        }
-        if (scope.countryId && fallbackCountryId && String(fallbackCountryId) !== String(scope.countryId)) {
-          await deleteImageKitFiles(photos);
-          return res.status(403).json({ error: 'countryId hors scope' });
-        }
-      } else if (scope.countryId) {
-        finalCountryId = scope.countryId;
-        finalRegionId = fallbackRegionId ?? null;
-
-        if (fallbackCountryId && String(fallbackCountryId) !== String(scope.countryId)) {
-          await deleteImageKitFiles(photos);
-          return res.status(403).json({ error: 'countryId hors scope' });
-        }
-      } else {
-        // admin scoped sans scope réel => fallback permissif
-        finalCountryId = fallbackCountryId;
-        finalRegionId = fallbackRegionId;
-      }
-    } else {
-      finalCountryId = fallbackCountryId;
-      finalRegionId = fallbackRegionId;
-    }
-
-    if (!isGlobalAdmin(req.user)) {
-      const targetScope = { countryId: finalCountryId, regionId: finalRegionId };
-      if (!canAccessByGeoScope(req.user, targetScope)) {
-        await deleteImageKitFiles(photos);
-        return res.status(403).json({ error: 'countryId/regionId hors scope' });
-      }
-    }
+    const { countryId: finalCountryId, regionId: finalRegionId } = await resolvePropertyGeoScope({
+      actor: req.user,
+      targetOwner,
+      body: req.body || {},
+    });
 
     const created = await Property.create({
       ownerId: targetOwnerId,
@@ -738,6 +342,13 @@ exports.create = async (req, res, next) => {
         error:
           'Stockage des images indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.',
       });
+    }
+    if (e.status) {
+      // Les rejets de owner/scope levés par propertyOwnership.service.js peuvent survenir
+      // après l'upload des photos (resolvePropertyGeoScope) : nettoyer systématiquement est
+      // un no-op sûr si `photos` est encore vide (rejets de resolvePropertyOwner, plus tôt).
+      await deleteImageKitFiles(photos);
+      return res.status(e.status).json({ error: e.message });
     }
     return next(e);
   }
@@ -821,113 +432,14 @@ exports.update = async (req, res, next) => {
        - admin scoped : uniquement dans son scope
        - client : interdit
     ======================================================== */
-    if (isAdminOrMaster) {
-      const desiredCountryId = toSafeInt(
-        body.countryId ?? body.country_id,
-        null
-      );
-      const desiredRegionId = toSafeInt(
-        body.regionId ?? body.region_id,
-        null
-      );
-
-      if (isGlobalAdmin(req.user)) {
-        if (body.countryId !== undefined || body.country_id !== undefined)
-          updates.countryId = desiredCountryId;
-        if (body.regionId !== undefined || body.region_id !== undefined)
-          updates.regionId = desiredRegionId;
-      } else {
-        const scope = getUserGeoScope
-          ? getUserGeoScope(req.user)
-          : { countryId: null, regionId: null };
-
-        // scope région prioritaire
-        if (scope.regionId) {
-          if (
-            desiredRegionId &&
-            String(desiredRegionId) !== String(scope.regionId)
-          ) {
-            return res.status(403).json({ error: 'regionId hors scope' });
-          }
-          updates.regionId = scope.regionId;
-          updates.countryId =
-            scope.countryId ?? desiredCountryId ?? p.countryId ?? null;
-        } else if (scope.countryId) {
-          if (
-            desiredCountryId &&
-            String(desiredCountryId) !== String(scope.countryId)
-          ) {
-            return res.status(403).json({ error: 'countryId hors scope' });
-          }
-          updates.countryId = scope.countryId;
-          if (body.regionId !== undefined || body.region_id !== undefined) {
-            updates.regionId = desiredRegionId;
-          }
-        }
-      }
-    }
-
-    if (!isGlobalAdmin(req.user)) {
-      const nextScope = {
-        countryId: updates.countryId ?? p.countryId,
-        regionId: updates.regionId ?? p.regionId,
-      };
-      if (!canAccessByGeoScope(req.user, nextScope)) {
-        return res.status(403).json({ error: 'Mise à jour hors scope géographique' });
-      }
-    }
+    Object.assign(updates, resolvePropertyUpdateGeoScope({ actor: req.user, property: p, body }));
 
     /* ========================================================
        🔥 Gestion photos (ImageKit)
     ======================================================== */
-    const replace = String(body.replacePhotos || '').toLowerCase() === 'true';
-    const existingPhotos = normalizeStoredPhotos(p.photos || []);
-    const requestedRemovedUrls = new Set(
-      toStringArray(
-        body.removePhotos ??
-          body.removedPhotos ??
-          body.photosToRemove ??
-          body.removePhotoUrls
-      )
-    );
-    const photosToRemove = existingPhotos.filter((ph) =>
-      requestedRemovedUrls.has(ph.url)
-    );
-    const keptExistingPhotos = existingPhotos.filter(
-      (ph) => !requestedRemovedUrls.has(ph.url)
-    );
-    const incomingFilesCount = req.files?.length || 0;
-
-    const maxNewFiles = replace
-      ? PROPERTY_MAX_FILES
-      : Math.max(0, PROPERTY_MAX_FILES - keptExistingPhotos.length);
-    if (incomingFilesCount > maxNewFiles) {
-      return res.status(400).json({
-        error: replace
-          ? `Maximum ${PROPERTY_MAX_FILES} fichiers autorisés par bien`
-          : `Limite atteinte: ce bien contient déjà ${keptExistingPhotos.length}/${PROPERTY_MAX_FILES} fichiers`,
-      });
-    }
-
-    let newPhotos = [];
-    if (incomingFilesCount > 0) {
-      newPhotos = await uploadPhotosToImageKit(req.files);
-    }
-
-    const photosChanged = replace
-      ? incomingFilesCount > 0 || photosToRemove.length > 0
-      : photosToRemove.length > 0 || newPhotos.length > 0;
-
-    if (photosChanged) {
-      if (replace) {
-        await deleteImageKitFiles(existingPhotos);
-      } else {
-        await deleteImageKitFiles(photosToRemove);
-      }
-
-      updates.photos = replace
-        ? newPhotos
-        : [...keptExistingPhotos, ...newPhotos];
+    const photosResult = await resolvePropertyPhotosUpdate({ property: p, body, files: req.files });
+    if (photosResult !== undefined) {
+      updates.photos = photosResult;
     }
 
     await p.update(updates);
@@ -953,6 +465,7 @@ exports.update = async (req, res, next) => {
           'Stockage des images indisponible en production. Configurez ImageKit ou un UPLOADS_ROOT persistant.',
       });
     }
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };

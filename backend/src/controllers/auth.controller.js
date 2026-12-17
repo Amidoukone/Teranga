@@ -24,6 +24,7 @@ const {
   countryHasActiveMaster,
   createClientUser,
 } = require('../services/authRegistration.service');
+const { resolveProfileUpdate } = require('../services/authProfileUpdate.service');
 
 // Durée de vie du token d'accès (configurable via env)
 const ACCESS_EXPIRES = process.env.JWT_ACCESS_EXPIRES || '1h';
@@ -112,7 +113,6 @@ async function findUserByLoginIdentifier(rawIdentifier) {
   return matches[0] || null;
 }
 
-const SUPPORTED_LANGS = new Set(['fr', 'en']);
 function normalizeLanguage(input) {
   if (input === null || input === undefined) return null;
   const raw = String(input).trim().toLowerCase();
@@ -579,54 +579,7 @@ exports.updateMe = async (req, res, next) => {
       return res.status(404).json({ error: 'Utilisateur introuvable' });
     }
 
-    const body = req.body || {};
-    const updateData = {};
-
-    if (Object.prototype.hasOwnProperty.call(body, 'language')) {
-      const nextLanguage = normalizeLanguage(body.language);
-      if (!nextLanguage || !SUPPORTED_LANGS.has(nextLanguage)) {
-        return res.status(400).json({ error: 'Langue invalide (fr/en uniquement)' });
-      }
-      updateData.language = nextLanguage;
-    }
-
-    if (Object.prototype.hasOwnProperty.call(body, 'firstName')) {
-      updateData.firstName = String(body.firstName || '').trim() || null;
-    }
-    if (Object.prototype.hasOwnProperty.call(body, 'lastName')) {
-      updateData.lastName = String(body.lastName || '').trim() || null;
-    }
-
-    const hasEmail = Object.prototype.hasOwnProperty.call(body, 'email');
-    const hasPhone = Object.prototype.hasOwnProperty.call(body, 'phone');
-    const nextEmail = hasEmail ? normalizeEmail(body.email) || null : user.email || null;
-    const nextPhone = hasPhone ? normalizePhone(body.phone) || null : user.phone || null;
-
-    if (hasEmail && nextEmail && !isValidEmail(nextEmail)) {
-      return res.status(400).json({ error: 'Email invalide' });
-    }
-    if (hasPhone && nextPhone && !isValidPhone(nextPhone)) {
-      return res.status(400).json({ error: 'Telephone invalide' });
-    }
-    if (hasEmail || hasPhone) {
-      if (!nextEmail && !nextPhone) {
-        return res.status(400).json({ error: 'Email ou telephone requis' });
-      }
-      const conflict = await assertUniqueAuthContact({
-        email: nextEmail,
-        phone: nextPhone,
-        excludeUserId: user.id,
-      });
-      if (conflict) return res.status(409).json({ error: conflict });
-      if (hasEmail && nextEmail !== (user.email || null)) {
-        updateData.email = nextEmail;
-        updateData.emailVerified = false;
-      }
-      if (hasPhone && nextPhone !== (user.phone || null)) {
-        updateData.phone = nextPhone;
-        updateData.phoneVerified = false;
-      }
-    }
+    const updateData = await resolveProfileUpdate({ user, body: req.body || {} });
 
     await user.update(updateData);
     invalidateAuthUserCache(user.id);
@@ -644,6 +597,7 @@ exports.updateMe = async (req, res, next) => {
       const message = field === 'phone' ? 'Téléphone déjà utilisé' : 'Email déjà utilisé';
       return res.status(409).json({ error: message });
     }
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
