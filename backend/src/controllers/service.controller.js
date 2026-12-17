@@ -2,16 +2,12 @@
 
 const {
   Service,
-  Task,
-  Transaction,
   User,
   Property,
   Country,
   TradeCategory,
   Provider,
-  Sequelize,
   sequelize,
-  MissionCoordination,
 } = require("../../models");
 const { Op } = require("sequelize");
 const {
@@ -31,19 +27,20 @@ const {
 const {
   applyGeoScopeForModel,
   canAccessGeoResource,
-  getUserGeoScope,
-  getCountryIdByIso,
 } = require("../utils/geoScope");
 const { getPagination } = require("../utils/pagination");
 const { getCompletionState, assertCompletionReady } = require('../services/missionCompletion.service');
 const { resolveAssistancePhone } = require('../services/missionSafety.service');
 const { getServicePaymentState } = require('../services/servicePaymentState.service');
-const { MISSION_HISTORY_STATUSES } = require('../constants/missionStatus');
 const { createTrackedResource } = require('../services/trackedCreation.service');
 const logger = require('../utils/logger');
 const { normalizeCurrency } = require('../utils/currency');
-const { resolveExecutionTerritory } = require('../services/executionTerritory.service');
-const { isServiceAvailable } = require('../services/localCatalog.service');
+const { resolveServiceCreationContext } = require('../services/serviceCreation.service');
+const { resolveServiceUpdate } = require('../services/serviceUpdate.service');
+const { resolveServiceClientListWhere } = require('../services/serviceClientListQuery.service');
+const { resolveServiceAdminListWhere } = require('../services/serviceAdminListQuery.service');
+const { resolveServiceAgentListWhere } = require('../services/serviceAgentListQuery.service');
+const { assignAgentToService } = require('../services/serviceAgentAssignment.service');
 
 /* ============================================================
    🔧 Helpers généraux
@@ -66,11 +63,6 @@ function toSafeInt(v, fallback = null) {
   return Number.isNaN(n) ? fallback : n;
 }
 
-function isTrue(x) {
-  if (typeof x === "string") return x === "1" || x.toLowerCase() === "true";
-  return !!x;
-}
-
 function buildServiceOrder(sort) {
   if (!sort) return [["createdAt", "DESC"], ["id", "DESC"]];
   const raw = String(sort);
@@ -88,52 +80,9 @@ function buildServiceOrder(sort) {
   }
 }
 
-async function resolveCountryIdFromLegacy(countryValue) {
-  const trimmed = toTrimOrNull(countryValue);
-  if (!trimmed) return null;
-
-  const isoCandidate = trimmed.length === 2 ? trimmed.toUpperCase() : null;
-  const normalizedName = trimmed.toLowerCase();
-
-  const record = await Country.findOne({
-    where: {
-      isActive: true,
-      [Op.or]: [
-        isoCandidate ? { isoCode: isoCandidate } : null,
-        Sequelize.where(Sequelize.fn("lower", Sequelize.col("name")), normalizedName),
-      ].filter(Boolean),
-    },
-    attributes: ["id"],
-  });
-
-  return record ? record.id : null;
-}
-
 function canAccessByGeoScope(user, resource) {
   if (user?.role === 'client') return true; // Propriété vérifiée par les ACL métier.
   return canAccessGeoResource(resource, user);
-}
-
-async function canAssignAgentByGeoScope(service, agent) {
-  if (!service || !agent) return false;
-
-  // Cas moderne (countryId/regionId renseignés)
-  if (canAccessGeoResource(service, agent)) return true;
-
-  // Compat legacy: certains agents n'ont pas encore countryId/regionId,
-  // mais ont un ISO dans `country` (ex: "SN").
-  const agentCountryIso = toTrimOrNull(agent?.country)?.toUpperCase() || null;
-  const serviceCountryId = toSafeInt(service?.countryId);
-  const serviceRegionId = toSafeInt(service?.regionId);
-
-  // Si le service est scoped à une région, on reste strict (pas d'inférence legacy fiable).
-  if (serviceRegionId) return false;
-  if (!serviceCountryId || !agentCountryIso) return false;
-
-  const agentCountryId = await getCountryIdByIso(agentCountryIso);
-  if (!agentCountryId) return false;
-
-  return String(agentCountryId) === String(serviceCountryId);
 }
 
 function applyServiceGeoScope(where = {}, user) {
@@ -171,134 +120,20 @@ function addLabels(service) {
 ============================================================ */
 exports.create = async (req, res, next) => {
   try {
-    let {
+    const { description, contactPerson, contactPhone, address, budget, currency } = req.body || {};
+
+    const context = await resolveServiceCreationContext({ actor: req.user, body: req.body });
+    const {
       propertyId,
       type,
       title,
-      description,
-      contactPerson,
-      contactPhone,
-      address,
-      budget,
-      currency,
-      clientId,
-      countryId,
-      regionId,
-      executionType,
-      tradeCategoryId,
-    } = req.body || {};
-
-    propertyId = toSafeInt(propertyId);
-
-    // 🛠️ Teranga Pro (Lot 2, docs/DEV_SPEC_TERANGA_v3.md section 3.2) : colonnes
-    // additives posées au Lot 1, câblées ici. Optionnelles, rétro-compatibles —
-    // une création sans ces champs se comporte exactement comme avant.
-    const normalizedExecutionType = ["agent", "provider"].includes(executionType)
-      ? executionType
-      : "agent";
-    const safeTradeCategoryId = toSafeInt(tradeCategoryId);
-    let tradeCategory = null;
-    if (safeTradeCategoryId) {
-      tradeCategory = await TradeCategory.findOne({
-        where: { id: safeTradeCategoryId, isActive: true },
-      });
-      if (!tradeCategory) {
-        return res.status(400).json({ error: "Filière invalide ou inactive" });
-      }
-    }
-
-    type = canonicalizeServiceType(type, null);
-    if (!type || !ALLOWED_TYPES.has(type))
-      return res.status(400).json({ error: "Type de service invalide" });
-
-    title = String(title || "").trim();
-    if (!title) return res.status(400).json({ error: "Titre requis" });
-
-    let property = null;
-    if (propertyId) {
-      property = await Property.findByPk(propertyId);
-      if (!property)
-        return res.status(400).json({ error: "Bien immobilier introuvable" });
-    }
-
-    let targetClientId = req.user.id;
-    let targetClient = req.user;
-
-    if (req.user.role === "admin") {
-      const parsedClientId = toSafeInt(clientId);
-      if (!parsedClientId)
-        return res
-          .status(400)
-          .json({ error: "clientId requis pour un admin" });
-
-      const user = await User.findByPk(parsedClientId);
-      if (!user || user.role !== "client")
-        return res
-          .status(400)
-          .json({ error: "clientId invalide (doit être un client)" });
-
-      targetClientId = user.id;
-      targetClient = user;
-
-      if (property && String(property.ownerId) !== String(targetClientId)) {
-        return res.status(400).json({
-          error: "Le bien sélectionné n'appartient pas au client choisi",
-        });
-      }
-    } else {
-      if (property && String(property.ownerId) !== String(req.user.id))
-        return res.status(403).json({
-          error: "Ce bien n'appartient pas à l'utilisateur connecté",
-        });
-    }
-
-    const clientScope = getUserGeoScope
-      ? getUserGeoScope(targetClient)
-      : {
-          countryId: toSafeInt(targetClient?.countryId),
-          regionId: toSafeInt(targetClient?.regionId),
-        };
-
-    const desiredCountryId = toSafeInt(countryId);
-    const desiredRegionId = toSafeInt(regionId);
-
-    let resolvedCountryId =
-      property?.countryId ??
-      (req.user.role === "admin"
-        ? desiredCountryId ?? clientScope.countryId ?? null
-        : clientScope.countryId ?? null);
-
-    let resolvedRegionId =
-      property?.regionId ??
-      (req.user.role === "admin"
-        ? desiredRegionId ?? clientScope.regionId ?? null
-        : clientScope.regionId ?? null);
-
-    if (resolvedCountryId === null && targetClient?.country) {
-      resolvedCountryId = await resolveCountryIdFromLegacy(targetClient.country);
-    }
-    if (!property?.regionId && !desiredRegionId && String(resolvedCountryId) !== String(clientScope.countryId)) resolvedRegionId = null;
-
-    const territory = await resolveExecutionTerritory(resolvedCountryId, resolvedRegionId);
-    if (territory.error) return res.status(400).json({ error: territory.error });
-    resolvedCountryId = territory.countryId;
-
-    if (
-      !canAccessByGeoScope(req.user, {
-        countryId: resolvedCountryId,
-        regionId: resolvedRegionId,
-      })
-    ) {
-      return res.status(403).json({
-        error: "Création hors scope géographique",
-      });
-    }
-
-    const executionCountry = territory.country;
-
-    if (!await isServiceAvailable({ countryId: resolvedCountryId, regionId: resolvedRegionId, tradeCategoryId: tradeCategory?.id, serviceType: type })) {
-      return res.status(409).json({ error: 'Service indisponible dans le catalogue local actif' });
-    }
+      tradeCategory,
+      normalizedExecutionType,
+      targetClientId,
+      resolvedCountryId,
+      resolvedRegionId,
+      executionCountry,
+    } = context;
 
     const service = await createTrackedResource(req, Service, {
       clientId: targetClientId,
@@ -346,6 +181,7 @@ exports.create = async (req, res, next) => {
       service: addLabels(full),
     });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
@@ -356,111 +192,9 @@ exports.create = async (req, res, next) => {
 exports.listClient = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 25, 100);
-    const { clientId } = req.query;
-    const view = toTrimOrNull(req.query?.view);
-    if (view && !['all', 'review', 'ongoing', 'active', 'history'].includes(view)) return res.status(400).json({ error: 'Vue de demandes invalide' });
-    const kind = toTrimOrNull(req.query?.kind);
-    if (kind && !['all', 'service', 'taxi', 'delivery'].includes(kind)) return res.status(400).json({ error: 'Type de demande invalide' });
-    const q = toTrimOrNull(req.query?.q);
-    const status = toTrimOrNull(req.query?.status);
-    const type = canonicalizeServiceType(req.query?.type, null);
-    const propertyId = toSafeInt(req.query?.propertyId);
-    const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id);
-    const regionId = toSafeInt(req.query?.regionId ?? req.query?.region_id);
     const sort = toTrimOrNull(req.query?.sort);
-    const excludedTradeCategorySlugs = String(req.query?.excludeTradeCategorySlug || '')
-      .split(',')
-      .map((slug) => slug.trim())
-      .filter(Boolean);
 
-    let where = {};
-    const andWhere = [];
-
-    // Sélectionner les priorités avant pagination, même pour un ancien dossier.
-    // Statut partagé (constants/missionStatus.js) : évite une divergence silencieuse avec les
-    // autres vues (mission.controller.js, workspaceQueue.service.js, clientRequests.service.js).
-    const terminal = MISSION_HISTORY_STATUSES;
-    if (view === 'history') andWhere.push({ [Op.or]: [{ missionStatus: { [Op.in]: terminal } }, { missionStatus: null, status: 'validated' }] });
-    if (view === 'active') andWhere.push({ [Op.or]: [{ missionStatus: { [Op.notIn]: terminal } }, { missionStatus: null, status: { [Op.ne]: 'validated' } }] });
-    if (view === 'review') andWhere.push({ [Op.or]: [{ missionStatus: 'COMPLETED' }, { missionStatus: null, status: 'completed' }] });
-    if (view === 'ongoing') andWhere.push({ [Op.or]: [
-      { missionStatus: { [Op.notIn]: ['COMPLETED', ...terminal] } },
-      { missionStatus: null, status: { [Op.notIn]: ['completed', 'validated'] } },
-    ] });
-
-    if (kind && kind !== 'all') {
-      const categories = await TradeCategory.findAll({ where: { slug: { [Op.in]: kind === 'taxi' ? ['mobilite'] : kind === 'delivery' ? ['livraison'] : ['mobilite', 'livraison'] } }, attributes: ['id'] });
-      const ids = categories.map((category) => category.id);
-      andWhere.push(kind === 'service' ? { [Op.or]: [{ tradeCategoryId: null }, { tradeCategoryId: { [Op.notIn]: ids } }] } : { tradeCategoryId: { [Op.in]: ids } });
-    }
-
-    if (req.user.role === "admin") {
-      if (clientId) where.clientId = toSafeInt(clientId);
-    } else {
-      where.clientId = req.user.id;
-    }
-
-    if (status && ALLOWED_STATUSES.has(status)) where.status = status;
-    if (type && ALLOWED_TYPES.has(type)) where.type = type;
-    if (propertyId) where.propertyId = propertyId;
-    if (countryId) where.countryId = countryId;
-    if (regionId) where.regionId = regionId;
-
-
-    if (excludedTradeCategorySlugs.length) {
-      const excludedCategoryIds = (
-        await TradeCategory.findAll({
-          where: { slug: { [Op.in]: excludedTradeCategorySlugs } },
-          attributes: ['id'],
-        })
-      ).map((category) => category.id);
-      if (excludedCategoryIds.length) {
-        andWhere.push({
-          [Op.or]: [
-            { tradeCategoryId: null },
-            { tradeCategoryId: { [Op.notIn]: excludedCategoryIds } },
-          ],
-        });
-      }
-    }
-
-    if (q) {
-      const like = { [Op.like]: `%${q}%` };
-      const reference = /^#?([1-9][0-9]*)$/.exec(q);
-      const referenceId = reference ? Number(reference[1]) : null;
-      andWhere.push({
-        [Op.or]: [
-          ...(Number.isSafeInteger(referenceId) ? [{ id: referenceId }] : []),
-          { title: like },
-          { description: like },
-          { address: like },
-          { contactPerson: like },
-          { contactPhone: like },
-          { "$client.firstName$": like },
-          { "$client.lastName$": like },
-          { "$client.email$": like },
-          { "$property.title$": like },
-          { "$property.address$": like },
-          { "$property.city$": like },
-        ],
-      });
-    }
-
-    if (andWhere.length > 0) {
-      where = { ...where, [Op.and]: andWhere };
-    }
-
-    // Le scope géo (applyServiceGeoScope) sert à restreindre un admin/master à SON
-    // périmètre quand il liste les services d'autrui. Pour un client, `where.clientId`
-    // ci-dessus restreint déjà strictement à ses propres missions : y ajouter un filtre
-    // géo dessus n'apporte aucune sécurité supplémentaire et peut au contraire masquer
-    // ses propres missions au client si leur pays/région de destination (résolu par
-    // géocodage, cf. resolveMissionGeoScope.js) diffère du pays/région de son compte —
-    // notamment pour une mission transfrontalière ou une mission dont la région n'a pas
-    // pu être résolue avec certitude.
-    if (req.user.role === "admin") {
-      where = applyServiceGeoScope(where, req.user);
-    }
+    const where = await resolveServiceClientListWhere({ actor: req.user, query: req.query });
 
     const { rows, count } = await Service.findAndCountAll({
       where,
@@ -498,6 +232,7 @@ exports.listClient = async (req, res, next) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
@@ -511,93 +246,9 @@ exports.listAll = async (req, res, next) => {
       return res.status(403).json({ error: "Accès interdit" });
 
     const { limit, offset, page } = getPagination(req, 25, 100);
-    const status = (req.query.status || "").trim();
-    const unassigned = isTrue(req.query.unassigned);
-    const q = (req.query.q || "").trim();
-    const type = canonicalizeServiceType(req.query?.type, null);
-    const propertyId = toSafeInt(req.query?.propertyId);
-    const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id);
-    const regionId = toSafeInt(req.query?.regionId ?? req.query?.region_id);
     const sort = toTrimOrNull(req.query?.sort);
-    const excludedTradeCategorySlugs = String(req.query?.excludeTradeCategorySlug || '')
-      .split(',')
-      .map((slug) => slug.trim())
-      .filter(Boolean);
-    const tradeCategorySlug = toTrimOrNull(req.query?.tradeCategorySlug);
 
-    let where = {};
-    const andWhere = [];
-    if (req.query.id) {
-      const id = Number(req.query.id);
-      if (!Number.isSafeInteger(id) || id <= 0) return res.status(400).json({ error: 'Demande invalide' });
-      andWhere.push({ id });
-    }
-
-    if (status && ALLOWED_STATUSES.has(status)) where.status = status;
-    if (unassigned) {
-      andWhere.push({
-        [Op.or]: [
-          { executionType: "agent", agentId: null },
-          { executionType: "provider", providerId: null },
-        ],
-      });
-    }
-    if (type && ALLOWED_TYPES.has(type)) where.type = type;
-    if (propertyId) where.propertyId = propertyId;
-    if (countryId) where.countryId = countryId;
-    if (regionId) where.regionId = regionId;
-
-    if (tradeCategorySlug) {
-      const categoryIds = (
-        await TradeCategory.findAll({
-          where: { slug: tradeCategorySlug },
-          attributes: ['id'],
-        })
-      ).map((category) => category.id);
-      where.tradeCategoryId = categoryIds.length ? { [Op.in]: categoryIds } : -1;
-    }
-
-    if (excludedTradeCategorySlugs.length) {
-      const excludedCategoryIds = (
-        await TradeCategory.findAll({
-          where: { slug: { [Op.in]: excludedTradeCategorySlugs } },
-          attributes: ['id'],
-        })
-      ).map((category) => category.id);
-      if (excludedCategoryIds.length) {
-        andWhere.push({
-          [Op.or]: [
-            { tradeCategoryId: null },
-            { tradeCategoryId: { [Op.notIn]: excludedCategoryIds } },
-          ],
-        });
-      }
-    }
-
-    if (q) {
-      const like = { [Op.like]: `%${q}%` };
-      andWhere.push({
-        [Op.or]: [
-          { title: like },
-          { description: like },
-          { address: like },
-          { contactPerson: like },
-          { contactPhone: like },
-          { "$client.firstName$": like },
-          { "$client.lastName$": like },
-          { "$client.email$": like },
-          { "$property.title$": like },
-          { "$property.address$": like },
-          { "$property.city$": like },
-        ],
-      });
-    }
-
-    if (andWhere.length > 0) {
-      where = { ...where, [Op.and]: andWhere };
-    }
-
-    where = applyServiceGeoScope(where, req.user);
+    const where = await resolveServiceAdminListWhere({ actor: req.user, query: req.query });
 
     const { rows, count } = await Service.findAndCountAll({
       where,
@@ -629,13 +280,11 @@ exports.listAll = async (req, res, next) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
 
-/* ============================================================
-   👔 ADMIN ASSIGNE UN AGENT
-============================================================ */
 /* ============================================================
    👔 ADMIN ASSIGNE UN AGENT
 ============================================================ */
@@ -652,88 +301,9 @@ exports.assignAgent = async (req, res, next) => {
         .status(400)
         .json({ error: "serviceId et agentId requis" });
 
-    const result = await sequelize.transaction(async (t) => {
-      const service = await Service.findByPk(serviceId, { transaction: t, lock: true });
-      if (!service)
-        throw Object.assign(new Error("Service introuvable"), { status: 404 });
-
-      const tradeCategory = service.tradeCategoryId
-        ? await TradeCategory.findByPk(service.tradeCategoryId, {
-            attributes: ["slug"],
-            transaction: t,
-          })
-        : null;
-      if (["mobilite", "livraison"].includes(tradeCategory?.slug)) {
-        throw Object.assign(
-          new Error(
-            "Les courses taxi et les livraisons doivent etre affectees uniquement a un chauffeur ou livreur"
-          ),
-          { status: 400 }
-        );
-      }
-
-      // 🔐 Scope géographique (strict)
-      if (!canAccessByGeoScope(req.user, service)) {
-        throw Object.assign(
-          new Error("Service hors scope géographique"),
-          { status: 403 }
-        );
-      }
-
-      if (["completed", "validated"].includes(service.status)) {
-        throw Object.assign(
-          new Error("Impossible d'assigner un service terminé/validé"),
-          { status: 400 }
-        );
-      }
-
-      const agent = await User.findByPk(agentId, { transaction: t });
-      if (!agent || agent.role !== "agent") {
-        throw Object.assign(
-          new Error("agentId invalide : ce n'est pas un agent"),
-          { status: 400 }
-        );
-      }
-
-      if (!(await canAssignAgentByGeoScope(service, agent))) {
-        throw Object.assign(
-          new Error("Agent hors scope géographique"),
-          { status: 403 }
-        );
-      }
-
-      if (service.status !== 'created' && String(service.agentId) !== String(agent.id)) throw Object.assign(new Error('Un service commencé doit être repris par le responsable avant réaffectation'), { status: 409 });
-      await service.update(
-        { agentId: agent.id, status: service.status },
-        { transaction: t }
-      );
-
-      return service.reload({
-        include: [
-          {
-            model: User,
-            as: "client",
-            attributes: ["id", "firstName", "lastName", "email"],
-          },
-          {
-            model: User,
-            as: "creator",
-            attributes: ["id", "firstName", "lastName", "email"],
-          },
-          {
-            model: User,
-            as: "agent",
-            attributes: ["id", "firstName", "lastName", "email"],
-          },
-          {
-            model: Property,
-            as: "property",
-            attributes: ["id", "title", "city"],
-          },
-        ],
-        transaction: t,
-      });
-    });
+    const result = await sequelize.transaction((t) =>
+      assignAgentToService({ actor: req.user, serviceId, agentId, transaction: t })
+    );
 
     await notifyServiceAssigned({
       actorId: req.user.id,
@@ -782,104 +352,7 @@ exports.updateService = async (req, res, next) => {
       });
     }
 
-    const updatable = [
-      "title",
-      "description",
-      "contactPerson",
-      "contactPhone",
-      "address",
-      "budget",
-      "currency",
-      "status",
-      "type",
-      "propertyId",
-    ];
-
-    const updates = {};
-    for (const field of updatable) {
-      if (field in req.body) updates[field] = req.body[field];
-    }
-
-    if ("type" in updates) {
-      const normalizedType = canonicalizeServiceType(updates.type, null);
-      if (!normalizedType || !ALLOWED_TYPES.has(normalizedType)) {
-        return res.status(400).json({ error: "Type de service invalide" });
-      }
-      updates.type = normalizedType;
-    }
-
-    if ("status" in updates) {
-      const nextStatus = toTrimOrNull(updates.status);
-      if (!nextStatus || !ALLOWED_STATUSES.has(nextStatus)) {
-        return res.status(400).json({ error: "Statut de service invalide" });
-      }
-      const coordination = MissionCoordination ? await MissionCoordination.findOne({ where: { serviceId: service.id } }) : null;
-      if (coordination && nextStatus !== service.status) return res.status(409).json({ error: 'Utilisez les actions de démarrage, de compte rendu et de validation du service pour changer son étape.' });
-      updates.status = nextStatus;
-    }
-
-    if ("budget" in updates) {
-      updates.budget = toNullableNumber(updates.budget);
-    }
-
-    if ("currency" in updates) {
-      updates.currency = normalizeCurrency(updates.currency, service.currency || "XOF");
-    }
-
-    if ("propertyId" in updates) {
-      const newPid = toSafeInt(updates.propertyId);
-      if (!newPid) {
-        updates.propertyId = null;
-      } else {
-        const property = await Property.findByPk(newPid);
-        if (!property)
-          return res
-            .status(400)
-            .json({ error: "Bien immobilier introuvable" });
-
-        if (String(property.ownerId) !== String(service.clientId)) {
-          return res.status(403).json({
-            error: "Ce bien n'appartient pas à l'utilisateur connecté",
-          });
-        }
-
-        updates.propertyId = newPid;
-        updates.countryId = property.countryId ?? service.countryId;
-        updates.regionId = property.regionId ?? (String(updates.countryId) === String(service.countryId) ? service.regionId : null);
-      }
-    }
-
-    const nextScope = {
-      countryId: updates.countryId !== undefined ? updates.countryId : service.countryId,
-      regionId: updates.regionId !== undefined ? updates.regionId : service.regionId,
-    };
-
-    if (!canAccessByGeoScope(req.user, nextScope)) {
-      return res
-        .status(403)
-        .json({ error: "Mise à jour hors scope géographique" });
-    }
-
-    const territoryChanged = String(nextScope.countryId ?? '') !== String(service.countryId ?? '') || String(nextScope.regionId ?? '') !== String(service.regionId ?? '');
-    if (territoryChanged) {
-      const history = await Promise.all([
-        Task.count({ where: { serviceId: service.id } }),
-        Transaction.count({ where: { serviceId: service.id } }),
-      ]);
-      if (service.status !== 'created' || history.some(Boolean)) return res.status(409).json({ error: 'Le périmètre ne peut plus être déplacé après le début du service ou la création de son historique' });
-      const territory = await resolveExecutionTerritory(nextScope.countryId, nextScope.regionId);
-      if (territory.error) return res.status(400).json({ error: territory.error });
-      updates.countryId = territory.countryId;
-      if (service.agentId) {
-        const agent = await User.findByPk(service.agentId);
-        if (!await canAssignAgentByGeoScope(nextScope, agent)) return res.status(409).json({ error: 'L’agent affecté ne couvre pas le nouveau périmètre du service' });
-      }
-    }
-    if (territoryChanged || (updates.type !== undefined && updates.type !== service.type)) {
-      if (!await isServiceAvailable({ ...nextScope, tradeCategoryId: service.tradeCategoryId, serviceType: updates.type || service.type })) {
-        return res.status(409).json({ error: 'Service indisponible dans le catalogue local actif' });
-      }
-    }
+    const updates = await resolveServiceUpdate({ actor: req.user, service, body: req.body });
 
     const previousStatus = service.status;
     await service.update(updates);
@@ -923,6 +396,7 @@ exports.updateService = async (req, res, next) => {
       service: addLabels(full),
     });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
@@ -961,57 +435,9 @@ exports.deleteService = async (req, res, next) => {
 exports.listAgent = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req, 25, 100);
-    const view = toTrimOrNull(req.query?.view);
-    if (view && !['active', 'history'].includes(view)) return res.status(400).json({ error: 'Vue de travail invalide' });
-    const q = toTrimOrNull(req.query?.q);
-    const status = toTrimOrNull(req.query?.status);
-    const type = canonicalizeServiceType(req.query?.type, null);
-    const propertyId = toSafeInt(req.query?.propertyId);
-    const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id);
-    const regionId = toSafeInt(req.query?.regionId ?? req.query?.region_id);
     const sort = toTrimOrNull(req.query?.sort);
 
-    // Cette page est reservee aux services classiques executes par un agent.
-    // Les missions par filiere supervisees utilisent le suivi /missions/mine.
-    let where = {
-      agentId: req.user.id,
-      executionType: "agent",
-      tradeCategoryId: null,
-    };
-    if (view === 'active') where.status = { [Op.ne]: 'validated' };
-    if (view === 'history') where.status = 'validated';
-    const andWhere = [];
-
-    if (status && ALLOWED_STATUSES.has(status)) where.status = status;
-    if (type && ALLOWED_TYPES.has(type)) where.type = type;
-    if (propertyId) where.propertyId = propertyId;
-    if (countryId) where.countryId = countryId;
-    if (regionId) where.regionId = regionId;
-
-    if (q) {
-      const like = { [Op.like]: `%${q}%` };
-      andWhere.push({
-        [Op.or]: [
-          { title: like },
-          { description: like },
-          { address: like },
-          { contactPerson: like },
-          { contactPhone: like },
-          { "$client.firstName$": like },
-          { "$client.lastName$": like },
-          { "$client.email$": like },
-          { "$property.title$": like },
-          { "$property.address$": like },
-          { "$property.city$": like },
-        ],
-      });
-    }
-
-    if (andWhere.length > 0) {
-      where = { ...where, [Op.and]: andWhere };
-    }
-
-    where = applyServiceGeoScope(where, req.user);
+    const where = await resolveServiceAgentListWhere({ actor: req.user, query: req.query });
 
     const { rows, count } = await Service.findAndCountAll({
       where,
@@ -1043,6 +469,7 @@ exports.listAgent = async (req, res, next) => {
       pagination: { page, limit, offset, total: count, count },
     });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };

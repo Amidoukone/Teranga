@@ -7,9 +7,6 @@ const jwt = require('jsonwebtoken');
 const logger = require('../utils/logger');
 const {
   User,
-  Country,
-  Region,
-  Franchise,
   RecoveryCode,
   RefreshToken,
   TokenBlacklist,
@@ -22,6 +19,11 @@ const {
   normalizePhone,
   isValidPhone,
 } = require('../utils/contactIdentity');
+const {
+  resolveGeoScope,
+  countryHasActiveMaster,
+  createClientUser,
+} = require('../services/authRegistration.service');
 
 // Durée de vie du token d'accès (configurable via env)
 const ACCESS_EXPIRES = process.env.JWT_ACCESS_EXPIRES || '1h';
@@ -318,183 +320,9 @@ async function blacklistAccessPayload(payload) {
   cacheRevokedToken(payload.jti, expiresAt);
 }
 
-async function resolveGeoScope({ country, countryId, regionId }) {
-  const resolved = {
-    countryId: toSafeInt(countryId),
-    regionId: toSafeInt(regionId),
-    countryIso: null,
-  };
-
-  let resolvedRegion = null;
-  if (resolved.regionId) {
-    resolvedRegion = await Region.findByPk(resolved.regionId, {
-      attributes: ['id', 'countryId', 'isActive'],
-    });
-    if (!resolvedRegion || resolvedRegion.isActive === false) {
-      return { error: 'Région inconnue' };
-    }
-    if (resolved.countryId && resolvedRegion.countryId !== resolved.countryId) {
-      return { error: 'Région non rattachée au pays sélectionné' };
-    }
-    if (!resolved.countryId) {
-      resolved.countryId = resolvedRegion.countryId;
-    }
-  }
-
-  const trimmedCountry = String(country || '').trim();
-  if (!resolved.countryId && trimmedCountry) {
-    const isoCandidate = trimmedCountry.toUpperCase();
-    let countryRecord = null;
-    if (/^[A-Z]{2}$/.test(isoCandidate)) {
-      countryRecord = await Country.findOne({
-        where: { isoCode: isoCandidate, isActive: true },
-        attributes: ['id', 'isoCode'],
-      });
-    }
-
-    if (!countryRecord) {
-      const lowerName = trimmedCountry.toLowerCase();
-      countryRecord = await Country.findOne({
-        where: Sequelize.where(
-          Sequelize.fn('lower', Sequelize.col('name')),
-          lowerName
-        ),
-        attributes: ['id', 'isoCode', 'isActive'],
-      });
-      if (countryRecord && !countryRecord.isActive) {
-        countryRecord = null;
-      }
-    }
-
-    if (!countryRecord) {
-      return { error: 'Pays invalide ou non supporté' };
-    }
-
-    resolved.countryId = countryRecord.id;
-    resolved.countryIso = countryRecord.isoCode || isoCandidate;
-  }
-
-  if (resolved.countryId && !resolved.countryIso) {
-    const record = await Country.findByPk(resolved.countryId, {
-      attributes: ['id', 'isoCode', 'isActive'],
-    });
-    if (!record || record.isActive === false) {
-      return { error: 'Pays invalide ou non supporté' };
-    }
-    resolved.countryIso = record.isoCode;
-  }
-
-  return resolved;
-}
-
-async function countryHasActiveMaster(countryId) {
-  if (!countryId) return false;
-  const franchiseCount = await Franchise.count({
-    where: {
-      countryId,
-      type: 'MASTER',
-      status: 'active',
-    },
-  });
-  if (franchiseCount > 0) return true;
-
-  const directScopedAdminCount = await User.count({
-    where: {
-      role: 'admin',
-      countryId,
-    },
-  });
-  if (directScopedAdminCount > 0) return true;
-
-  const regions = await Region.findAll({
-    where: { countryId },
-    attributes: ['id'],
-  });
-  if (!regions.length) return false;
-
-  const regionIds = regions
-    .map((r) => toSafeInt(r?.id))
-    .filter((id) => id !== null);
-  if (!regionIds.length) return false;
-
-  const regionalScopedAdminCount = await User.count({
-    where: {
-      role: 'admin',
-      regionId: { [Sequelize.Op.in]: regionIds },
-    },
-  });
-  return regionalScopedAdminCount > 0;
-}
-
 /* ======================================================
    🧩 Register (inscription)
 ====================================================== */
-/**
- * Persistance canonique d'un compte client pour tous les points d'entrée.
- * Les contrôleurs gardent leur logique métier (mot de passe ou PIN), mais
- * utilisent tous les mêmes normalisations, rôle et scope géographique.
- */
-async function createClientUser({
-  email,
-  phone,
-  password,
-  firstName,
-  lastName,
-  country,
-  countryId,
-  regionId,
-  language,
-}) {
-  const normalizedEmail = normalizeEmail(email);
-  const normalizedPhone = normalizePhone(phone);
-  const normalizedPassword = typeof password === 'string' ? password.trim() : '';
-
-  const contactConflict = await assertUniqueAuthContact({
-    email: normalizedEmail,
-    phone: normalizedPhone,
-  });
-  if (contactConflict) {
-    const error = new Error(contactConflict);
-    error.status = 400;
-    throw error;
-  }
-
-  const geoScope = await resolveGeoScope({ country, countryId, regionId });
-  if (geoScope?.error) {
-    const error = new Error(geoScope.error);
-    error.status = 400;
-    throw error;
-  }
-
-  if (!(await countryHasActiveMaster(geoScope.countryId))) {
-    const error = new Error(
-      'Nos services ne sont pas disponibles pour le moment dans ce pays.'
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  const countrySettings = await Country.findByPk(geoScope.countryId, {
-    attributes: ['defaultLanguage'],
-  });
-  const accountLanguage =
-    normalizeLanguage(language) || normalizeLanguage(countrySettings?.defaultLanguage) || 'fr';
-
-  const user = await User.create({
-    email: normalizedEmail || null,
-    passwordHash: await bcrypt.hash(normalizedPassword, 10),
-    firstName: String(firstName || '').trim() || null,
-    lastName: String(lastName || '').trim() || null,
-    phone: normalizedPhone || null,
-    country: geoScope.countryIso || null,
-    countryId: geoScope.countryId ?? null,
-    regionId: geoScope.regionId ?? null,
-    language: accountLanguage,
-    role: 'client',
-  });
-
-  return { user, geoScope };
-}
 
 exports.register = async (req, res, next) => {
   try {
