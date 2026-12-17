@@ -1,7 +1,9 @@
 'use strict';
 
+const { Op } = require('sequelize');
 const { Country } = require('../../models');
 const { getUserGeoScope, isGlobalAdmin } = require('../utils/geoScope');
+const { selectedGeo } = require('../utils/selectedGeo');
 
 function toTrimOrNull(v) {
   if (v === null || v === undefined) return null;
@@ -60,11 +62,61 @@ function assertGlobalAdminOnly(reqUser, errMessage) {
   }
 }
 
+/**
+ * Restreint un where Sequelize sur User au perimetre geo de l'acteur (scope
+ * admin pays/region), puis applique en plus la selection geo explicite de la
+ * requete (filtre ?countryId=/?regionId= cote appelant, independant du scope).
+ */
+async function scopeUserWhereToActor(actor, where, query = {}) {
+  let finalWhere = where;
+
+  if (!isGlobalAdmin(actor)) {
+    const scope = getUserGeoScope(actor);
+
+    if (scope.regionId != null) {
+      finalWhere = { ...finalWhere, regionId: scope.regionId };
+    } else if (scope.countryId != null) {
+      const scopeOr = [{ countryId: scope.countryId }];
+      const actorIso = await getCountryIsoById(scope.countryId);
+
+      if (actorIso) {
+        scopeOr.push({
+          [Op.and]: [{ countryId: null }, { regionId: null }, { country: actorIso }],
+        });
+      }
+
+      const andFilters = Array.isArray(finalWhere[Op.and])
+        ? [...finalWhere[Op.and]]
+        : [];
+      andFilters.push({ [Op.or]: scopeOr });
+      finalWhere = { ...finalWhere, [Op.and]: andFilters };
+    } else {
+      finalWhere = { ...finalWhere, id: 0 };
+    }
+  }
+
+  const selection = selectedGeo(query);
+  const selectionClauses = [];
+  if (selection.countryId) {
+    const iso = await getCountryIsoById(selection.countryId);
+    selectionClauses.push({
+      [Op.or]: [
+        { countryId: selection.countryId },
+        ...(iso ? [{ countryId: null, regionId: null, country: iso }] : []),
+      ],
+    });
+  }
+  if (selection.regionId) selectionClauses.push({ regionId: selection.regionId });
+
+  return { [Op.and]: [finalWhere, ...selectionClauses] };
+}
+
 module.exports = {
   isScopedAdmin,
   isAdminRole,
   getCountryIsoById,
   canAccessUserByScope,
   assertGlobalAdminOnly,
+  scopeUserWhereToActor,
 };
 
