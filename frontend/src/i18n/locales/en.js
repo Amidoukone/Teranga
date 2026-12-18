@@ -47,6 +47,9 @@ import settingsPage from './settingsPage.en';
 import adminPhoneOrder from './adminPhoneOrder.en';
 import adminProductsPage from './adminProductsPage.en';
 import missionPricingAdmin from './missionPricingAdmin.en';
+import mobilityDispatch from './mobilityDispatch.en';
+import orderTransactions from './orderTransactions.en';
+import changePasswordPage from './changePasswordPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -375,71 +378,7 @@ const en = {
   },
   orders,
   orderDetail,
-  orderTransactions: {
-    title: "Order transactions #{{id}}",
-    subtitle:
-      "Track payments and financial movements associated with this order.",
-    systemUser: "System",
-    buttons: {
-      hideForm: "Hide form",
-      newTransaction: "New transaction",
-      refresh: "Refresh",
-      back: "← Back to order",
-      refreshLoading: "Loading…",
-    },
-    alerts: {
-      loadError: "Error loading transactions.",
-      invalidAmount: "Invalid amount.",
-      createSuccess: "Transaction added",
-      createError: "Error while adding.",
-      deleteSuccess: "Transaction deleted.",
-      deleteError: "Error deleting the transaction.",
-    },
-    filters: {
-      searchPlaceholder:
-        "Search (type, status, description, method, user...)",
-      typeAll: "Type (all)",
-      paymentPlaceholder: "Payment method",
-      sortNewest: "Newest",
-      sortOldest: "Oldest",
-      sortAmountAsc: "Amount (asc)",
-      sortAmountDesc: "Amount (desc)",
-      foundCount: "{{count}} transaction found",
-      foundCount_other: "{{count}} transactions found",
-      reset: "Reset filters",
-    },
-    form: {
-      title: "New transaction",
-      typeLabel: "Type",
-      amountLabel: "Amount",
-      amountPlaceholder: "e.g., 25,000",
-      currencyLabel: "Currency",
-      paymentMethodLabel: "Payment method (optional)",
-      paymentMethodPlaceholder: "e.g., MoMo, Bank transfer...",
-      descriptionLabel: "Description",
-      descriptionPlaceholder: "Description (optional)",
-      attachmentLabel: "Attachment (optional)",
-      submit: "Save",
-      submitting: "Saving…",
-    },
-    list: {
-      loading: "Loading transactions…",
-      empty: "No transactions found.",
-      descriptionFallback: "No description provided.",
-      methodLabel: "Method:",
-      createdAt: "Created on",
-      createdAtDash: "—",
-      createdTime: "At",
-      proofLabel: "Proof",
-      proofAttachment: "Attachment",
-      proofPreview: "Preview available",
-      proofFormat: "Format: {{ext}}",
-      enteredBy: "Entered by",
-      viewAttachment: "View attachment",
-      delete: "Delete",
-      deleting: "Deleting...",
-    },
-  },
+  orderTransactions,
   transactionsPage,
   serviceTransactions: {
     loading: "Loading service transactions…",
@@ -584,51 +523,7 @@ const en = {
       results_other: "{{count}} results",
     },
   },
-  mobilityDispatch: {
-    kicker: "Assisted dispatch",
-    title: "Nearby drivers — ride #{{id}}",
-    radius: "Search radius",
-    refresh: "Refresh search",
-    callDriver: "Call this driver",
-    autoRefresh: "Search refreshes automatically while no driver is assigned.",
-    newCandidates: "{{count}} new driver is available.",
-    newCandidates_other: "{{count}} new drivers are available.",
-    dismiss: "Got it",
-    loading: "Finding available drivers…",
-    empty: "No safe and available driver within {{radius}} km. Expand the radius or call a verified driver.",
-    assigned: "A driver is assigned and must now accept the ride.",
-    assignedTo: "{{name}} is assigned to this ride and must now accept it.",
-    eta: "Approach",
-    distance: "Distance",
-    reliability: "Reliability",
-    gpsAge: "GPS updated {{seconds}}s ago",
-    positionUnavailable: "Position unavailable — confirm proximity with the driver.",
-    fallback: "estimated straight-line distance",
-    assign: "Assign this driver",
-    reassign: "Reassign to this driver",
-    assignBest: "Assign the best driver",
-    confirmReassign: "Reassign the ride to {{name}}? The current driver will be replaced.",
-    cancel: "Cancel",
-    confirm: "Confirm",
-    assigning: "Assigning…",
-    startCode: "Start code to communicate to the client",
-    callAssistance: "Call Teranga assistance",
-    overrideTitle: "Exceptional start by phone",
-    overridePlaceholder: "Precise authorization reason (10 characters minimum)",
-    overrideCta: "Authorize start",
-    overriding: "Authorizing…",
-    map: {
-      pickup: "Pickup",
-      destination: "Destination",
-      unavailable: "Google Maps is unavailable, but the ranked list remains usable.",
-    },
-    errors: {
-      load: "Unable to find drivers.",
-      assign: "Unable to assign this driver.",
-      conflict: "This driver was likely assigned moments ago. The list was refreshed.",
-      override: "Unable to authorize the start.",
-    },
-  },
+  mobilityDispatch,
   sharedRide: {
     kicker: "Shared ride",
     statusLabel: "Ride status",
@@ -832,75 +727,7 @@ const en = {
       updateStatus: "Error updating status",
     },
   },
-  changePasswordPage: {
-    kicker: "Security",
-    logoAlt: "Teranga logo",
-    title: "Change password",
-    subtitle: "Protect your account.",
-    context: {
-      title: "Access protection",
-      description:
-        "Update your password whenever you detect risk or after using a shared device.",
-    },
-    labels: {
-      currentPassword: "Current password",
-      newPassword: "New password",
-      confirmPassword: "Confirm password",
-    },
-    actions: {
-      showPassword: "Show",
-      hidePassword: "Hide",
-    },
-    buttons: {
-      updating: "Updating...",
-      update: "Update",
-    },
-    links: {
-      backToDashboard: "Back to dashboard",
-    },
-    hints: {
-      title: "Password requirements",
-      minLength: "At least 8 characters",
-      matches: "Confirmation matches the new password",
-      differs: "New password differs from the current password",
-      logoutNotice:
-        "After updating your password, you will be signed out and asked to sign in again.",
-    },
-    bestPractices: {
-      title: "Best practices",
-      items: {
-        p1: "Use a unique password for Teranga.",
-        p2: "Avoid easy-to-guess details (name, date, phone).",
-        p3: "Refresh passwords regularly for sensitive accounts.",
-      },
-    },
-    resources: {
-      title: "Helpful account pages",
-      privacy: {
-        title: "Privacy",
-        description: "Review personal data handling and your rights.",
-      },
-      terms: {
-        title: "Terms",
-        description: "Read the platform usage rules and responsibilities.",
-      },
-      support: {
-        title: "Help & Support",
-        description: "Contact the team if you suspect unauthorized access.",
-      },
-    },
-    errors: {
-      required: "All fields are required.",
-      tooShort: "Password too short (minimum 8 characters).",
-      mismatch: "Passwords do not match.",
-      sameAsCurrent: "The new password must be different from the current password.",
-      update: "Update error.",
-    },
-    success: {
-      changed: "Password updated.",
-      changedLogin: "Password updated. Please sign in again.",
-    },
-  },
+  changePasswordPage,
   financeDashboardPage,
   homePage,
   publicTransportOrder: {

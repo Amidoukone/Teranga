@@ -47,6 +47,9 @@ import settingsPage from './settingsPage.fr';
 import adminPhoneOrder from './adminPhoneOrder.fr';
 import adminProductsPage from './adminProductsPage.fr';
 import missionPricingAdmin from './missionPricingAdmin.fr';
+import mobilityDispatch from './mobilityDispatch.fr';
+import orderTransactions from './orderTransactions.fr';
+import changePasswordPage from './changePasswordPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -375,71 +378,7 @@ const fr = {
   },
   orders,
   orderDetail,
-  orderTransactions: {
-    title: "Transactions de la commande #{{id}}",
-    subtitle:
-      "Suivi des paiements et mouvements financiers associ\u00E9s \u00E0 cette commande.",
-    systemUser: "Syst\u00E8me",
-    buttons: {
-      hideForm: "Masquer le formulaire",
-      newTransaction: "Nouvelle transaction",
-      refresh: "Rafra\u00EEchir",
-      back: "\u2190 Retour commande",
-      refreshLoading: "Chargement\u2026",
-    },
-    alerts: {
-      loadError: "Erreur lors du chargement des transactions.",
-      invalidAmount: "Montant invalide.",
-      createSuccess: "Transaction ajout\u00E9e",
-      createError: "Erreur lors de l’ajout.",
-      deleteSuccess: "Transaction supprim\u00E9e.",
-      deleteError: "Erreur lors de la suppression de la transaction.",
-    },
-    filters: {
-      searchPlaceholder:
-        "Rechercher (type, statut, description, m\u00E9thode, utilisateur...)",
-      typeAll: "Type (tous)",
-      paymentPlaceholder: "M\u00E9thode paiement",
-      sortNewest: "Plus r\u00E9centes",
-      sortOldest: "Plus anciennes",
-      sortAmountAsc: "Montant croissant",
-      sortAmountDesc: "Montant d\u00E9croissant",
-      foundCount: "{{count}} transaction trouv\u00E9e",
-      foundCount_other: "{{count}} transactions trouv\u00E9es",
-      reset: "R\u00E9initialiser les filtres",
-    },
-    form: {
-      title: "Nouvelle transaction",
-      typeLabel: "Type",
-      amountLabel: "Montant",
-      amountPlaceholder: "Ex : 25 000",
-      currencyLabel: "Devise",
-      paymentMethodLabel: "M\u00E9thode de paiement (optionnel)",
-      paymentMethodPlaceholder: "Ex : MoMo, Virement...",
-      descriptionLabel: "Description",
-      descriptionPlaceholder: "Description (optionnelle)",
-      attachmentLabel: "Pi\u00E8ce jointe (optionnel)",
-      submit: "Enregistrer",
-      submitting: "Enregistrement\u2026",
-    },
-    list: {
-      loading: "Chargement des transactions\u2026",
-      empty: "Aucune transaction trouv\u00E9e.",
-      descriptionFallback: "Aucune description fournie.",
-      methodLabel: "M\u00E9thode :",
-      createdAt: "Cr\u00E9\u00E9e le",
-      createdAtDash: "\u2014",
-      createdTime: "\u00C0",
-      proofLabel: "Preuve",
-      proofAttachment: "Pi\u00E8ce jointe",
-      proofPreview: "Aper\u00E7u disponible",
-      proofFormat: "Format : {{ext}}",
-      enteredBy: "Saisie par",
-      viewAttachment: "Voir la pi\u00E8ce jointe",
-      delete: "Supprimer",
-      deleting: "Suppression...",
-    },
-  },
+  orderTransactions,
   transactionsPage,
   serviceTransactions: {
     loading: "Chargement des transactions du service\u2026",
@@ -584,51 +523,7 @@ const fr = {
       results_other: "{{count}} r\u00E9sultats",
     },
   },
-  mobilityDispatch: {
-    kicker: "Dispatch assisté",
-    title: "Chauffeurs proches — course #{{id}}",
-    radius: "Rayon de recherche",
-    refresh: "Actualiser la recherche",
-    callDriver: "Appeler ce chauffeur",
-    autoRefresh: "La recherche se relance automatiquement tant qu'aucun chauffeur n'est affecté.",
-    newCandidates: "{{count}} nouveau chauffeur disponible.",
-    newCandidates_other: "{{count}} nouveaux chauffeurs disponibles.",
-    dismiss: "Vu",
-    loading: "Recherche des chauffeurs disponibles…",
-    empty: "Aucun chauffeur sûr et disponible dans un rayon de {{radius}} km. Élargissez le rayon ou appelez un chauffeur vérifié.",
-    assigned: "Un chauffeur est affecté. Il doit maintenant accepter la course.",
-    assignedTo: "{{name}} est affecté à cette course. Le chauffeur doit maintenant l’accepter.",
-    eta: "Approche",
-    distance: "Distance",
-    reliability: "Fiabilité",
-    gpsAge: "GPS actualisé il y a {{seconds}} s",
-    positionUnavailable: "Position non disponible — confirmez la proximité avec le chauffeur.",
-    fallback: "distance directe estimée",
-    assign: "Affecter ce chauffeur",
-    reassign: "Réaffecter à ce chauffeur",
-    assignBest: "Affecter le meilleur chauffeur",
-    confirmReassign: "Réaffecter la course à {{name}} ? Le chauffeur actuel sera remplacé.",
-    cancel: "Annuler",
-    confirm: "Confirmer",
-    assigning: "Affectation…",
-    startCode: "Code de démarrage à communiquer au client",
-    callAssistance: "Appeler l'assistance Teranga",
-    overrideTitle: "Démarrage exceptionnel par téléphone",
-    overridePlaceholder: "Motif précis de l'autorisation (minimum 10 caractères)",
-    overrideCta: "Autoriser le démarrage",
-    overriding: "Autorisation…",
-    map: {
-      pickup: "Point de départ",
-      destination: "Destination",
-      unavailable: "La carte Google est indisponible, mais la liste classée reste utilisable.",
-    },
-    errors: {
-      load: "Impossible de rechercher les chauffeurs.",
-      assign: "Impossible d'affecter ce chauffeur.",
-      conflict: "Ce chauffeur vient probablement d'être affecté. La liste a été actualisée.",
-      override: "Impossible d'autoriser le démarrage.",
-    },
-  },
+  mobilityDispatch,
   sharedRide: {
     kicker: "Course partagée",
     statusLabel: "État de la course",
@@ -832,75 +727,7 @@ const fr = {
       updateStatus: "Erreur lors de la mise \u00E0 jour du statut",
     },
   },
-  changePasswordPage: {
-    kicker: "S\u00E9curit\u00E9",
-    logoAlt: "Logo Teranga",
-    title: "Modifier le mot de passe",
-    subtitle: "Prot\u00E9gez votre compte.",
-    context: {
-      title: "Protection de l’acc\u00E8s",
-      description:
-        "Mettez \u00E0 jour votre mot de passe d\u00E8s que vous d\u00E9tectez un risque ou apr\u00E8s un partage d’appareil.",
-    },
-    labels: {
-      currentPassword: "Mot de passe actuel",
-      newPassword: "Nouveau mot de passe",
-      confirmPassword: "Confirmer le mot de passe",
-    },
-    actions: {
-      showPassword: "Afficher",
-      hidePassword: "Masquer",
-    },
-    buttons: {
-      updating: "Mise \u00E0 jour...",
-      update: "Mettre \u00E0 jour",
-    },
-    links: {
-      backToDashboard: "Retour au tableau de bord",
-    },
-    hints: {
-      title: "Exigences du mot de passe",
-      minLength: "Au moins 8 caract\u00E8res",
-      matches: "La confirmation correspond au nouveau mot de passe",
-      differs: "Le nouveau mot de passe est diff\u00E9rent de l’actuel",
-      logoutNotice:
-        "Apr\u00E8s la mise \u00E0 jour du mot de passe, vous serez d\u00E9connect\u00E9 puis invit\u00E9 \u00E0 vous reconnecter.",
-    },
-    bestPractices: {
-      title: "Bonnes pratiques",
-      items: {
-        p1: "Utilisez un mot de passe unique pour Teranga.",
-        p2: "\u00C9vitez les informations faciles \u00E0 deviner (nom, date, t\u00E9l\u00E9phone).",
-        p3: "Renouvelez votre mot de passe r\u00E9guli\u00E8rement sur les comptes sensibles.",
-      },
-    },
-    resources: {
-      title: "Pages utiles du compte",
-      privacy: {
-        title: "Confidentialit\u00E9",
-        description: "Consultez la gestion des donn\u00E9es personnelles et vos droits.",
-      },
-      terms: {
-        title: "Conditions",
-        description: "Relisez les r\u00E8gles d’utilisation de la plateforme.",
-      },
-      support: {
-        title: "Aide & Support",
-        description: "Contactez l’\u00E9quipe si vous suspectez un acc\u00E8s non autoris\u00E9.",
-      },
-    },
-    errors: {
-      required: "Tous les champs sont requis.",
-      tooShort: "Mot de passe trop court (minimum 8 caract\u00E8res).",
-      mismatch: "Les mots de passe ne correspondent pas.",
-      sameAsCurrent: "Le nouveau mot de passe doit \u00EAtre diff\u00E9rent de l’actuel.",
-      update: "Erreur de modification.",
-    },
-    success: {
-      changed: "Mot de passe modifi\u00E9.",
-      changedLogin: "Mot de passe modifi\u00E9. Reconnectez-vous.",
-    },
-  },
+  changePasswordPage,
   financeDashboardPage,
   homePage,
   publicTransportOrder: {
