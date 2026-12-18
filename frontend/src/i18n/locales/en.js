@@ -41,6 +41,9 @@ import projectDetail from './projectDetail.en';
 import termsPage from './termsPage.en';
 import transactionsPage from './transactionsPage.en';
 import orders from './orders.en';
+import adminServicesPage from './adminServicesPage.en';
+import legalPage from './legalPage.en';
+import settingsPage from './settingsPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -693,84 +696,7 @@ const en = {
       newOrderCta: "New order",
     },
   },
-  adminServicesPage: {
-    title: "Service management",
-    subtitle:
-      "Admin view to track, filter, and assign services to agents.",
-    loading: "Loading…",
-    empty: "No services match these filters.",
-    badges: {
-      master: "MASTER",
-      admin: "ADMINISTRATOR",
-    },
-    labels: {
-      perimeter: "Scope:",
-      countryId: "Country #{{id}}",
-      regionId: "Region #{{id}}",
-      globalAccess: "Global access",
-    },
-    buttons: {
-      refresh: "Refresh",
-      resetFilters: "Reset filters",
-    },
-    filters: {
-      statusLabel: "Service status",
-      statusAll: "All statuses",
-      onlyUnassigned: "Show only unassigned",
-      searchLabel: "Search",
-      searchPlaceholder: "Title, client, description…",
-      limitLabel: "Limit per page",
-      limitOption: "{{count}} service",
-      limitOption_other: "{{count}} services",
-    },
-    loadedCount: "{{count}} service loaded for this page",
-    loadedCount_other: "{{count}} services loaded for this page",
-    alerts: {
-      assignError: "Error during assignment",
-      driverOnlyAssignment:
-        "Taxi rides and deliveries can only be assigned to a driver or courier.",
-      budgetUpdateError: "Error while updating the price",
-      budgetUpdateSuccess: "Price updated",
-    },
-    table: {
-      headers: {
-        titleType: "Title / Type",
-        client: "Client",
-        agent: "Agent",
-        driver: "Driver / courier",
-        status: "Status",
-        assign: "Assign / reassign",
-      },
-      serviceFallback: "Service #{{id}}",
-      typeUnknown: "Unknown type",
-      budgetLabel: "Budget:",
-      emptyValue: "—",
-      unassigned: "Unassigned",
-      statusUnknown: "Unknown status",
-      editBudget: "Edit",
-      saveBudget: "Save",
-      cancelBudget: "Cancel",
-      budgetPlaceholder: "Price",
-    },
-    assign: {
-      placeholder: "— Choose an agent —",
-      locked: "Reassignment disabled (service closed).",
-      providerPlaceholder: "— Choose a provider —",
-      providerUnassign: "— Unassign the provider —",
-      driverPlaceholder: "— Assign a driver / courier —",
-      driverUnassign: "— Remove the driver / courier —",
-      providerLocked: "Assignment unavailable for this status ({{status}}).",
-      openTaxiDispatch: "Open Taxi dispatch",
-      supervisorPlaceholder: "— Assign a supervising agent —",
-      supervisorUnassign: "— Remove the supervisor —",
-    },
-    pagination: {
-      prev: "← Previous",
-      next: "Next →",
-      offsetLabel: "Offset:",
-      limitLabel: "Limit:",
-    },
-  },
+  adminServicesPage,
   adminProvidersPage,
   adminProviderMobility,
   adminPropertiesPage,
@@ -1334,133 +1260,10 @@ const en = {
       forbidden: "You don't have access to this service.",
     },
   },
-  legalPage: {
-    kicker: "Legal compliance",
-    title: "Legal notice",
-    subtitle:
-      "A clear legal framework to identify the publisher, responsibilities, and official contact channels.",
-    intro:
-      "In accordance with Law No. 2004-575 of 21 June 2004 on confidence in the digital economy (LCEN), users of the Teranga application are informed of the identity of the various parties involved in its creation and follow-up.",
-    summary: {
-      title: "Key points",
-      subtitle:
-        "These highlights provide a quick legal overview before reading the full notice.",
-      cards: {
-        publisher: {
-          title: "Publisher identity",
-          description:
-            "Information about the operating entity is public to ensure transparency.",
-        },
-        responsibility: {
-          title: "Editorial responsibility",
-          description:
-            "An official publication contact is defined for content governance.",
-        },
-        compliance: {
-          title: "Compliance and protection",
-          description:
-            "Intellectual property and usage rules are stated to protect the platform.",
-        },
-      },
-    },
-    quickLinks: {
-      title: "Related pages",
-      security: "Open Security page",
-      privacy: "Review Privacy policy",
-      terms: "View Terms of use",
-      support: "Go to Help & Support",
-    },
-    sections: {
-      publisher: {
-        title: "1. Site publisher",
-        details:
-          "<strong>Teranga Diaspora</strong><br/>Property, project, and services management for the African diaspora.<br/>Registered office: Sebenicoro, Bamako - Mali<br/>Email: teranga.diaspora.platform@gmail.com",
-      },
-      editorial: {
-        title: "2. Editorial responsibility",
-        details:
-          "The person responsible for publication can be reached at: teranga.diaspora.platform@gmail.com",
-      },
-      hosting: {
-        title: "3. Hosting",
-        details:
-          "Application hosted by: <strong>Netlify</strong><br/>https://www.netlify.com",
-      },
-      ip: {
-        title: "4. Intellectual property",
-        details:
-          "The Teranga application, its content, its brand, and its logo are protected by applicable law. Any reproduction without authorization is prohibited.",
-      },
-      contact: {
-        title: "5. Contact",
-        details:
-          "For any questions or complaints, you can write to: <br/><strong>teranga.diaspora.platform@gmail.com</strong>",
-      },
-    },
-  },
+  legalPage,
   privacyPage,
   termsPage,
-  settingsPage: {
-    kicker: "Configuration",
-    title: "Account settings",
-    subtitle:
-      "Personalize your experience and access important resources quickly.",
-    profile: {
-      title: "My information",
-      description: "Complete your information to keep one consistent account across services.",
-      fields: { firstName: "First name", lastName: "Last name", email: "Email", phone: "Phone" },
-      save: "Save",
-      saving: "Saving…",
-      saved: "Information saved.",
-      error: "Unable to update your information.",
-    },
-    overview: {
-      title: "Unified account space",
-      description:
-        "Centralize preferences, security actions, and reference pages in one place.",
-      points: {
-        p1: "Core account settings available in a few clicks.",
-        p2: "Clear policies and rules for predictable usage.",
-        p3: "Support access for sensitive requests when needed.",
-      },
-    },
-    theme: {
-      title: "Appearance",
-      description:
-        "Choose how the app is displayed. System mode follows your device preference.",
-      options: {
-        light: "Light",
-        dark: "Dark",
-        system: "System",
-      },
-      help: {
-        light: "Always use the light theme.",
-        dark: "Always use the dark theme.",
-        system: "Automatically follow your system.",
-      },
-      currentResolved: "Active mode: {{mode}}",
-    },
-    quick: {
-      securityTitle: "Account security",
-      securityDesc: "Update your password and protection settings.",
-      supportTitle: "Help & Support",
-      supportDesc: "Access support channels, assistance workflow, and account safety resources.",
-      privacyTitle: "Privacy policy",
-      privacyDesc: "Review personal data handling and your rights.",
-      termsTitle: "Terms of use",
-      termsDesc: "Review platform rules and responsibilities.",
-      legalTitle: "Legal notice",
-      legalDesc: "Review publisher and platform legal information.",
-      open: "Open",
-    },
-    quickSection: {
-      title: "Account access",
-      subtitle:
-        "Find all important account pages in one consistent structure.",
-      footer:
-        "Preference changes are applied immediately across your account space.",
-    },
-  },
+  settingsPage,
   helpSupportPage,
   adminProductsPage: {
     loading: "Loading…",

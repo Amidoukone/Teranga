@@ -41,6 +41,9 @@ import projectDetail from './projectDetail.fr';
 import termsPage from './termsPage.fr';
 import transactionsPage from './transactionsPage.fr';
 import orders from './orders.fr';
+import adminServicesPage from './adminServicesPage.fr';
+import legalPage from './legalPage.fr';
+import settingsPage from './settingsPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -693,84 +696,7 @@ const fr = {
       newOrderCta: "Nouvelle course",
     },
   },
-  adminServicesPage: {
-    title: "Gestion des services",
-    subtitle:
-      "Vue administrateur pour suivre, filtrer et assigner les services aux agents.",
-    loading: "Chargement\u2026",
-    empty: "Aucun service pour ces filtres.",
-    badges: {
-      master: "MASTER",
-      admin: "ADMINISTRATEUR",
-    },
-    labels: {
-      perimeter: "P\u00E9rim\u00E8tre :",
-      countryId: "Pays #{{id}}",
-      regionId: "R\u00E9gion #{{id}}",
-      globalAccess: "Acc\u00E8s global",
-    },
-    buttons: {
-      refresh: "Rafra\u00EEchir la liste",
-      resetFilters: "R\u00E9initialiser les filtres",
-    },
-    filters: {
-      statusLabel: "Statut du service",
-      statusAll: "Tous les statuts",
-      onlyUnassigned: "Afficher uniquement les non assign\u00E9s",
-      searchLabel: "Recherche",
-      searchPlaceholder: "Titre, client, description\u2026",
-      limitLabel: "Limite par page",
-      limitOption: "{{count}} service",
-      limitOption_other: "{{count}} services",
-    },
-    loadedCount: "{{count}} service charg\u00E9 pour cette page",
-    loadedCount_other: "{{count}} services charg\u00E9s pour cette page",
-    alerts: {
-      assignError: "Erreur lors de l\u2019assignation",
-      driverOnlyAssignment:
-        "Les courses taxi et les livraisons doivent \u00eatre affect\u00e9es uniquement \u00e0 un chauffeur ou livreur.",
-      budgetUpdateError: "Erreur lors de la mise \u00e0 jour du prix",
-      budgetUpdateSuccess: "Prix mis \u00e0 jour",
-    },
-    table: {
-      headers: {
-        titleType: "Titre / Type",
-        client: "Client",
-        agent: "Agent",
-        driver: "Chauffeur / livreur",
-        status: "Statut",
-        assign: "Assigner / r\u00E9assigner",
-      },
-      serviceFallback: "Service #{{id}}",
-      typeUnknown: "Type inconnu",
-      budgetLabel: "Budget :",
-      emptyValue: "\u2014",
-      unassigned: "Non assign\u00E9",
-      statusUnknown: "Statut inconnu",
-      editBudget: "Modifier",
-      saveBudget: "Enregistrer",
-      cancelBudget: "Annuler",
-      budgetPlaceholder: "Prix",
-    },
-    assign: {
-      placeholder: "\u2014 Choisir un agent \u2014",
-      locked: "R\u00E9assignation d\u00E9sactiv\u00E9e (service cl\u00F4tur\u00E9).",
-      providerPlaceholder: "\u2014 Choisir un prestataire \u2014",
-      providerUnassign: "\u2014 D\u00e9sassigner le prestataire \u2014",
-      driverPlaceholder: "\u2014 Affecter un chauffeur / livreur \u2014",
-      driverUnassign: "\u2014 Retirer le chauffeur / livreur \u2014",
-      providerLocked: "Assignation indisponible pour ce statut ({{status}}).",
-      supervisorPlaceholder: "\u2014 Assigner un agent superviseur \u2014",
-      supervisorUnassign: "\u2014 Retirer le superviseur \u2014",
-      openTaxiDispatch: "Ouvrir le dispatch Taxi",
-    },
-    pagination: {
-      prev: "\u2190 Pr\u00E9c\u00E9dent",
-      next: "Suivant \u2192",
-      offsetLabel: "Offset :",
-      limitLabel: "Limite :",
-    },
-  },
+  adminServicesPage,
   adminProvidersPage,
   adminProviderMobility,
   adminPropertiesPage,
@@ -1334,135 +1260,10 @@ const fr = {
       forbidden: "Vous n'avez pas accès à ce service.",
     },
   },
-  legalPage: {
-    kicker: "Conformit\u00E9 l\u00E9gale",
-    title: "Mentions l\u00E9gales",
-    subtitle:
-      "Un cadre l\u00E9gal clair pour identifier l’\u00E9diteur, les responsabilit\u00E9s et les canaux de contact officiels.",
-    intro:
-      "Conform\u00E9ment aux dispositions de la loi n\u00B02004-575 du 21 juin 2004 pour la confiance dans l’\u00E9conomie num\u00E9rique (LCEN), il est pr\u00E9cis\u00E9 aux utilisateurs de l’application Teranga l’identit\u00E9 des diff\u00E9rents intervenants dans le cadre de sa r\u00E9alisation et de son suivi.",
-    summary: {
-      title: "Points essentiels",
-      subtitle:
-        "Ces rep\u00E8res donnent une vue rapide du cadre l\u00E9gal avant la lecture d\u00E9taill\u00E9e.",
-      cards: {
-        publisher: {
-          title: "Identit\u00E9 de l’\u00E9diteur",
-          description:
-            "Les informations de l’entit\u00E9 op\u00E9ratrice sont publiques pour garantir la transparence.",
-        },
-        responsibility: {
-          title: "Responsabilit\u00E9 \u00E9ditoriale",
-          description:
-            "Un contact officiel est d\u00E9fini pour la publication et la gestion des contenus.",
-        },
-        compliance: {
-          title: "Conformit\u00E9 et protection",
-          description:
-            "La propri\u00E9t\u00E9 intellectuelle et les r\u00E8gles d’usage sont explicit\u00E9es pour prot\u00E9ger la plateforme.",
-        },
-      },
-    },
-    quickLinks: {
-      title: "Pages associ\u00E9es",
-      security: "Ouvrir la page S\u00E9curit\u00E9 du compte",
-      privacy: "Consulter la politique de confidentialit\u00E9",
-      terms: "Voir les conditions d’utilisation",
-      support: "Acc\u00E9der \u00E0 la page Aide & Support",
-    },
-    sections: {
-      publisher: {
-        title: "1. \u00C9diteur du site",
-        details:
-          "<strong>Teranga Diaspora</strong><br/>Service de gestion de biens, projets et services pour la diaspora africaine.<br/>Si\u00E8ge social : Sebenicoro, Bamako - Mali<br/>Email : teranga.diaspora.platform@gmail.com",
-      },
-      editorial: {
-        title: "2. Responsabilit\u00E9 \u00E9ditoriale",
-        details:
-          "Le responsable de la publication est joignable \u00E0 l’adresse : teranga.diaspora.platform@gmail.com",
-      },
-      hosting: {
-        title: "3. H\u00E9bergement",
-        details:
-          "Application h\u00E9berg\u00E9e par : <strong>Netlify</strong><br/>https://www.netlify.com",
-      },
-      ip: {
-        title: "4. Propri\u00E9t\u00E9 intellectuelle",
-        details:
-          "L’application Teranga, son contenu, sa marque et son logo sont prot\u00E9g\u00E9s par la l\u00E9gislation en vigueur. Toute reproduction sans autorisation est interdite.",
-      },
-      contact: {
-        title: "5. Contact",
-        details:
-          "Pour toute question ou r\u00E9clamation, vous pouvez nous \u00E9crire \u00E0 :<br/><strong>teranga.diaspora.platform@gmail.com</strong>",
-      },
-    },
-  },
+  legalPage,
   privacyPage,
   termsPage,
-  settingsPage: {
-    kicker: "Configuration",
-    title: "Param\u00E8tres du compte",
-    subtitle:
-      "Personnalisez votre exp\u00E9rience et acc\u00E9dez rapidement aux ressources importantes.",
-    profile: {
-      title: "Mes informations",
-      description: "Complétez vos informations pour garder un compte cohérent sur tous les services.",
-      fields: { firstName: "Prénom", lastName: "Nom", email: "Email", phone: "Téléphone" },
-      save: "Enregistrer",
-      saving: "Enregistrement…",
-      saved: "Informations enregistrées.",
-      error: "Impossible de mettre à jour vos informations.",
-    },
-    overview: {
-      title: "Espace compte unifi\u00E9",
-      description:
-        "Centralisez vos pr\u00E9f\u00E9rences, votre s\u00E9curit\u00E9 et vos documents de r\u00E9f\u00E9rence depuis un seul espace.",
-      points: {
-        p1: "Les param\u00E8tres du compte sont accessibles en quelques clics.",
-        p2: "R\u00E8gles et politiques claires pour une utilisation sans ambigu\u00EFt\u00E9.",
-        p3: "Support disponible pour accompagner les demandes sensibles.",
-      },
-    },
-    theme: {
-      title: "Apparence",
-      description:
-        "Choisissez le mode d’affichage de l’application. Le mode syst\u00E8me suit les pr\u00E9f\u00E9rences de votre appareil.",
-      options: {
-        light: "Clair",
-        dark: "Sombre",
-        system: "Syst\u00E8me",
-      },
-      help: {
-        light: "Toujours afficher le th\u00E8me clair.",
-        dark: "Toujours afficher le th\u00E8me sombre.",
-        system: "Suivre automatiquement le syst\u00E8me.",
-      },
-      currentResolved: "Mode actif : {{mode}}",
-    },
-    quick: {
-      securityTitle: "S\u00E9curit\u00E9 du compte",
-      securityDesc:
-        "Mettez \u00E0 jour votre mot de passe et les param\u00E8tres de protection.",
-      supportTitle: "Aide & Support",
-      supportDesc:
-        "Acc\u00E9dez aux canaux d’assistance, au cadre de prise en charge et aux ressources de s\u00E9curit\u00E9.",
-      privacyTitle: "Politique de confidentialit\u00E9",
-      privacyDesc: "Consultez la gestion des donn\u00E9es personnelles et vos droits.",
-      termsTitle: "Conditions d’utilisation",
-      termsDesc: "Relisez les r\u00E8gles et responsabilit\u00E9s de la plateforme.",
-      legalTitle: "Mentions l\u00E9gales",
-      legalDesc: "Consultez les informations l\u00E9gales de l’\u00E9diteur et de la plateforme.",
-      open: "Ouvrir",
-    },
-    quickSection: {
-      title: "Acc\u00E8s au compte",
-      subtitle:
-        "Retrouvez toutes les pages importantes du compte avec une structure coh\u00E9rente.",
-      footer:
-        "Les modifications de pr\u00E9f\u00E9rence sont appliqu\u00E9es imm\u00E9diatement dans votre espace.",
-    },
-  },
+  settingsPage,
   helpSupportPage,
   adminProductsPage: {
     loading: "Chargement\u2026",
