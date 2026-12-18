@@ -7,7 +7,7 @@
 // 100% fonctionnel, aucune regression, meme logique, design modernise.
 // ============================================================================
 
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,7 +21,7 @@ import { me } from '../services/auth';
 import { normalizeRole } from '../utils/role';
 import { notify } from '../utils/notify';
 import { useDeleteConfirm } from '../hooks/useDeleteConfirm';
-import useFocusTrap from '../hooks/useFocusTrap';
+import useImageLightbox from '../hooks/useImageLightbox';
 import LocationAutocompleteInput from '../features/mission-creation/LocationAutocompleteInput';
 import MissionLocationMap from '../features/mission-creation/MissionLocationMap';
 
@@ -242,31 +242,8 @@ export default function AdminPropertiesPage() {
   // ==========================================================================
   // LIGHTBOX (Agrandissement + Navigation)
   // ==========================================================================
-  const [lightbox, setLightbox] = useState({
-    open: false,
-    images: [],
-    index: 0,
-  });
-  const lightboxRef = useRef(null);
-
-  useEffect(() => {
-    if (!lightbox.open) return;
-
-    function onKey(e) {
-      if (e.key === 'ArrowRight') nextImage();
-      if (e.key === 'ArrowLeft') prevImage();
-    }
-
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lightbox.open, lightbox.index]);
-
-  useFocusTrap({
-    active: lightbox.open,
-    containerRef: lightboxRef,
-    onEscape: () => closeLightbox(),
-  });
+  const { lightbox, lightboxRef, openLightbox, closeLightbox, nextImage, prevImage } =
+    useImageLightbox();
 
   // ==========================================================================
   // Initialisation (auth + clients + biens)
@@ -573,29 +550,6 @@ export default function AdminPropertiesPage() {
         ? prev.filter((item) => item !== mediaPath)
         : [...prev, mediaPath]
     );
-  }
-
-  // ==========================================================================
-  // Lightbox controls
-  // ==========================================================================
-  function openLightbox(images, index = 0) {
-    if (!images || !images.length) return;
-    setLightbox({ open: true, images, index });
-  }
-  function closeLightbox() {
-    setLightbox({ open: false, images: [], index: 0 });
-  }
-  function nextImage() {
-    setLightbox((lb) => ({
-      ...lb,
-      index: (lb.index + 1) % lb.images.length,
-    }));
-  }
-  function prevImage() {
-    setLightbox((lb) => ({
-      ...lb,
-      index: (lb.index - 1 + lb.images.length) % lb.images.length,
-    }));
   }
 
   const selectedClientObj = useMemo(
