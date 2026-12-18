@@ -38,6 +38,9 @@ import privacyPage from './privacyPage.en';
 import serviceMission from './serviceMission.en';
 import tasksPage from './tasksPage.en';
 import projectDetail from './projectDetail.en';
+import termsPage from './termsPage.en';
+import transactionsPage from './transactionsPage.en';
+import orders from './orders.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -364,88 +367,7 @@ const en = {
       closeTransaction: "Close transaction",
     },
   },
-  orders: {
-    title: "Order management",
-    subtitle:
-      "Full tracking, advanced filters, and quick order creation.",
-    buttons: {
-      viewCatalog: "View catalog",
-      hideForm: "Hide form",
-      newOrder: "New order",
-      refresh: "Refresh",
-      refreshLoading: "Loading…",
-      openOrder: "Open order",
-      viewTransactions: "Transactions",
-      delete: "Delete",
-      deleting: "Deleting...",
-    },
-    filters: {
-      searchLabel: "Search",
-      searchPlaceholder:
-        "Order code or description…",
-      orderStatusLabel: "Order status",
-      paymentStatusLabel: "Payment status",
-      sortLabel: "Sort by",
-      sortNewest: "Newest",
-      sortOldest: "Oldest",
-      sortAmountDesc: "Amount (desc)",
-      sortAmountAsc: "Amount (asc)",
-      all: "All",
-      activeLabel: "Active filters:",
-      activeNone: "None",
-      reset: "Reset all filters",
-      displayedCount: "{{count}} order displayed / {{total}}",
-      displayedCount_other: "{{count}} orders displayed / {{total}}",
-    },
-    form: {
-      title: "New order",
-      customerNoteLabel: "Customer note (optional)",
-      customerNotePlaceholder:
-        "Special instructions, address, notes...",
-      addItemLabel: "Add an item at creation",
-      productLabel: "Item (optional)",
-      productPlaceholder: "— Select —",
-      quantityLabel: "Quantity",
-      unitPriceLabel: "Unit price (optional)",
-      unitPricePlaceholder: "Default product price",
-      submit: "Create order",
-      submitting: "Creating…",
-    },
-    list: {
-      loading: "Loading…",
-      empty: "No orders found.",
-      internalId: "Internal ID: {{id}}",
-      updatedAt: "Updated:",
-      customerLabel: "Customer:",
-      noteLabel: "Note:",
-      amountLabel: "Amount",
-      orderStatusLabel: "Order:",
-      paymentStatusLabel: "Payment:",
-      orderNumber: "Order #{{id}}",
-    },
-    alerts: {
-      loadError: "Error loading orders.",
-      createSuccess: "Order created successfully.",
-      createError: "Error creating order.",
-      deleteSuccess: "Order deleted successfully.",
-      deleteError: "Error deleting the order.",
-    },
-    status: {
-      created: "Created",
-      processing: "Processing",
-      shipped: "Shipped",
-      delivered: "Delivered",
-      cancelled: "Cancelled",
-      refunded: "Refunded",
-      paid: "Paid",
-    },
-    payment: {
-      unpaid: "Unpaid",
-      partial: "Partial",
-      paid: "Paid",
-      refunded: "Refunded",
-    },
-  },
+  orders,
   orderDetail,
   orderTransactions: {
     title: "Order transactions #{{id}}",
@@ -512,87 +434,7 @@ const en = {
       deleting: "Deleting...",
     },
   },
-  transactionsPage: {
-    loading: "Loading transactions…",
-    header: {
-      title: "Transaction management",
-      subtitle:
-        "A centralized view of financial operations (services, orders, projects).",
-      count: "{{count}} transaction",
-      count_other: "{{count}} transactions",
-    },
-    buttons: {
-      hideForm: "Hide form",
-      newTransaction: "New transaction",
-      refresh: "Refresh",
-      refreshLoading: "Loading…",
-    },
-    filters: {
-      searchLabel: "Search",
-      searchPlaceholder: "Type, service, order, project…",
-      typeLabel: "Type",
-      typeAll: "All",
-      paymentLabel: "Payment",
-      paymentPlaceholder: "Payment method",
-      serviceLabel: "Service",
-      serviceAll: "All",
-      sortLabel: "Sort",
-      sortNewest: "Newest",
-      sortOldest: "Oldest",
-      sortAmountDesc: "Amount ↓",
-      sortAmountAsc: "Amount ↑",
-      results: "{{count}} result",
-      results_other: "{{count}} results",
-      reset: "Reset",
-    },
-    form: {
-      quickHint: "Start with the type, amount, and related service. The other information is optional.",
-      advancedDetails: "Add details and supporting documents (optional)",
-      amountPlaceholder: "Amount",
-      paymentPlaceholder: "Payment method",
-      servicePlaceholder: "— No service —",
-      taskPlaceholder: "— No task —",
-      taskFallback: "Task #{{id}}",
-      projectIdPlaceholder: "Project ID",
-      orderIdPlaceholder: "Order ID",
-      descriptionPlaceholder: "Description",
-      saving: "Saving…",
-      save: "Save",
-    },
-    list: {
-      loading: "Loading…",
-      empty: "No transactions.",
-      proofAlt: "Proof",
-      proofImage: "IMAGE",
-      proofPdf: "PDF",
-      proofFile: "FILE",
-      pdfLabel: "PDF",
-      fileLabel: "FILE",
-      attachmentFallback: "Attachment",
-      descriptionFallback: "—",
-      orderLabel: "Order {{code}}",
-      orderFallbackId: "#{{id}}",
-      projectLabel: "Project {{title}}",
-      projectFallbackId: "#{{id}}",
-      paymentLabel: "Payment",
-      byLine: "By {{name}} • {{date}}",
-      delete: "Delete",
-      deleting: "Deleting...",
-    },
-    pagination: {
-      showing: "Showing {{from}}–{{to}} of {{total}}",
-      prev: "Previous",
-      next: "Next",
-      perPage: "Per page",
-    },
-    alerts: {
-      loadError: "Error loading transactions.",
-      createSuccess: "Transaction added.",
-      createError: "Error adding the transaction.",
-      deleteSuccess: "Transaction deleted.",
-      deleteError: "Error deleting the transaction.",
-    },
-  },
+  transactionsPage,
   serviceTransactions: {
     loading: "Loading service transactions…",
     unauthenticated: "User not authenticated.",
@@ -1557,77 +1399,7 @@ const en = {
     },
   },
   privacyPage,
-  termsPage: {
-    seo: {
-      title: "Terms of use",
-      description:
-        "Discover Teranga's terms of use: rules, responsibilities, and how the platform dedicated to the diaspora works.",
-    },
-    kicker: "Usage framework",
-    title: "Terms of use",
-    intro:
-      "These Terms of Use (TOU) govern access to and use of the Teranga application by its members.",
-    subtitle:
-      "A shared framework that keeps platform usage responsible, transparent, and secure.",
-    summary: {
-      title: "Key points",
-      subtitle:
-        "These highlights make the terms easier to scan before reading the full text.",
-      cards: {
-        commitments: {
-          title: "User commitments",
-          description:
-            "Every user agrees to provide accurate information and use the platform in good faith.",
-        },
-        security: {
-          title: "Account protection",
-          description:
-            "Credential confidentiality remains your responsibility to protect your operations.",
-        },
-        suspension: {
-          title: "Measures in case of abuse",
-          description:
-            "The platform may suspend an account in case of fraud or rule violations.",
-        },
-      },
-    },
-    quickLinks: {
-      title: "Related pages",
-      security: "Open Security page",
-      privacy: "Review Privacy policy",
-      support: "Go to Help & Support",
-    },
-    sections: {
-      purpose: {
-        title: "1. Purpose",
-        details:
-          "Teranga enables diaspora members to track their assets, projects, services, and transactions remotely with full transparency.",
-      },
-      usage: {
-        title: "2. Use of the application",
-        items: {
-          accurateInfo: "Users agree to provide accurate information.",
-          accountSecurity: "Users are responsible for keeping their account secure.",
-          fraud: "Any fraudulent use results in account suspension.",
-        },
-      },
-      agents: {
-        title: "3. Agents & responsibilities",
-        details:
-          "Agents perform services based on client requests and report through the application (evidence, documents, reports).",
-      },
-      suspension: {
-        title: "4. Suspension / Deletion",
-        details:
-          "Teranga may suspend an account in case of abuse, fraud, or rule violations.",
-      },
-      contact: {
-        title: "5. Contact",
-        details:
-          "Any questions may be addressed to: <br/><strong>teranga.diaspora.platform@gmail.com</strong>",
-      },
-    },
-  },
+  termsPage,
   settingsPage: {
     kicker: "Configuration",
     title: "Account settings",

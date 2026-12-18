@@ -38,6 +38,9 @@ import privacyPage from './privacyPage.fr';
 import serviceMission from './serviceMission.fr';
 import tasksPage from './tasksPage.fr';
 import projectDetail from './projectDetail.fr';
+import termsPage from './termsPage.fr';
+import transactionsPage from './transactionsPage.fr';
+import orders from './orders.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -364,88 +367,7 @@ const fr = {
       closeTransaction: "Fermer la transaction",
     },
   },
-  orders: {
-    title: "Gestion des commandes",
-    subtitle:
-      "Suivi complet, filtres avanc\u00E9s et cr\u00E9ation rapide de commandes.",
-    buttons: {
-      viewCatalog: "Voir catalogue",
-      hideForm: "Masquer le formulaire",
-      newOrder: "Nouvelle commande",
-      refresh: "Rafra\u00EEchir",
-      refreshLoading: "Chargement\u2026",
-      openOrder: "Ouvrir la commande",
-      viewTransactions: "Transactions",
-      delete: "Supprimer",
-      deleting: "Suppression...",
-    },
-    filters: {
-      searchLabel: "Rechercher",
-      searchPlaceholder:
-        "Code de commande ou description…",
-      orderStatusLabel: "Statut commande",
-      paymentStatusLabel: "Statut paiement",
-      sortLabel: "Trier par",
-      sortNewest: "Plus r\u00E9centes",
-      sortOldest: "Plus anciennes",
-      sortAmountDesc: "Montant d\u00E9croissant",
-      sortAmountAsc: "Montant croissant",
-      all: "Tous",
-      activeLabel: "Filtre(s) actif(s) :",
-      activeNone: "Aucun",
-      reset: "R\u00E9initialiser tous les filtres",
-      displayedCount: "{{count}} commande affich\u00E9e / {{total}}",
-      displayedCount_other: "{{count}} commandes affich\u00E9es / {{total}}",
-    },
-    form: {
-      title: "Nouvelle commande",
-      customerNoteLabel: "Note client (optionnel)",
-      customerNotePlaceholder:
-        "Informations particuli\u00E8res, adresse, consignes...",
-      addItemLabel: "Ajouter un article d\u00E8s la cr\u00E9ation",
-      productLabel: "Article (facultatif)",
-      productPlaceholder: "\u2014 S\u00E9lectionner \u2014",
-      quantityLabel: "Quantit\u00E9",
-      unitPriceLabel: "Prix unitaire (facultatif)",
-      unitPricePlaceholder: "Prix du catalogue par défaut",
-      submit: "Cr\u00E9er la commande",
-      submitting: "Cr\u00E9ation\u2026",
-    },
-    list: {
-      loading: "Chargement\u2026",
-      empty: "Aucune commande trouv\u00E9e.",
-      internalId: "ID interne : {{id}}",
-      updatedAt: "MAJ :",
-      customerLabel: "Client :",
-      noteLabel: "Note :",
-      amountLabel: "Montant",
-      orderStatusLabel: "Commande :",
-      paymentStatusLabel: "Paiement :",
-      orderNumber: "Commande #{{id}}",
-    },
-    alerts: {
-      loadError: "Erreur lors du chargement des commandes.",
-      createSuccess: "Commande cr\u00E9\u00E9e avec succ\u00E8s.",
-      createError: "Erreur lors de la cr\u00E9ation de la commande.",
-      deleteSuccess: "Commande supprim\u00E9e avec succ\u00E8s.",
-      deleteError: "Erreur lors de la suppression de la commande.",
-    },
-    status: {
-      created: "Cr\u00E9\u00E9e",
-      processing: "En traitement",
-      shipped: "Exp\u00E9di\u00E9e",
-      delivered: "Livr\u00E9e",
-      cancelled: "Annul\u00E9e",
-      refunded: "Rembours\u00E9e",
-      paid: "Pay\u00E9e",
-    },
-    payment: {
-      unpaid: "Non pay\u00E9e",
-      partial: "Partielle",
-      paid: "Pay\u00E9e",
-      refunded: "Rembours\u00E9e",
-    },
-  },
+  orders,
   orderDetail,
   orderTransactions: {
     title: "Transactions de la commande #{{id}}",
@@ -512,87 +434,7 @@ const fr = {
       deleting: "Suppression...",
     },
   },
-  transactionsPage: {
-    loading: "Chargement des transactions\u2026",
-    header: {
-      title: "Gestion des transactions",
-      subtitle:
-        "Centralisation compl\u00E8te des op\u00E9rations financi\u00E8res (services, commandes, projets).",
-      count: "{{count}} transaction",
-      count_other: "{{count}} transactions",
-    },
-    buttons: {
-      hideForm: "Masquer le formulaire",
-      newTransaction: "Nouvelle transaction",
-      refresh: "Rafra\u00EEchir",
-      refreshLoading: "Chargement\u2026",
-    },
-    filters: {
-      searchLabel: "Recherche",
-      searchPlaceholder: "Type, service, commande, projet\u2026",
-      typeLabel: "Type",
-      typeAll: "Tous",
-      paymentLabel: "Paiement",
-      paymentPlaceholder: "M\u00E9thode de paiement",
-      serviceLabel: "Service",
-      serviceAll: "Tous",
-      sortLabel: "Tri",
-      sortNewest: "Plus r\u00E9centes",
-      sortOldest: "Plus anciennes",
-      sortAmountDesc: "Montant \u2193",
-      sortAmountAsc: "Montant \u2191",
-      results: "{{count}} r\u00E9sultat",
-      results_other: "{{count}} r\u00E9sultats",
-      reset: "R\u00E9initialiser",
-    },
-    form: {
-      quickHint: "Commencez par le type, le montant et le service concerné. Les autres informations sont facultatives.",
-      advancedDetails: "Ajouter des détails et justificatifs (facultatif)",
-      amountPlaceholder: "Montant",
-      paymentPlaceholder: "M\u00E9thode de paiement",
-      servicePlaceholder: "\u2014 Aucun service \u2014",
-      taskPlaceholder: "\u2014 Aucune t\u00E2che \u2014",
-      taskFallback: "T\u00E2che #{{id}}",
-      projectIdPlaceholder: "ID Projet",
-      orderIdPlaceholder: "ID Commande",
-      descriptionPlaceholder: "Description",
-      saving: "Enregistrement\u2026",
-      save: "Enregistrer",
-    },
-    list: {
-      loading: "Chargement\u2026",
-      empty: "Aucune transaction.",
-      proofAlt: "Preuve",
-      proofImage: "IMAGE",
-      proofPdf: "PDF",
-      proofFile: "FICHIER",
-      pdfLabel: "PDF",
-      fileLabel: "FICHIER",
-      attachmentFallback: "Pi\u00E8ce jointe",
-      descriptionFallback: "\u2014",
-      orderLabel: "Commande {{code}}",
-      orderFallbackId: "#{{id}}",
-      projectLabel: "Projet {{title}}",
-      projectFallbackId: "#{{id}}",
-      paymentLabel: "Paiement",
-      byLine: "Par {{name}} \u2022 {{date}}",
-      delete: "Supprimer",
-      deleting: "Suppression...",
-    },
-    pagination: {
-      showing: "Affichage {{from}}\u2013{{to}} sur {{total}}",
-      prev: "Pr\u00E9c\u00E9dent",
-      next: "Suivant",
-      perPage: "Par page",
-    },
-    alerts: {
-      loadError: "Erreur lors du chargement des transactions.",
-      createSuccess: "Transaction ajout\u00E9e.",
-      createError: "Erreur lors de l’ajout de la transaction.",
-      deleteSuccess: "Transaction supprim\u00E9e.",
-      deleteError: "Erreur lors de la suppression de la transaction.",
-    },
-  },
+  transactionsPage,
   serviceTransactions: {
     loading: "Chargement des transactions du service\u2026",
     unauthenticated: "Utilisateur non authentifi\u00E9.",
@@ -1557,79 +1399,7 @@ const fr = {
     },
   },
   privacyPage,
-  termsPage: {
-    seo: {
-      title: "Conditions d’utilisation",
-      description:
-        "D\u00E9couvrez les conditions d’utilisation de Teranga : r\u00E8gles, responsabilit\u00E9s et fonctionnement de la plateforme d\u00E9di\u00E9e \u00E0 la diaspora.",
-    },
-    kicker: "Cadre d’utilisation",
-    title: "Conditions g\u00E9n\u00E9rales d’utilisation",
-    intro:
-      "Les pr\u00E9sentes Conditions G\u00E9n\u00E9rales d’Utilisation (CGU) encadrent l’acc\u00E8s et l’utilisation de l’application Teranga par ses membres.",
-    subtitle:
-      "Un cadre commun pour garantir un usage responsable, transparent et s\u00E9curis\u00E9 de la plateforme.",
-    summary: {
-      title: "Points cl\u00E9s",
-      subtitle:
-        "Ces rep\u00E8res facilitent la lecture avant de consulter le texte complet des conditions.",
-      cards: {
-        commitments: {
-          title: "Engagements utilisateur",
-          description:
-            "Chaque utilisateur s’engage \u00E0 fournir des informations exactes et \u00E0 utiliser la plateforme de bonne foi.",
-        },
-        security: {
-          title: "Protection du compte",
-          description:
-            "La confidentialit\u00E9 des identifiants reste sous votre responsabilit\u00E9 pour prot\u00E9ger vos op\u00E9rations.",
-        },
-        suspension: {
-          title: "Mesures en cas d’abus",
-          description:
-            "La plateforme peut suspendre un compte en cas de fraude ou de non-respect des r\u00E8gles.",
-        },
-      },
-    },
-    quickLinks: {
-      title: "Pages associ\u00E9es",
-      security: "Ouvrir la page S\u00E9curit\u00E9 du compte",
-      privacy: "Consulter la politique de confidentialit\u00E9",
-      support: "Acc\u00E9der \u00E0 la page Aide & Support",
-    },
-    sections: {
-      purpose: {
-        title: "1. Objet",
-        details:
-          "Teranga permet aux membres de la diaspora de suivre leurs biens, projets, services et transactions \u00E0 distance en toute transparence.",
-      },
-      usage: {
-        title: "2. Utilisation de l’application",
-        items: {
-          accurateInfo:
-            "L’utilisateur s’engage \u00E0 fournir des informations exactes.",
-          accountSecurity:
-            "Il est responsable de la confidentialit\u00E9 de son compte.",
-          fraud: "Tout usage frauduleux entra\u00EEne la suspension du compte.",
-        },
-      },
-      agents: {
-        title: "3. Agents & responsabilit\u00E9s",
-        details:
-          "Les agents effectuent les services sur la base des demandes des clients et rendent compte via l’application (preuves, documents, rapports).",
-      },
-      suspension: {
-        title: "4. Suspension / Suppression",
-        details:
-          "Teranga peut suspendre un compte en cas d’abus, fraude ou violation des r\u00E8gles.",
-      },
-      contact: {
-        title: "5. Contact",
-        details:
-          "Toute question peut \u00EAtre adress\u00E9e \u00E0 : <br/><strong>teranga.diaspora.platform@gmail.com</strong>",
-      },
-    },
-  },
+  termsPage,
   settingsPage: {
     kicker: "Configuration",
     title: "Param\u00E8tres du compte",
