@@ -1,0 +1,87 @@
+const productCatalogPage = {
+    loading: "Chargement du catalogue\u2026",
+    errors: {
+      load: "Impossible de charger les produits.",
+    },
+    error: {
+      title: "Une erreur est survenue",
+      subtitle:
+        "Veuillez r\u00E9essayer plus tard ou contacter le support si le probl\u00E8me persiste.",
+    },
+    empty: {
+      noProducts: "Aucun produit disponible pour le moment.",
+      noResults: "Aucun produit ne correspond \u00E0 ces crit\u00E8res.",
+    },
+    header: {
+      kicker: "Boutique Teranga",
+      title: "Catalogue des produits",
+      subtitle:
+        "Explorez et commandez rapidement des produits disponibles depuis votre espace Teranga.",
+      count: "{{count}} r\u00E9sultat sur {{total}}",
+      count_other: "{{count}} r\u00E9sultats sur {{total}}",
+      filtersHint: "Filtrez par cat\u00E9gorie, prix ou nom de produit.",
+    },
+    filters: {
+      searchLabel: "Rechercher",
+      searchPlaceholder: "Nom, description, cat\u00E9gorie, #id\u2026",
+      categoryLabel: "Cat\u00E9gorie",
+      categoryAll: "Toutes les cat\u00E9gories",
+      priceMinLabel: "Prix min",
+      priceMinPlaceholder: "Min",
+      priceMaxLabel: "Prix max",
+      priceMaxPlaceholder: "Max",
+      reset: "R\u00E9initialiser",
+      sortLabel: "Trier par",
+      sortDefault: "Recommand\u00E9",
+      sortPriceAsc: "Prix croissant",
+      sortPriceDesc: "Prix d\u00E9croissant",
+      sortNameAsc: "Nom A \u2192 Z",
+      sortNameDesc: "Nom Z \u2192 A",
+      sortStockDesc: "Stock le plus \u00E9lev\u00E9",
+    },
+    card: {
+      viewImagesAria: "Voir images de {{name}}",
+      zoomHint: "Cliquer pour agrandir",
+      photoCount: "{{count}} photo",
+      photoCount_other: "{{count}} photos",
+      noImage: "Aucun visuel",
+      refLabel: "R\u00E9f.",
+      noDescription: "Aucune description.",
+      priceLabel: "Prix",
+      stockLabel: "Stock",
+      stockAvailable: "{{count}} dispo",
+      stockAvailable_other: "{{count}} dispo",
+      stockOut: "Rupture",
+      order: "Commander",
+    },
+    alerts: {
+      loginRequired: "Vous devez \u00EAtre connect\u00E9 pour commander.",
+      adminBlocked: "Les administrateurs ne passent pas de commandes ici.",
+      invalidQuantity: "Veuillez saisir une quantit\u00E9 valide (au moins 1).",
+      outOfStock:
+        "Ce produit est actuellement en rupture de stock. Merci de contacter le service client pour plus d’informations.",
+      overStock:
+        "La quantit\u00E9 demand\u00E9e ({{requested}}) d\u00E9passe le stock disponible ({{available}}).\\n\\nMerci de contacter le service client pour ajuster votre commande ou organiser une commande sp\u00E9ciale.",
+      orderSuccess: "Commande cr\u00E9\u00E9e pour {{quantity}} \u00D7 {{name}}",
+      orderError: "Erreur lors de la cr\u00E9ation de la commande.",
+    },
+    order: {
+      close: "Fermer",
+      title: "Commander {{name}}",
+      unit: "/ unit\u00E9",
+      quantityLabel: "Quantit\u00E9",
+      cancel: "Annuler",
+      confirm: "Confirmer",
+      customerNote: "Commande de {{quantity}} x {{name}}",
+    },
+    categoryFallback: "Cat\u00E9gorie #{{id}}",
+    lightbox: {
+      ariaLabel: "Aper\u00E7u des images {{name}}",
+      close: "Fermer",
+      prev: "Image pr\u00E9c\u00E9dente",
+      next: "Image suivante",
+      imageAlt: "Image {{index}}",
+      thumbAlt: "Miniature {{index}}",
+    },
+  };
+export default productCatalogPage;
