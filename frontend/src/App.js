@@ -22,12 +22,11 @@ import { getAnalyticsConsent, loadAnalytics } from './utils/analytics';
 import { installGlobalErrorHandlers } from './utils/errorReporter';
 import { scheduleIdleRoutePreload } from './utils/routePreload';
 import { PUBLIC_HOME_SEO_FR } from './utils/publicSeo';
-import { getToken, getLocalUser, hasSessionHint, me } from './services/auth';
+import { getLocalUser } from './services/auth';
 import { GEO_SELECTION_CHANGED_EVENT } from './services/geo';
-import { normalizeRole } from './utils/role'; // ensure roles are canonical (admin/agent/client)
+import { normalizeRole } from './utils/role';
 import { buildAuthFeedbackState } from './utils/authFeedback';
-import { loginDestination } from './utils/loginDestination';
-import { isCookieAuthMode } from './config/authStorage';
+import { getSession, RequireAuth, RequireRole, PublicOnly } from './routeGuards';
 
 // Contexte: routage et guardes d'acces.
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -207,115 +206,6 @@ function getLikelyNextPaths(pathname, hasSession, role) {
     '/dossiers',
     '/settings',
   ];
-}
-
-// ============================================================================
-// Contexte: routage et guardes d'acces.
-// Contexte: routage et guardes d'acces.
-//   Un MASTER = admin + (countryId || regionId)
-// Contexte: routage et guardes d'acces.
-// ============================================================================
-function getSession() {
-  const token = getToken();
-  const user = getLocalUser();
-
- // Contexte: routage et guardes d'acces.
-  const hasSession = isCookieAuthMode()
-    ? Boolean(user) || hasSessionHint()
-    : Boolean(token);
-
-  const role = normalizeRole(user?.role);
-  const isAdmin = role === 'admin';
-  const isAgent = role === 'agent';
-  const isClient = role === 'client';
-
-  const isMaster = Boolean(isAdmin && (user?.countryId || user?.regionId));
-
-  return { token, user, hasSession, role, isAdmin, isAgent, isClient, isMaster };
-}
-
-// ============================================================================
-// Contexte: routage et guardes d'acces.
-// ============================================================================
-function RequireAuth({ children }) {
-  const location = useLocation();
-  const { hasSession } = getSession();
-
-  if (!hasSession) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
-  }
-  return children;
-}
-
-/**
- * RequireRole:
- * Contexte: routage et guardes d'acces.
- * - IMPORTANT: un MASTER doit passer comme "admin"
- *   => allow=['admin'] reste correct
- */
-function RequireRole({ allow = [], children }) {
-  const location = useLocation();
-  const { hasSession, role } = getSession();
-
-  if (!hasSession) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
-  }
-
- // Contexte: routage et guardes d'acces.
-  if (allow.length === 0) return children;
-
-  const normalizedAllow = Array.isArray(allow)
-    ? allow.map((r) => normalizeRole(r))
-    : [];
-
-  if (normalizedAllow.includes(role)) {
-    return children;
-  }
-
-  return <Navigate to="/operations" replace />;
-}
-
-function PublicOnly({ children }) {
-  const location = useLocation();
-  const { token, user, hasSession } = getSession();
-  const userKey = user?.id || user?.email || '';
-  const sessionKey = isCookieAuthMode() ? (userKey || 'cookie') : (token || '');
-  const [checked, setChecked] = useState(() => !hasSession);
-  const [allow, setAllow] = useState(() => !hasSession);
-
-  useEffect(() => {
-    let active = true;
-
-    async function check() {
-      if (!sessionKey) {
-        if (active) {
-          setAllow(true);
-          setChecked(true);
-        }
-        return;
-      }
-
-      try {
-        const res = await me();
-        if (!active) return;
-        const isAuthed = Boolean(res?.user) && !res?.offline;
-        setAllow(!isAuthed);
-      } catch {
-        if (active) setAllow(true);
-      } finally {
-        if (active) setChecked(true);
-      }
-    }
-
-    check();
-    return () => {
-      active = false;
-    };
-  }, [sessionKey]);
-
-  if (!checked) return null;
-  if (!allow) return <Navigate to={loginDestination(location.state?.from)} replace />;
-  return children;
 }
 
 // ============================================================================
