@@ -1,0 +1,120 @@
+const dashboard = {
+    loading: "Chargement du tableau de bord...",
+    greeting: "Bonjour, {{name}}",
+    profileCompletion: {
+      title: "Finalisez votre profil",
+      description: "Ajoutez vos informations principales pour une expérience plus fluide.",
+      cta: "Compléter le profil",
+    },
+    roleLabel: "Rôle :",
+    provider: {
+      greeting: "Bonjour, {{name}}",
+      subtitle: "Voici un aperçu de vos courses Taxi.",
+      totalLabel: "Courses au total",
+      activeLabel: "En cours",
+      completedLabel: "Terminees",
+      cta: "Voir mes courses",
+    },
+    careFallbackName: "Nous",
+    careLine: "{{firstName}}, nous veillons sur tout ce qui compte pour vous.",
+    balance: {
+      global: "Solde global",
+      scope: "Solde de votre périmètre",
+      positive: "Positif",
+      negative: "Négatif",
+      descScope: "Synthèse de vos revenus et dépenses sur votre pays ou région.",
+      descGlobal:
+        "Synthèse de vos revenus et dépenses sur l’ensemble de vos opérations.",
+    },
+    contactBar: {
+      badge: "WhatsApp Business",
+      title: "Canal de contact direct",
+      subtitle:
+        "Notre équipe vous répond rapidement via WhatsApp ou email.",
+      whatsappCta: "Contacter sur WhatsApp",
+      emailCta: "Envoyer un email",
+      whatsappPrefill: "Bonjour Teranga, je souhaite avoir une assistance.",
+    },
+    quickView: {
+      title: "Vue rapide",
+      subtitle:
+        "Un aperçu clair de vos services, activités et flux financiers.",
+    },
+    stats: {
+      totalServices: "Services totaux",
+      activeServices: "Services actifs",
+      transactions: "Transactions",
+      currentBalance: "Solde actuel",
+    },
+    finance: {
+      title: "Vue détaillée des finances",
+      subtitle: "Basée sur vos transactions et opérations déclarées.",
+    },
+    modules: {
+      title: "Vue globale de vos opérations",
+      subtitle: "Biens, tâches, projets et commandes en un coup d’oeil.",
+      properties: "Biens",
+      tasks: "Tâches",
+      projects: "Projets",
+      orders: "Commandes",
+      counts: {
+        property: "{{count}} bien",
+        property_other: "{{count}} biens",
+        task: "{{count}} tâche",
+        task_other: "{{count}} tâches",
+        project: "{{count}} projet",
+        project_other: "{{count}} projets",
+        order: "{{count}} commande",
+        order_other: "{{count}} commandes",
+      },
+      items: {
+        active: "Actifs",
+        created: "Créées",
+        inProgress: "En cours",
+        completed: "Terminées",
+        validated: "Validées",
+        open: "En cours",
+        paid: "Payées",
+      },
+    },
+    summary: {
+      title: "Synthèse financière rapide",
+      revenue: "Revenus",
+      expense: "Dépenses",
+      net: "Solde net",
+      note:
+        "Pour plus de détails, consultez le tableau financier complet dans la section Finances.",
+    },
+    quickAccess: {
+      title: "Accès rapides",
+      subtitle:
+        "Accédez en un clic aux sections clés de votre espace Teranga selon votre rôle.",
+      admin: {
+        services: "Services clients",
+        adminServices: "Gestion services",
+        users: "Utilisateurs",
+        agents: "Agents",
+        providers: "Prestataires",
+        properties: "Biens",
+        projects: "Projets",
+        orders: "Commandes",
+        transactions: "Transactions",
+        finance: "Finances",
+      },
+      client: {
+        services: "Mes services",
+        properties: "Mes biens",
+        projects: "Mes projets",
+        orders: "Mes commandes",
+        transactions: "Mes transactions",
+        finance: "Mes finances",
+      },
+      agent: {
+        assignedServices: "Services assignés",
+        tasks: "Mes tâches",
+        transactions: "Mes transactions",
+        finance: "Mes finances",
+      },
+    },
+  };
+export default dashboard;
