@@ -8,9 +8,6 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { me, logout, getLocalUser, getToken, hasSessionHint } from "../services/auth";
 import { normalizeRole } from "../utils/roles";
 import { useTranslation } from "react-i18next";
-import {
-  getNotificationSummary,
-} from "../services/notifications";
 
 import {
   X,
@@ -56,21 +53,10 @@ import TopbarAccountMenu from "./TopbarAccountMenu";
 import { preloadRoute } from "../utils/routePreload";
 import { buildAuthFeedbackState } from "../utils/authFeedback";
 import useFocusTrap from "../hooks/useFocusTrap";
+import useNotificationSummaryPolling from "../hooks/useNotificationSummaryPolling";
 import { isCookieAuthMode } from "../config/authStorage";
 
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
-const NOTIFICATION_SUMMARY_POLL_MS = (() => {
-  const raw = Number.parseInt(
-    String(process.env.REACT_APP_NOTIFICATION_SUMMARY_POLL_MS || ""),
-    10
-  );
-  if (!Number.isFinite(raw) || raw < 15000) return 60000;
-  return raw;
-})();
-
-function isDocumentVisible() {
-  return typeof document === "undefined" || document.visibilityState === "visible";
-}
 
 /* ============================================================================ */
 /* LINKS */
@@ -443,50 +429,10 @@ function NavBar() {
     containerRef: mobileMorePanelRef,
     onEscape: () => setOpenMore(false),
   });
-  const [notificationSummary, setNotificationSummary] = useState({
-    unread: 0,
-    byProgress: {},
+  const { unreadCount } = useNotificationSummaryPolling({
+    user,
+    routeKey: location.pathname,
   });
-  const notificationRequestId = useRef(0);
-  const notificationMounted = useRef(false);
-  const unreadCount = notificationSummary?.unread || 0;
-
-  const loadNotificationSummary = useCallback(async (options = {}) => {
-    const requestId = ++notificationRequestId.current;
-    const hasSession = isCookieAuthMode()
-      ? Boolean(getLocalUser()) || hasSessionHint()
-      : Boolean(getToken());
-    if (!user || !hasSession) {
-      if (notificationMounted.current) setNotificationSummary({ unread: 0, byProgress: {} });
-      return;
-    }
-    try {
-      const data = await getNotificationSummary(options);
-      if (!notificationMounted.current || requestId !== notificationRequestId.current) return;
-      setNotificationSummary({
-        unread: data?.unread ?? 0,
-        byProgress: data?.byProgress || {},
-      });
-    } catch (e) {
-      const status = e?.response?.status;
-      const isTimeout = e?.code === "ECONNABORTED";
-      const isNetwork = !e?.response;
-      if (status !== 401 && !isTimeout && !isNetwork) {
-        console.error("NavBar notifications summary error:", e);
-      }
-      if (notificationMounted.current && requestId === notificationRequestId.current) {
-        setNotificationSummary((prev) => prev || { unread: 0, byProgress: {} });
-      }
-    }
-  }, [user]);
-
-  useEffect(() => {
-    notificationMounted.current = true;
-    return () => {
-      notificationMounted.current = false;
-      notificationRequestId.current += 1;
-    };
-  }, []);
 
   /* LOAD USER (unchanged logic) */
   useEffect(() => {
@@ -545,46 +491,6 @@ function NavBar() {
     window.addEventListener("teranga_auth_changed", onAuthChanged);
     return () => window.removeEventListener("teranga_auth_changed", onAuthChanged);
   }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    loadNotificationSummary();
-  }, [user, location.pathname, loadNotificationSummary]);
-
-  useEffect(() => {
-    if (!user) return;
-    function refreshIfVisible() {
-      if (!isDocumentVisible()) return;
-      loadNotificationSummary();
-    }
-
-    const interval = setInterval(refreshIfVisible, NOTIFICATION_SUMMARY_POLL_MS);
-
-    if (typeof window !== "undefined") {
-      window.addEventListener("focus", refreshIfVisible);
-    }
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", refreshIfVisible);
-    }
-
-    return () => {
-      clearInterval(interval);
-      if (typeof window !== "undefined") {
-        window.removeEventListener("focus", refreshIfVisible);
-      }
-      if (typeof document !== "undefined") {
-        document.removeEventListener("visibilitychange", refreshIfVisible);
-      }
-    };
-  }, [user, loadNotificationSummary]);
-
-  useEffect(() => {
-    function onRefresh() {
-      loadNotificationSummary({ force: true });
-    }
-    window.addEventListener("notifications:refresh", onRefresh);
-    return () => window.removeEventListener("notifications:refresh", onRefresh);
-  }, [loadNotificationSummary]);
 
   // Close panels on route change
   useEffect(() => {

@@ -13,15 +13,9 @@ import { createUser } from "../services/users";
 import { me } from "../services/auth";
 import { normalizeRole } from "../utils/role";
 import { useGeo } from "../contexts/GeoContext";
-import {
-  getCountries,
-  updateCountry,
-  deleteCountry,
-} from "../services/countries";
-import { getRegions, updateRegion, deleteRegion } from "../services/regions";
 import { notify } from '../utils/notify';
-import { useDeleteConfirm } from "../hooks/useDeleteConfirm";
-import { confirmAction } from "../utils/confirm";
+import useCountryDirectory from "../hooks/useCountryDirectory";
+import useRegionDirectory from "../hooks/useRegionDirectory";
 import {
   AdminActionsRow,
   AdminPanelCard,
@@ -31,7 +25,6 @@ import {
 
 export default function AdminOnboardingPage() {
   const { t } = useTranslation();
-  const { confirmDeleteNamed } = useDeleteConfirm();
   const [step, setStep] = useState(1);
 
  // Auth guard state
@@ -71,29 +64,46 @@ export default function AdminOnboardingPage() {
   const [loadingCountry, setLoadingCountry] = useState(false);
   const [loadingRegion, setLoadingRegion] = useState(false);
   const [loadingMaster, setLoadingMaster] = useState(false);
-  const [loadingCountries, setLoadingCountries] = useState(false);
-  const [loadingRegions, setLoadingRegions] = useState(false);
 
-  // Admin listing + edit/delete
-  const [countries, setCountries] = useState([]);
-  const [regions, setRegions] = useState([]);
-  const [editingCountryId, setEditingCountryId] = useState(null);
-  const [editingRegionId, setEditingRegionId] = useState(null);
-  const [countryDraft, setCountryDraft] = useState({
-    name: "",
-    isoCode: "",
-    currency: "",
-    defaultLanguage: "",
-    timezone: "",
-    isActive: true,
-    contactPhone: "",
+  // Admin listing + edit/delete (regions avant countries : countries a besoin de
+  // regionDirectory.loadRegions pour recharger les deux listes apres une suppression de pays)
+  const {
+    regions,
+    loadingRegions,
+    editingRegionId,
+    setEditingRegionId,
+    regionDraft,
+    setRegionDraft,
+    loadRegions,
+    startEditRegion,
+    saveRegionEdit,
+    handleDeleteRegion,
+  } = useRegionDirectory({
+    onDeleted: (regionId) => {
+      setRegionsCreated((prev) => prev.filter((r) => r.id !== regionId));
+    },
   });
-  const [regionDraft, setRegionDraft] = useState({
-    name: "",
-    code: "",
-    timezone: "",
-    isActive: true,
-    contactPhone: "",
+
+  const {
+    countries,
+    loadingCountries,
+    editingCountryId,
+    setEditingCountryId,
+    countryDraft,
+    setCountryDraft,
+    countryLookup,
+    loadCountries,
+    startEditCountry,
+    saveCountryEdit,
+    handleDeleteCountry,
+  } = useCountryDirectory({
+    loadRegions,
+    onDeleted: (countryId) => {
+      if (createdCountry?.id === countryId) {
+        setCreatedCountry(null);
+        setStep(1);
+      }
+    },
   });
 
   // ========================================================================
@@ -143,6 +153,7 @@ export default function AdminOnboardingPage() {
     if (!isAllowed) return;
     loadCountries();
     loadRegions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAllowed]);
 
   // ========================================================================
@@ -183,215 +194,6 @@ export default function AdminOnboardingPage() {
 
     return true;
   }, [masterForm, createdCountry]);
-
-  const countryLookup = useMemo(() => {
-    const map = new Map();
-    countries.forEach((c) => map.set(String(c.id), c));
-    return map;
-  }, [countries]);
-
-  function isUsersDependencyConflict(err) {
-    const status = err?.response?.status;
-    const message = String(err?.response?.data?.error || "").toLowerCase();
-    return status === 409 && (message.includes("utilisateurs") || message.includes("users"));
-  }
-
-  async function confirmForceDelete(scope, name) {
-    if (scope === "country") {
-      return confirmAction({
-        message: `Le pays "${name}" est encore lie a des utilisateurs. Forcer la suppression va detacher les utilisateurs non-admin de ce pays. Continuer ?`,
-        danger: true,
-      });
-    }
-
-    return confirmAction({
-      message: `La region "${name}" est encore liee a des utilisateurs. Forcer la suppression va detacher ces utilisateurs de la region. Continuer ?`,
-      danger: true,
-    });
-  }
-
-  async function loadCountries() {
-    setLoadingCountries(true);
-    try {
-      const list = await getCountries({ includeInactive: true });
-      setCountries(list);
-    } catch (e) {
-      console.error("AdminOnboardingPage load countries error:", e);
-    } finally {
-      setLoadingCountries(false);
-    }
-  }
-
-  async function loadRegions() {
-    setLoadingRegions(true);
-    try {
-      const list = await getRegions({
-        includeInactive: true,
-        includeCountry: true,
-      });
-      setRegions(list);
-    } catch (e) {
-      console.error("AdminOnboardingPage load regions error:", e);
-    } finally {
-      setLoadingRegions(false);
-    }
-  }
-
-  function startEditCountry(country) {
-    setEditingCountryId(country.id);
-    setCountryDraft({
-      name: country.name || "",
-      isoCode: country.isoCode || "",
-      currency: country.currency || "",
-      defaultLanguage: country.defaultLanguage || "",
-      timezone: country.timezone || "",
-      isActive: Boolean(country.isActive),
-      contactPhone: country.contactPhone || "",
-    });
-  }
-
-  async function saveCountryEdit() {
-    if (!editingCountryId) return;
-    const original = countryLookup.get(String(editingCountryId));
-    const trimmedName = countryDraft.name.trim();
-    const trimmedIso = countryDraft.isoCode.trim().toUpperCase();
-    const normalizedCurrency = countryDraft.currency.trim().toUpperCase();
-    const normalizedLanguage = countryDraft.defaultLanguage.trim().toLowerCase();
-    const normalizedTimezone = countryDraft.timezone.trim();
-    const activating = countryDraft.isActive && !original?.isActive;
-
-    if (trimmedName.length < 2 || !/^[A-Z]{2}$/.test(trimmedIso) ||
-      (normalizedCurrency && !/^[A-Z]{3}$/.test(normalizedCurrency)) ||
-      (normalizedLanguage && !/^[a-z]{2,3}(-[a-z]{2})?$/.test(normalizedLanguage)) ||
-      (activating && (!normalizedCurrency || !normalizedLanguage || !normalizedTimezone))) {
-      notify(t("adminOnboardingPage.errors.countryEditValidation"));
-      return;
-    }
-
-    try {
-      const payload = {
-        name: trimmedName,
-        isoCode: trimmedIso,
-        contactPhone: countryDraft.contactPhone.trim(),
-      };
-      if (normalizedCurrency && normalizedCurrency !== original?.currency) payload.currency = normalizedCurrency;
-      if (normalizedLanguage && normalizedLanguage !== original?.defaultLanguage) payload.defaultLanguage = normalizedLanguage;
-      if (normalizedTimezone && normalizedTimezone !== original?.timezone) payload.timezone = normalizedTimezone;
-      if (countryDraft.isActive !== Boolean(original?.isActive)) payload.isActive = countryDraft.isActive;
-      await updateCountry(editingCountryId, payload);
-      setEditingCountryId(null);
-      await loadCountries();
-    } catch (err) {
-      const issues = err?.response?.data?.issues;
-      notify(Array.isArray(issues) && issues.length
-        ? issues.map((item) => item.message).join(" ")
-        : err?.response?.data?.error || t("adminOnboardingPage.errors.countryEdit"));
-    }
-  }
-
-  async function handleDeleteCountry(country) {
-    const confirmDelete = await confirmDeleteNamed("country", country.name);
-    if (!confirmDelete) return;
-
-    try {
-      await deleteCountry(country.id);
-      if (createdCountry?.id === country.id) {
-        setCreatedCountry(null);
-        setStep(1);
-      }
-      await loadCountries();
-      await loadRegions();
-    } catch (err) {
-      if (isUsersDependencyConflict(err)) {
-        const confirmForce = await confirmForceDelete("country", country.name);
-        if (!confirmForce) return;
-
-        try {
-          await deleteCountry(country.id, { force: true });
-          if (createdCountry?.id === country.id) {
-            setCreatedCountry(null);
-            setStep(1);
-          }
-          await loadCountries();
-          await loadRegions();
-          return;
-        } catch (forceErr) {
-          notify(
-            forceErr?.response?.data?.error ||
-              t("adminOnboardingPage.errors.countryDelete")
-          );
-          return;
-        }
-      }
-      notify(err?.response?.data?.error || t("adminOnboardingPage.errors.countryDelete"));
-    }
-  }
-
-  function startEditRegion(region) {
-    setEditingRegionId(region.id);
-    setRegionDraft({
-      name: region.name || "",
-      code: region.code || "",
-      timezone: region.timezone || "",
-      isActive: Boolean(region.isActive),
-      contactPhone: region.contactPhone || "",
-    });
-  }
-
-  async function saveRegionEdit() {
-    if (!editingRegionId) return;
-    const trimmedName = regionDraft.name.trim();
-    const trimmedCode = regionDraft.code.trim().toUpperCase();
-
-    if (trimmedName.length < 2) {
-      notify(t("adminOnboardingPage.errors.regionEditValidation"));
-      return;
-    }
-
-    try {
-      await updateRegion(editingRegionId, {
-        name: trimmedName,
-        code: trimmedCode || null,
-        timezone: regionDraft.timezone.trim() || null,
-        isActive: regionDraft.isActive,
-        contactPhone: regionDraft.contactPhone.trim(),
-      });
-      setEditingRegionId(null);
-      await loadRegions();
-    } catch (err) {
-      notify(err?.response?.data?.error || t("adminOnboardingPage.errors.regionEdit"));
-    }
-  }
-
-  async function handleDeleteRegion(region) {
-    const confirmDelete = await confirmDeleteNamed("region", region.name);
-    if (!confirmDelete) return;
-
-    try {
-      await deleteRegion(region.id);
-      setRegions((prev) => prev.filter((r) => r.id !== region.id));
-      setRegionsCreated((prev) => prev.filter((r) => r.id !== region.id));
-    } catch (err) {
-      if (isUsersDependencyConflict(err)) {
-        const confirmForce = await confirmForceDelete("region", region.name);
-        if (!confirmForce) return;
-
-        try {
-          await deleteRegion(region.id, { force: true });
-          setRegions((prev) => prev.filter((r) => r.id !== region.id));
-          setRegionsCreated((prev) => prev.filter((r) => r.id !== region.id));
-          return;
-        } catch (forceErr) {
-          notify(
-            forceErr?.response?.data?.error ||
-              t("adminOnboardingPage.errors.regionDelete")
-          );
-          return;
-        }
-      }
-      notify(err?.response?.data?.error || t("adminOnboardingPage.errors.regionDelete"));
-    }
-  }
 
   // ========================================================================
  // Etape 1: creer pays
