@@ -11,17 +11,12 @@ const {
   User,
   TradeCategory,
   Evidence,
-  Provider,
   Vehicle,
-  ExecutorLocation,
   Property,
-  sequelize,
 } = require('../../models');
 const { geocodeAddress, reverseGeocode, reverseGeocodeDetails } = require('../services/geocoding.service');
 const { estimateMission } = require('../services/priceEstimate.service');
 const { isServiceAvailable } = require('../services/localCatalog.service');
-const { findEligibleVehicleForProvider } = require('../services/mobilityCompliance.service');
-const { upsertProviderLiveLocation } = require('../services/providerPresence.service');
 const { getMissionStartCode } = require('../services/missionSafety.service');
 const {
   transitionMissionStatus,
@@ -50,6 +45,11 @@ const {
   createOrReuseLogisticsRequest,
 } = require('../services/missionLogisticsRequest.service');
 const { resolveMineMissionsWhere } = require('../services/missionMineQuery.service');
+const { acceptMissionOffer, declineMissionOffer } = require('../services/missionOfferResponse.service');
+const {
+  resolveExecutorForLocationPing,
+  recordExecutorLocationPing,
+} = require('../services/missionExecutorLocation.service');
 const { createHash } = require('crypto');
 
 function missionRequestHash(body) {
@@ -104,10 +104,6 @@ const MISSION_STATUS_LABELS = {
 // §1.1). Même mécanisme de capture/dispatch pour les deux, seul le libellé change côté client.
 const PICKUP_REQUIRED_SLUGS = ['livraison', 'mobilite'];
 exports.PICKUP_REQUIRED_SLUGS = PICKUP_REQUIRED_SLUGS;
-
-async function findProviderForUser(userId) {
-  return Provider.findOne({ where: { userId } });
-}
 
 async function resolveTradeCategory(executionType, tradeCategoryId) {
   if (executionType !== 'provider') return null;
@@ -668,57 +664,15 @@ exports.accept = async (req, res, next) => {
     const service = await Service.findByPk(req.params.id);
     if (!service) return res.status(404).json({ error: 'Mission introuvable' });
 
-    const provider = await findProviderForUser(req.user.id);
-    if (!provider || String(service.providerId) !== String(provider.id)) {
-      return res.status(403).json({ error: 'Accès interdit' });
-    }
-    if (provider.status !== 'active') {
-      return res.status(400).json({ error: "Le chauffeur n'est plus actif" });
-    }
-    if (!service.acceptanceDeadlineAt) {
-      return res.status(400).json({ error: 'Aucune acceptation en attente pour cette mission' });
-    }
-
-    const tradeCategory = service.tradeCategoryId
-      ? await TradeCategory.findByPk(service.tradeCategoryId, { attributes: ['slug'] })
-      : null;
-    if (tradeCategory?.slug === 'mobilite') {
-      if (!service.vehicleId) {
-        return res.status(400).json({ error: 'Aucun vehicule conforme attache a cette course' });
-      }
-      const eligibility = await findEligibleVehicleForProvider({
-        provider,
-        requestedVehicleType: service.requestedVehicleType || 'motorcycle',
-        vehicleId: service.vehicleId,
-      });
-      if (!eligibility.vehicle) {
-        const issues = [...eligibility.driverIssues, ...eligibility.vehicleIssues];
-        return res.status(400).json({
-          error: `La conformite doit etre retablie avant d'accepter : ${issues.join(', ')}`,
-          complianceIssues: issues,
-        });
-      }
-    }
-
-    const [accepted] = await Service.update(
-      { acceptanceDeadlineAt: null },
-      {
-        where: {
-          id: service.id,
-          providerId: provider.id,
-          missionStatus: 'ASSIGNED',
-          acceptanceDeadlineAt: { [Op.gte]: new Date() },
-        },
-      }
-    );
-    if (accepted !== 1) {
-      return res.status(409).json({
-        error: "L'offre a expire ou la course a deja change d'affectation",
-      });
-    }
-    await service.reload();
-    return res.status(200).json({ mission: service });
+    const updated = await acceptMissionOffer({ service, actor: req.user });
+    return res.status(200).json({ mission: updated });
   } catch (e) {
+    if (e.status) {
+      return res.status(e.status).json({
+        error: e.message,
+        ...(e.complianceIssues ? { complianceIssues: e.complianceIssues } : {}),
+      });
+    }
     return next(e);
   }
 };
@@ -729,23 +683,12 @@ exports.accept = async (req, res, next) => {
 ============================================================ */
 exports.decline = async (req, res, next) => {
   try {
-    const provider = await findProviderForUser(req.user.id);
-    if (!provider) return res.status(403).json({ error: 'Accès interdit' });
-    const updated = await sequelize.transaction(async transaction => {
-      const service = await Service.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
-      if (!service) throw Object.assign(new Error('Mission introuvable'), { status: 404 });
-      if (String(service.providerId) !== String(provider.id)) throw Object.assign(new Error('Accès interdit'), { status: 403 });
-      if (service.missionStatus !== 'ASSIGNED' || !service.acceptanceDeadlineAt || new Date(service.acceptanceDeadlineAt).getTime() < Date.now()) {
-        throw Object.assign(new Error('Cette offre a expiré ou a déjà reçu une réponse. Actualisez sa prise en charge.'), { status: 409 });
-      }
-      return transitionMissionStatus({
-        service, transaction,
-        toStatus: 'SEARCHING_EXECUTOR', actorType: 'provider', actorId: req.user.id,
-        extraFields: { providerId: null, vehicleId: null, acceptanceDeadlineAt: null },
-      });
+    const { updated, providerId } = await declineMissionOffer({
+      missionId: req.params.id,
+      actor: req.user,
     });
 
-    await releaseMobilityProviderIfEligible(provider.id);
+    await releaseMobilityProviderIfEligible(providerId);
 
     try {
       const masters = await getAdminRecipientIds({
@@ -872,48 +815,24 @@ exports.pingLocation = async (req, res, next) => {
       });
     }
 
-    let executorType = null;
-    let executorId = null;
-
-    if (req.user.role === 'agent') {
-      if (String(service.agentId) !== String(req.user.id)) {
-        return res.status(403).json({ error: 'Accès interdit' });
-      }
-      executorType = 'agent';
-      executorId = req.user.id;
-    } else if (req.user.role === 'provider') {
-      const provider = await findProviderForUser(req.user.id);
-      if (!provider || String(service.providerId) !== String(provider.id)) {
-        return res.status(403).json({ error: 'Accès interdit' });
-      }
-      executorType = 'provider';
-      executorId = provider.id;
-    } else {
-      return res.status(403).json({ error: 'Accès interdit' });
-    }
-
-    const location = await ExecutorLocation.create({
-      executorType,
-      executorId,
-      serviceId: service.id,
-      latitude,
-      longitude,
-      recordedAt: new Date(),
+    const { executorType, executorId } = await resolveExecutorForLocationPing({
+      service,
+      actor: req.user,
     });
 
-    if (executorType === 'provider' && service.vehicleId) {
-      await upsertProviderLiveLocation({
-        providerId: executorId,
-        vehicleId: service.vehicleId,
-        latitude,
-        longitude,
-        accuracyMeters,
-        headingDegrees,
-      });
-    }
+    const location = await recordExecutorLocationPing({
+      service,
+      executorType,
+      executorId,
+      latitude,
+      longitude,
+      accuracyMeters,
+      headingDegrees,
+    });
 
     return res.status(201).json({ message: 'Position enregistrée', location });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
