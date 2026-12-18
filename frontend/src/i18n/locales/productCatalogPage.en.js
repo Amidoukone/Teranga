@@ -1,0 +1,87 @@
+const productCatalogPage = {
+    loading: "Loading catalog…",
+    errors: {
+      load: "Unable to load products.",
+    },
+    error: {
+      title: "An error occurred",
+      subtitle:
+        "Please try again later or contact support if the issue persists.",
+    },
+    empty: {
+      noProducts: "No products available at the moment.",
+      noResults: "No products match these criteria.",
+    },
+    header: {
+      kicker: "Teranga Shop",
+      title: "Product catalog",
+      subtitle:
+        "Browse and quickly order products available from your Teranga space.",
+      count: "{{count}} result out of {{total}}",
+      count_other: "{{count}} results out of {{total}}",
+      filtersHint: "Filter by category, price, or product name.",
+    },
+    filters: {
+      searchLabel: "Search",
+      searchPlaceholder: "Name, description, category, #id…",
+      categoryLabel: "Category",
+      categoryAll: "All categories",
+      priceMinLabel: "Min price",
+      priceMinPlaceholder: "Min",
+      priceMaxLabel: "Max price",
+      priceMaxPlaceholder: "Max",
+      reset: "Reset",
+      sortLabel: "Sort by",
+      sortDefault: "Recommended",
+      sortPriceAsc: "Price low to high",
+      sortPriceDesc: "Price high to low",
+      sortNameAsc: "Name A → Z",
+      sortNameDesc: "Name Z → A",
+      sortStockDesc: "Highest stock",
+    },
+    card: {
+      viewImagesAria: "View images of {{name}}",
+      zoomHint: "Click to enlarge",
+      photoCount: "{{count}} photo",
+      photoCount_other: "{{count}} photos",
+      noImage: "No image",
+      refLabel: "Ref.",
+      noDescription: "No description.",
+      priceLabel: "Price",
+      stockLabel: "Stock",
+      stockAvailable: "{{count}} available",
+      stockAvailable_other: "{{count}} available",
+      stockOut: "Out of stock",
+      order: "Order",
+    },
+    alerts: {
+      loginRequired: "You must be signed in to place an order.",
+      adminBlocked: "Administrators cannot place orders here.",
+      invalidQuantity: "Please enter a valid quantity (at least 1).",
+      outOfStock:
+        "This product is currently out of stock. Please contact customer service for more information.",
+      overStock:
+        "The requested quantity ({{requested}}) exceeds available stock ({{available}}).\n\nPlease contact customer service to adjust your order or arrange a special order.",
+      orderSuccess: "Order created for {{quantity}} × {{name}}",
+      orderError: "Error creating the order.",
+    },
+    order: {
+      close: "Close",
+      title: "Order {{name}}",
+      unit: "/ unit",
+      quantityLabel: "Quantity",
+      cancel: "Cancel",
+      confirm: "Confirm",
+      customerNote: "Order of {{quantity}} x {{name}}",
+    },
+    categoryFallback: "Category #{{id}}",
+    lightbox: {
+      ariaLabel: "Image preview {{name}}",
+      close: "Close",
+      prev: "Previous image",
+      next: "Next image",
+      imageAlt: "Image {{index}}",
+      thumbAlt: "Thumbnail {{index}}",
+    },
+  };
+export default productCatalogPage;
