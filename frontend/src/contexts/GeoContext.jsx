@@ -8,11 +8,10 @@ const GeoContext = createContext(null);
 
 // GeoProvider delegue l'etat d'authentification (user/token/role/scope admin) a
 // AuthContext : il ne gere plus que la selection geographique (pays/region) et
-// le chargement des listes pays/region qui en dependent. `useGeo()` garde la
-// meme forme de retour (user/isAuthenticated inclus) pour ne pas casser les ~28
-// consommateurs existants, mais une vraie reduction des re-renders demanderait
-// de migrer ces consommateurs vers useAuth()/useGeo() separement (non fait ici,
-// cf. docs/AUDIT_GLOBAL_SECURITE_ARCHITECTURE_2026-12-06.md).
+// le chargement des listes pays/region qui en dependent. useGeo() n'expose plus
+// que les champs geo reels (les consommateurs lisent user/isAuthenticated/
+// scopedCountryId/scopedRegionId/isScopedAdmin via useAuth() depuis la
+// migration P2-6, cf. docs/AUDIT_GLOBAL_SECURITE_ARCHITECTURE_2026-12-06.md).
 export function GeoProvider({ children }) {
   const { user, isAuthenticated, isAdmin, isScopedAdmin, scopedCountryId, scopedRegionId } = useAuth();
   const initial = getGeoSelection();
@@ -145,38 +144,28 @@ export function GeoProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      user,
-      isAuthenticated,
       countryId,
       regionId,
       countries,
       regions,
-      scopedCountryId,
-      scopedRegionId,
       setCountry,
       setRegion,
       loading,
       canSelect,
-      isScopedAdmin,
       geoError,
       retryGeo,
     }),
     [
-      user,
-      isAuthenticated,
       countryId,
       regionId,
       countries,
       regions,
-      scopedCountryId,
-      scopedRegionId,
       setCountry,
       setRegion,
       loading,
       canSelect,
       geoError,
       retryGeo,
-      isScopedAdmin,
     ]
   );
 
