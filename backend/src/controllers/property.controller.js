@@ -1,7 +1,6 @@
 'use strict';
 
 const { Property, User } = require('../../models');
-const { Op } = require('sequelize');
 const { geocodeAddress } = require('../services/geocoding.service');
 
 const {
@@ -12,7 +11,6 @@ const {
 
 // ✅ GeoScope (strict + admin global)
 const {
-  applyGeoScopeForModel,
   canAccessGeoResource,
   isGlobalAdmin,
 } = require('../utils/geoScope');
@@ -28,6 +26,10 @@ const {
   resolvePropertyGeoScope,
   resolvePropertyUpdateGeoScope,
 } = require('../services/propertyOwnership.service');
+const {
+  resolvePropertyListWhere,
+  resolvePropertyListByClientWhere,
+} = require('../services/propertyListQuery.service');
 
 /* ============================================================
    Helpers utilitaires
@@ -106,60 +108,13 @@ exports.detail = async (req, res, next) => {
 exports.list = async (req, res, next) => {
   try {
     const { limit, offset, page } = getPagination(req);
-    const { clientId, q } = req.query || {};
-    const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id, null);
-    const regionId = toSafeInt(req.query?.regionId ?? req.query?.region_id, null);
 
-    const where = {};
-    const whereAnd = [];
-    for (const field of ['type', 'status', 'city']) {
-      if (req.query[field]) where[field] = String(req.query[field]).trim();
-    }
-
-    // 🔎 Recherche texte
-    if (q) {
-      const like = { [Op.like]: `%${q}%` };
-      whereAnd.push({
-        [Op.or]: [
-          { title: like },
-          { description: like },
-          { city: like },
-          { address: like },
-          { postalCode: like },
-          { '$owner.firstName$': like },
-          { '$owner.lastName$': like },
-          { '$owner.email$': like },
-        ],
-      });
-    }
-
-    // ACL + GeoScope
-    // - admin global: tout (optionnel filtre clientId)
-    // - admin scoped: tout dans scope (optionnel filtre clientId)
-    // - agent: lecture dans scope uniquement (pas de filtre clientId sauf si voulu)
-    // - client: uniquement ses biens
-    if (isGlobalAdmin(req.user)) {
-      if (clientId) where.ownerId = toSafeInt(clientId);
-    } else if (req.user.role === 'admin') {
-      if (clientId) where.ownerId = toSafeInt(clientId);
-      // scope appliqué plus bas
-    } else if (req.user.role === 'agent') {
-      // lecture seulement + scope (pas de filtre ownerId)
-    } else if (req.user.role === 'client') {
-      where.ownerId = req.user.id;
-    }
-
-    if (countryId) where.countryId = countryId;
-    if (regionId) where.regionId = regionId;
-
-    let finalWhere = whereAnd.length
-      ? { ...where, [Op.and]: whereAnd }
-      : where;
-
-    // Strict scope (admin scoped/agent/client)
-    finalWhere = applyGeoScopeForModel
-      ? applyGeoScopeForModel(finalWhere, req.user, Property, { includeClients: true })
-      : finalWhere;
+    const finalWhere = resolvePropertyListWhere({
+      actor: req.user,
+      query: req.query || {},
+      Property,
+      isGlobalAdmin,
+    });
 
     const { rows, count } = await Property.findAndCountAll({
       where: finalWhere,
@@ -194,19 +149,13 @@ exports.listByClient = async (req, res, next) => {
     }
 
     const { limit, offset, page } = getPagination(req);
-    const cid = toSafeInt(req.params.id);
-    if (!cid) return res.status(400).json({ error: 'clientId requis' });
-    const countryId = toSafeInt(req.query?.countryId ?? req.query?.country_id, null);
-    const regionId = toSafeInt(req.query?.regionId ?? req.query?.region_id, null);
 
-    let where = { ownerId: cid };
-    if (countryId) where.countryId = countryId;
-    if (regionId) where.regionId = regionId;
-
-    // Scope strict (admin scoped/client)
-    where = applyGeoScopeForModel
-      ? applyGeoScopeForModel(where, req.user, Property, { includeClients: true })
-      : where;
+    const where = resolvePropertyListByClientWhere({
+      actor: req.user,
+      clientIdParam: req.params.id,
+      query: req.query || {},
+      Property,
+    });
 
     const { rows, count } = await Property.findAndCountAll({
       where,
@@ -227,6 +176,7 @@ exports.listByClient = async (req, res, next) => {
       pagination: { page, limit, offset, total: count },
     });
   } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
     return next(e);
   }
 };
