@@ -83,6 +83,9 @@ import serviceAgent from './serviceAgent.fr';
 import sharedRide from './sharedRide.fr';
 import dossierHub from './dossierHub.fr';
 import serviceAdmin from './serviceAdmin.fr';
+import unifiedRequests from './unifiedRequests.fr';
+import geo from './geo.fr';
+import servicePhoneOrder from './servicePhoneOrder.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -94,11 +97,7 @@ const fr = {
   roleViews,
   transportWorkspace,
   providerWorkspace,
-  unifiedRequests: {
-    hint: 'Services, projets et commandes : retrouvez toutes vos demandes et ouvrez leur dossier pour agir.',
-    create: 'Créer une demande', service: 'Demander un service', kind: { project: 'Projet', order: 'Commande' },
-    next: { following: 'Suivez la prise en charge et l’avancement de votre demande dans le dossier.', review: 'Le résultat est disponible. Consultez les justificatifs avant de confirmer.', closed: 'Le suivi est terminé. Le dossier reste consultable.' },
-  },
+  unifiedRequests,
   propertySimple,
   projectSimple,
   shopFlow,
@@ -149,15 +148,7 @@ const fr = {
   serviceTracking,
   serviceAgent,
   serviceAdmin,
-  servicePhoneOrder: {
-    kicker: "Services par appel",
-    title: "Nouvelle demande de service",
-    subtitle: "Demandez seulement le t\u00E9l\u00E9phone, le besoin et le lieu. Le reste est facultatif.",
-    submit: "Cr\u00E9er la demande",
-    submitFailed: "Impossible de cr\u00E9er la demande. R\u00E9essayez.",
-    success: "Demande de service cr\u00E9\u00E9e avec succ\u00E8s.",
-    newOrder: "Nouvelle demande",
-  },
+  servicePhoneOrder,
   serviceProvider: {
     title: "Mes prestations",
     subtitle: "Acceptez une demande puis suivez une seule action \u00E0 la fois.",
@@ -246,21 +237,7 @@ const fr = {
     next: "Suivant",
     perPage: "{{count}} / page",
   },
-  geo: {
-    configuring: 'En préparation',
-    localContactMissing: 'Contact local à configurer',
-    loading: "Chargement des zones...",
-    loadError: "Territoires indisponibles (connexion interrompue).",
-    retry: "R\u00E9essayer",
-    scope: "P\u00E9rim\u00E8tre",
-    countryLabel: "Pays",
-    regionLabel: "R\u00E9gion",
-    allCountries: "Tous les pays",
-    allRegions: "Toutes les r\u00E9gions",
-    countryId: "Pays #{{id}}",
-    regionId: "R\u00E9gion #{{id}}",
-    countryUnknown: "Pays non d\u00E9fini",
-  },
+  geo,
   analyticsConsent: {
     title: "Votre confidentialit\u00E9 compte",
     description:

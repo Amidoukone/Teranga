@@ -83,6 +83,9 @@ import serviceAgent from './serviceAgent.en';
 import sharedRide from './sharedRide.en';
 import dossierHub from './dossierHub.en';
 import serviceAdmin from './serviceAdmin.en';
+import unifiedRequests from './unifiedRequests.en';
+import geo from './geo.en';
+import servicePhoneOrder from './servicePhoneOrder.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -94,11 +97,7 @@ const en = {
   roleViews,
   transportWorkspace,
   providerWorkspace,
-  unifiedRequests: {
-    hint: 'Services, projects and orders: find all your requests and open their case to take action.',
-    create: 'Create a request', service: 'Request a service', kind: { project: 'Project', order: 'Order' },
-    next: { following: 'Follow how your request is assigned and progresses in the case.', review: 'The result is available. Check the supporting documents before confirming.', closed: 'Tracking is complete. The case remains available.' },
-  },
+  unifiedRequests,
   propertySimple,
   projectSimple,
   shopFlow,
@@ -149,15 +148,7 @@ const en = {
   serviceTracking,
   serviceAgent,
   serviceAdmin,
-  servicePhoneOrder: {
-    kicker: "Services by phone",
-    title: "New service request",
-    subtitle: "Only ask for the phone number, the need and the location. Everything else is optional.",
-    submit: "Create request",
-    submitFailed: "Unable to create the request. Try again.",
-    success: "Service request created successfully.",
-    newOrder: "New request",
-  },
+  servicePhoneOrder,
   serviceProvider: {
     title: "My service jobs",
     subtitle: "Accept a request, then follow one action at a time.",
@@ -246,21 +237,7 @@ const en = {
     next: "Next",
     perPage: "{{count}} / page",
   },
-  geo: {
-    configuring: 'In preparation',
-    localContactMissing: 'Local contact not configured',
-    loading: "Loading locations…",
-    loadError: "Territories unavailable (connection interrupted).",
-    retry: "Retry",
-    scope: "Scope",
-    countryLabel: "Country",
-    regionLabel: "Region",
-    allCountries: "All countries",
-    allRegions: "All regions",
-    countryId: "Country #{{id}}",
-    regionId: "Region #{{id}}",
-    countryUnknown: "Country not set",
-  },
+  geo,
   analyticsConsent: {
     title: "Your privacy matters",
     description:
