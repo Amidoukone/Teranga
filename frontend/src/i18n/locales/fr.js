@@ -56,6 +56,9 @@ import adminTradeCategoriesPage from './adminTradeCategoriesPage.fr';
 import serviceTracking from './serviceTracking.fr';
 import adminAgentsPage from './adminAgentsPage.fr';
 import adminPropertyListingsPage from './adminPropertyListingsPage.fr';
+import serviceTasksPage from './serviceTasksPage.fr';
+import serviceTransactions from './serviceTransactions.fr';
+import agentCoordination from './agentCoordination.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -122,15 +125,7 @@ const fr = {
   dossier,
   connectedHome,
   financialWorkspace,
-  agentCoordination: {
-    availableMinutes: 'Durée de disponibilité (minutes)', availableUntil: 'Disponible jusqu’au', expired: 'Votre disponibilité a expiré. Confirmez-la à nouveau pour recevoir des demandes.',
-    startBefore: 'Démarrer dans l’application avant', startHint: 'Déclarez le démarrage avant de commencer sur le terrain. Sans démarrage dans le délai indiqué, une affectation automatique peut être confiée à un autre agent.',
-    title: 'Disponibilité et prises en charge', hint: 'En vous déclarant disponible, vous autorisez les affectations automatiques dans votre périmètre. La charge comprend les services, projets et commandes.',
-    available: 'Disponible pour de nouvelles demandes', capacity: 'Capacité simultanée', load: '{{count}} prise(s) en charge active(s)',
-    proofHint: 'Ouvrez le détail pour ajouter votre justificatif de réalisation avant de terminer.',
-    statuses: { validated: 'Projet validé', delivered: 'Commande livrée', cancelled: 'Annulée', refunded: 'Remboursée', created: 'À démarrer', in_progress: 'En cours', completed: 'Validation du client attendue', processing: 'En préparation', paid: 'Paiement enregistré', shipped: 'En livraison' },
-    actions: { validated: 'Confirmer la réalisation du projet', in_progress: 'Démarrer le projet', completed: 'Remettre au client', processing: 'Commencer la préparation', shipped: 'Confirmer l’expédition', delivered: 'Confirmer la livraison' },
-  },
+  agentCoordination,
   completion: { connectionInterrupted: 'Actualisation interrompue. Les dernières informations et votre saisie sont conservées. Réessayez quand la connexion revient.', prepare: 'Préparer la remise au client', title: 'Compte rendu de la prestation', summary: 'Travaux réalisés, résultat et points à signaler', requiredFiles: 'Justificatifs attendus',
     files: 'Ajouter des justificatifs', filesHint: 'Trois fichiers maximum par envoi. Les fichiers déjà enregistrés sont conservés.',
     fileKind: 'Nature des justificatifs', detectKind: 'Détecter selon le fichier', save: 'Enregistrer le compte rendu',
@@ -333,55 +328,7 @@ const fr = {
   orderDetail,
   orderTransactions,
   transactionsPage,
-  serviceTransactions: {
-    loading: "Chargement des transactions du service\u2026",
-    unauthenticated: "Utilisateur non authentifi\u00E9.",
-    header: {
-      kicker: "Op\u00E9rations li\u00E9es au service #{{id}}",
-      title: "Transactions du service",
-      subtitle:
-        "Suivez et ajoutez des transactions rattach\u00E9es aux t\u00E2ches du service.",
-      viewTasks: "Voir t\u00E2ches",
-    },
-    form: {
-      title: "Ajouter une transaction",
-      typeLabel: "Type de transaction",
-      amountLabel: "Montant",
-      amountPlaceholder: "15000",
-      currencyLabel: "Devise",
-      taskLabel: "Lier \u00E0 une t\u00E2che (optionnel)",
-      taskPlaceholder: "\u2014 Aucune t\u00E2che \u2014",
-      taskFallback: "T\u00E2che #{{id}}",
-      descriptionLabel: "Description",
-      descriptionPlaceholder: "Description ou d\u00E9tails\u2026",
-      proofLabel: "Pi\u00E8ce justificative (PDF, JPG, PNG)",
-      proofSelectedLabel: "Fichier s\u00E9lectionn\u00E9 :",
-      submit: "Ajouter la transaction",
-      submitting: "Ajout\u2026",
-    },
-    history: {
-      title: "Historique des transactions",
-      empty: "Aucune transaction enregistr\u00E9e.",
-      descriptionFallback: "Aucune description",
-      taskLabel: "T\u00E2che",
-      taskIdLabel: "ID",
-      proofLabel: "Preuve",
-      attachmentFallback: "Pi\u00E8ce jointe",
-      previewAvailable: "Aper\u00E7u disponible",
-      format: "Format : {{ext}}",
-      createdBy: "Enregistr\u00E9 par {{name}}",
-      dateUnknown: "Date inconnue",
-      proofImage: "IMAGE",
-      proofPdf: "PDF",
-      proofFile: "FICHIER",
-    },
-    alerts: {
-      serviceNotFound: "Service introuvable.",
-      invalidAmount: "Montant invalide.",
-      createSuccess: "Transaction ajout\u00E9e avec succ\u00E8s.",
-      createError: "Erreur lors de l\u2019ajout de la transaction.",
-    },
-  },
+  serviceTransactions,
   transactions: {
     type: {
       revenue: "Revenu",
@@ -805,58 +752,7 @@ const fr = {
     },
   },
   tasksPage,
-  serviceTasksPage: {
-    loading: {
-      title: "Chargement des t\u00E2ches du service\u2026",
-      subtitle: "Merci de patienter un instant.",
-    },
-    header: {
-      kicker: "T\u00E2ches li\u00E9es \u00E0 un service",
-      title: "T\u00E2ches du service #{{id}}",
-      titleWithName: "T\u00E2ches du service : {{name}}",
-      subtitle:
-        "Visualisez les t\u00E2ches associ\u00E9es \u00E0 ce service et acc\u00E9dez aux preuves d\u00E9taill\u00E9es pour chaque action.",
-      count: "{{count}} t\u00E2che li\u00E9e",
-      count_other: "{{count}} t\u00E2ches li\u00E9es",
-    },
-    buttons: {
-      showForm: "Nouvelle t\u00E2che",
-      hideForm: "Masquer le formulaire",
-    },
-    form: {
-      title: "Cr\u00E9er une t\u00E2che pour ce service",
-      subtitle:
-        "Renseignez les informations ci-dessous. Le service est d\u00E9j\u00E0 s\u00E9lectionn\u00E9.",
-      serviceLabel: "Service",
-      serviceValue: "Service #{{id}}",
-      serviceHint: "Le service est d\u00E9j\u00E0 associ\u00E9 \u00E0 cette t\u00E2che.",
-      submitting: "Cr\u00E9ation en cours\u2026",
-    },
-    empty: {
-      title: "Aucune t\u00E2che enregistr\u00E9e pour ce service.",
-      subtitleCanCreate:
-        "Cr\u00E9ez une t\u00E2che directement ici pour commencer le suivi de vos actions.",
-      subtitleReadOnly:
-        "Aucune t\u00E2che pour l\u2019instant. L\u2019ajout de t\u00E2ches est r\u00E9serv\u00E9 aux clients et administrateurs.",
-    },
-    errors: {
-      load: "Erreur lors du chargement des t\u00E2ches du service. Veuillez r\u00E9essayer.",
-    },
-    taskFallback: "T\u00E2che #{{id}}",
-    details: {
-      noDescription: "Aucune description fournie.",
-      type: "Type",
-      creator: "Cr\u00E9ateur",
-      assignee: "Assign\u00E9 \u00E0",
-      taskId: "ID t\u00E2che",
-      createdAt: "Cr\u00E9\u00E9e le",
-      updatedAt: "Derni\u00E8re mise \u00E0 jour",
-      unassigned: "Non assign\u00E9",
-    },
-    actions: {
-      viewEvidences: "Voir preuves",
-    },
-  },
+  serviceTasksPage,
   taskEvidencesPage,
   pagination: {
     range: "Affichage {{start}}\u2013{{end}} sur {{total}}",

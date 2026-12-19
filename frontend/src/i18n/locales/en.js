@@ -56,6 +56,9 @@ import adminTradeCategoriesPage from './adminTradeCategoriesPage.en';
 import serviceTracking from './serviceTracking.en';
 import adminAgentsPage from './adminAgentsPage.en';
 import adminPropertyListingsPage from './adminPropertyListingsPage.en';
+import serviceTasksPage from './serviceTasksPage.en';
+import serviceTransactions from './serviceTransactions.en';
+import agentCoordination from './agentCoordination.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -122,15 +125,7 @@ const en = {
   dossier,
   connectedHome,
   financialWorkspace,
-  agentCoordination: {
-    availableMinutes: 'Availability duration (minutes)', availableUntil: 'Available until', expired: 'Your availability has expired. Confirm it again to receive requests.',
-    startBefore: 'Start in the application before', startHint: 'Declare the start before working in the field. Without a start within the stated window, an automatic assignment may go to another agent.',
-    title: 'Availability and assignments', hint: 'Being available authorizes automatic assignments within your territory. Capacity includes services, projects and orders.',
-    available: 'Available for new requests', capacity: 'Concurrent capacity', load: '{{count}} active assignment(s)',
-    proofHint: 'Open the details to attach your completion evidence before finishing.',
-    statuses: { validated: 'Project validated', delivered: 'Order delivered', cancelled: 'Cancelled', refunded: 'Refunded', created: 'Ready to start', in_progress: 'In progress', completed: 'Awaiting customer validation', processing: 'Preparing', paid: 'Payment recorded', shipped: 'In delivery' },
-    actions: { validated: 'Confirm project completion', in_progress: 'Start project', completed: 'Submit to customer', processing: 'Start preparation', shipped: 'Confirm shipment', delivered: 'Confirm delivery' },
-  },
+  agentCoordination,
   completion: { connectionInterrupted: 'Refresh interrupted. Your last information and input are retained. Try again when the connection returns.', prepare: 'Prepare the customer handover', title: 'Service completion report', summary: 'Work performed, outcome and issues to report', requiredFiles: 'Required evidence',
     files: 'Add supporting files', filesHint: 'Up to three files per submission. Previously saved files are retained.',
     fileKind: 'Evidence type', detectKind: 'Detect from file', save: 'Save report',
@@ -333,55 +328,7 @@ const en = {
   orderDetail,
   orderTransactions,
   transactionsPage,
-  serviceTransactions: {
-    loading: "Loading service transactions…",
-    unauthenticated: "User not authenticated.",
-    header: {
-      kicker: "Operations linked to service #{{id}}",
-      title: "Service transactions",
-      subtitle:
-        "Track and add transactions linked to service tasks.",
-      viewTasks: "View tasks",
-    },
-    form: {
-      title: "Add a transaction",
-      typeLabel: "Transaction type",
-      amountLabel: "Amount",
-      amountPlaceholder: "15000",
-      currencyLabel: "Currency",
-      taskLabel: "Link to a task (optional)",
-      taskPlaceholder: "— No task —",
-      taskFallback: "Task #{{id}}",
-      descriptionLabel: "Description",
-      descriptionPlaceholder: "Description or details…",
-      proofLabel: "Supporting document (PDF, JPG, PNG)",
-      proofSelectedLabel: "Selected file:",
-      submit: "Add transaction",
-      submitting: "Adding…",
-    },
-    history: {
-      title: "Transaction history",
-      empty: "No transactions recorded.",
-      descriptionFallback: "No description",
-      taskLabel: "Task",
-      taskIdLabel: "ID",
-      proofLabel: "Proof",
-      attachmentFallback: "Attachment",
-      previewAvailable: "Preview available",
-      format: "Format: {{ext}}",
-      createdBy: "Recorded by {{name}}",
-      dateUnknown: "Unknown date",
-      proofImage: "IMAGE",
-      proofPdf: "PDF",
-      proofFile: "FILE",
-    },
-    alerts: {
-      serviceNotFound: "Service not found.",
-      invalidAmount: "Invalid amount.",
-      createSuccess: "Transaction added successfully.",
-      createError: "Error while adding the transaction.",
-    },
-  },
+  serviceTransactions,
   transactions: {
     type: {
       revenue: "Revenue",
@@ -805,57 +752,7 @@ const en = {
     },
   },
   tasksPage,
-  serviceTasksPage: {
-    loading: {
-      title: "Loading service tasks…",
-      subtitle: "Please wait a moment.",
-    },
-    header: {
-      kicker: "Tasks linked to a service",
-      title: "Service tasks #{{id}}",
-      titleWithName: "Service tasks: {{name}}",
-      subtitle:
-        "View tasks linked to this service and access detailed proofs for each action.",
-      count: "{{count}} task linked",
-      count_other: "{{count}} tasks linked",
-    },
-    buttons: {
-      showForm: "New task",
-      hideForm: "Hide form",
-    },
-    form: {
-      title: "Create a task for this service",
-      subtitle: "Fill in the details below. The service is already selected.",
-      serviceLabel: "Service",
-      serviceValue: "Service #{{id}}",
-      serviceHint: "The service is already associated with this task.",
-      submitting: "Creating…",
-    },
-    empty: {
-      title: "No tasks recorded for this service.",
-      subtitleCanCreate:
-        "Create a task right here to start tracking your actions.",
-      subtitleReadOnly:
-        "No tasks yet. Task creation is available to clients and administrators.",
-    },
-    errors: {
-      load: "Error loading service tasks. Please try again.",
-    },
-    taskFallback: "Task #{{id}}",
-    details: {
-      noDescription: "No description provided.",
-      type: "Type",
-      creator: "Creator",
-      assignee: "Assigned to",
-      taskId: "Task ID",
-      createdAt: "Created on",
-      updatedAt: "Last updated",
-      unassigned: "Unassigned",
-    },
-    actions: {
-      viewEvidences: "View proofs",
-    },
-  },
+  serviceTasksPage,
   taskEvidencesPage,
   pagination: {
     range: "Showing {{start}}–{{end}} of {{total}}",
