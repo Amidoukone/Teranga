@@ -71,6 +71,9 @@ import projectSimple from './projectSimple.en';
 import productDetailPage from './productDetailPage.en';
 import propertyListingDetailPage from './propertyListingDetailPage.en';
 import adminMetricsPage from './adminMetricsPage.en';
+import transportWorkspace from './transportWorkspace.en';
+import agentServicesPage from './agentServicesPage.en';
+import shopFlow from './shopFlow.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -80,17 +83,7 @@ const en = {
     unread: '{{count}} unread update(s)',
   },
   roleViews,
-  transportWorkspace: {
-    positionUnavailable: 'GPS position unavailable. Work progress is tracked through the status updates.',
-    optionalReport: 'Add a report and supporting files (optional)',
-    declined: 'Offer declined. Teranga can arrange another assignment.',
-    offerDeadline: 'Respond to this offer before {{date}}.',
-    offerExpired: 'The response deadline has passed. Refresh to check the latest assignment.',
-    collectedLabel: 'Amount received on delivery ({{currency}}, optional)',
-    collectedHint: 'Declare only the amount actually received. It will be saved when the parcel is handed over for review, separately from the payment journal.',
-    collectedSaved: 'Amount declared on delivery: {{amount}} {{currency}}. This declaration still needs to be reconciled with recorded payments.',
-    collectedRecorded: 'Amount declared by the courier (to reconcile)',
-  },
+  transportWorkspace,
   providerWorkspace,
   unifiedRequests: {
     hint: 'Services, projects and orders: find all your requests and open their case to take action.',
@@ -99,15 +92,7 @@ const en = {
   },
   propertySimple,
   projectSimple,
-  shopFlow: {
-    catalogueHint: 'Choose an article and quantity. Track progress, payments and receipts in your order.',
-    moreFilters: 'Price and sorting', total: 'Items total', note: 'Order instructions (optional)',
-    followHint: 'Your order opens a dossier to track preparation, delivery and payments. Payment takes place outside Teranga.',
-    overStock: '{{count}} item(s) remain. Reduce the quantity.', unavailable: 'Article unavailable to order.',
-    loginToBrowse: 'Sign in to view available articles and place an order.',
-    loginToOrder: 'Sign in to order', checkingAccess: 'Checking your access…',
-    accessError: 'Unable to check your access to ordering.', articleInfo: 'Article information', backArticle: 'Back to article',
-  },
+  shopFlow,
   ordersSimple: {
     title: 'Orders', clientTitle: 'My orders', invalidQuantity: 'Enter a whole quantity greater than zero.',
     hint: 'Open an order to find its items, progress, payments and receipts.',
@@ -281,42 +266,7 @@ const en = {
   adminTradeCategoriesPage,
   adminMetricsPage,
   adminOnboardingPage,
-  agentServicesPage: {
-    title: "My Assigned Services",
-    subtitle: "Services you are responsible for.",
-    buttons: {
-      refresh: "Refresh",
-    },
-    loading: {
-      refresh: "Loading…",
-      list: "Loading services…",
-    },
-    empty: "No assigned service at the moment.",
-    emptyValue: "—",
-    labels: {
-      budget: "Budget: {{amount}} {{currency}}",
-      budgetUnknown: "Budget: —",
-      client: "Client:",
-      property: "Related property:",
-      propertyValue: "{{title}} — {{city}}",
-      contactPerson: "Contact person:",
-      phone: "Phone:",
-      address: "Address:",
-      createdAt: "Created at:",
-    },
-    actions: {
-      start: "Start",
-      complete: "Complete",
-    },
-    status: {
-      completed: "Service completed — awaiting validation",
-      validated: "Service validated and closed",
-    },
-    errors: {
-      load: "Error loading assigned services",
-      updateStatus: "Error updating status",
-    },
-  },
+  agentServicesPage,
   changePasswordPage,
   financeDashboardPage,
   homePage,

@@ -71,6 +71,9 @@ import projectSimple from './projectSimple.fr';
 import productDetailPage from './productDetailPage.fr';
 import propertyListingDetailPage from './propertyListingDetailPage.fr';
 import adminMetricsPage from './adminMetricsPage.fr';
+import transportWorkspace from './transportWorkspace.fr';
+import agentServicesPage from './agentServicesPage.fr';
+import shopFlow from './shopFlow.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -80,17 +83,7 @@ const fr = {
     unread: '{{count}} information(s) à lire',
   },
   roleViews,
-  transportWorkspace: {
-    positionUnavailable: 'Position GPS indisponible. Les statuts de prise en charge restent la référence.',
-    optionalReport: 'Ajouter un compte rendu et des justificatifs (facultatif)',
-    declined: 'Offre refusée. Teranga peut organiser une autre prise en charge.',
-    offerDeadline: 'Répondez à cette offre avant le {{date}}.',
-    offerExpired: 'Le délai de réponse est dépassé. Actualisez pour connaître la nouvelle prise en charge.',
-    collectedLabel: 'Montant reçu à la remise ({{currency}}, facultatif)',
-    collectedHint: 'Déclarez seulement la somme effectivement reçue. Elle sera conservée à la remise du colis pour vérification, séparément du journal des paiements.',
-    collectedSaved: 'Montant déclaré à la remise : {{amount}} {{currency}}. Cette déclaration reste à rapprocher des paiements enregistrés.',
-    collectedRecorded: 'Montant déclaré par le livreur (à rapprocher)',
-  },
+  transportWorkspace,
   providerWorkspace,
   unifiedRequests: {
     hint: 'Services, projets et commandes : retrouvez toutes vos demandes et ouvrez leur dossier pour agir.',
@@ -99,15 +92,7 @@ const fr = {
   },
   propertySimple,
   projectSimple,
-  shopFlow: {
-    catalogueHint: 'Choisissez un article et sa quantité. Le suivi, les paiements et les reçus se retrouvent dans votre commande.',
-    moreFilters: 'Prix et tri', total: 'Total des articles', note: 'Précision pour la commande (facultatif)',
-    followHint: 'Votre commande ouvrira un dossier pour suivre sa préparation, sa livraison et ses paiements. Le paiement se fait hors de Teranga.',
-    overStock: 'Il reste {{count}} article(s). Réduisez la quantité.', unavailable: 'Article indisponible à la commande.',
-    loginToBrowse: 'Connectez-vous pour consulter les articles disponibles et passer commande.',
-    loginToOrder: 'Se connecter pour commander', checkingAccess: 'Vérification de votre accès…',
-    accessError: 'Impossible de vérifier votre accès à la commande.', articleInfo: 'Informations sur l’article', backArticle: 'Retour à l’article',
-  },
+  shopFlow,
   ordersSimple: {
     title: 'Commandes', clientTitle: 'Mes commandes', invalidQuantity: 'Saisissez une quantité entière supérieure à zéro.',
     hint: 'Ouvrez une commande pour retrouver ses articles, son suivi, ses paiements et ses reçus.',
@@ -281,42 +266,7 @@ const fr = {
   adminTradeCategoriesPage,
   adminMetricsPage,
   adminOnboardingPage,
-  agentServicesPage: {
-    title: "Mes Services assign\u00E9s",
-    subtitle: "Les services pour lesquels vous \u00EAtes responsable.",
-    buttons: {
-      refresh: "Rafra\u00EEchir",
-    },
-    loading: {
-      refresh: "Chargement\u2026",
-      list: "Chargement des services\u2026",
-    },
-    empty: "Aucun service assign\u00E9 pour le moment.",
-    emptyValue: "\u2014",
-    labels: {
-      budget: "Budget : {{amount}} {{currency}}",
-      budgetUnknown: "Budget : \u2014",
-      client: "Client :",
-      property: "Bien associ\u00E9 :",
-      propertyValue: "{{title}} \u2014 {{city}}",
-      contactPerson: "Personne de contact :",
-      phone: "T\u00E9l\u00E9phone :",
-      address: "Adresse :",
-      createdAt: "Date cr\u00E9ation :",
-    },
-    actions: {
-      start: "D\u00E9marrer",
-      complete: "Terminer",
-    },
-    status: {
-      completed: "Service termin\u00E9 \u2014 en attente de validation",
-      validated: "Service valid\u00E9 et cl\u00F4tur\u00E9",
-    },
-    errors: {
-      load: "Erreur lors du chargement des services assign\u00E9s",
-      updateStatus: "Erreur lors de la mise \u00E0 jour du statut",
-    },
-  },
+  agentServicesPage,
   changePasswordPage,
   financeDashboardPage,
   homePage,
