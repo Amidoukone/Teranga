@@ -1,0 +1,21 @@
+const propertyListingDetailPage = {
+    backToList: "All listings",
+    notFound: "This listing is no longer available.",
+    seoDescriptionFallback: "Real estate listing published by Teranga.",
+    callCta: "Call",
+    whatsappCta: "WhatsApp",
+    whatsappPrefill: "Hello, I'm interested in the listing \"{{title}}\" on Teranga.",
+    noContact: "Contact unavailable for this listing, please try again later.",
+    descriptionTitle: "About this property",
+    contactTitle: "Interested in this property?",
+    contactHint: "Talk directly with Teranga. We verify the request before connecting you.",
+    openGallery_one: "View {{count}} photo",
+    openGallery_other: "View all {{count}} photos",
+    photoButtonLabel: "Open photo {{current}} of {{total}}",
+    galleryCounter: "Photo {{current}} of {{total}}",
+    photoLabel: "{{title}}, photo {{current}} of {{total}}",
+    closeGallery: "Close gallery",
+    previousPhoto: "Previous photo",
+    nextPhoto: "Next photo",
+  };
+export default propertyListingDetailPage;

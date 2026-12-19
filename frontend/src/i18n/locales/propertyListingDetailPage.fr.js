@@ -1,0 +1,21 @@
+const propertyListingDetailPage = {
+    backToList: "Toutes les annonces",
+    notFound: "Cette annonce n'est plus disponible.",
+    seoDescriptionFallback: "Annonce immobilière publiée par Teranga.",
+    callCta: "Appeler",
+    whatsappCta: "WhatsApp",
+    whatsappPrefill: "Bonjour, je suis intéressé(e) par l'annonce « {{title}} » sur Teranga.",
+    noContact: "Contact indisponible pour cette annonce, réessayez plus tard.",
+    descriptionTitle: "À propos de ce bien",
+    contactTitle: "Intéressé par ce bien ?",
+    contactHint: "Échangez directement avec Teranga. Nous vérifions la demande avant de vous orienter.",
+    openGallery_one: "Voir {{count}} photo",
+    openGallery_other: "Voir les {{count}} photos",
+    photoButtonLabel: "Ouvrir la photo {{current}} sur {{total}}",
+    galleryCounter: "Photo {{current}} sur {{total}}",
+    photoLabel: "{{title}}, photo {{current}} sur {{total}}",
+    closeGallery: "Fermer la galerie",
+    previousPhoto: "Photo précédente",
+    nextPhoto: "Photo suivante",
+  };
+export default propertyListingDetailPage;
