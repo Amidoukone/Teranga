@@ -65,6 +65,9 @@ import adminCategoriesPage from './adminCategoriesPage.en';
 import publicTransportOrder from './publicTransportOrder.en';
 import adminDisputesPage from './adminDisputesPage.en';
 import myMissionsPage from './myMissionsPage.en';
+import labels from './labels.en';
+import adminProjects from './adminProjects.en';
+import projectSimple from './projectSimple.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -92,15 +95,7 @@ const en = {
     next: { following: 'Follow how your request is assigned and progresses in the case.', review: 'The result is available. Check the supporting documents before confirming.', closed: 'Tracking is complete. The case remains available.' },
   },
   propertySimple,
-  projectSimple: {
-    searchAdmin: 'Project title, description or customer',
-    title: 'Projects', mine: 'My projects', new: 'New project', hide: 'Close form', edit: 'Edit project', create: 'Create project',
-    hint: 'Open a project to find its progress, documents and payments.',
-    createHint: 'Describe your project. Its organisation and payments will be tracked in the same dossier.',
-    options: 'Budget and additional information', budget: 'Planned budget (optional)', map: 'Specify a map position (optional)',
-    required: 'Give your project a title and select the customer when required.', invalidBudget: 'Enter a positive or zero budget.', peopleFailed: 'Customers or agents are unavailable. Try again.',
-    search: 'Project title or description', filters: 'Progress and sorting', status: 'Progress', sortNewest: 'Newest', sortOldest: 'Oldest', sortTitle: 'Title A to Z', empty: 'No projects match these criteria.', open: 'Open project',
-  },
+  projectSimple,
   shopFlow: {
     catalogueHint: 'Choose an article and quantity. Track progress, payments and receipts in your order.',
     moreFilters: 'Price and sorting', total: 'Items total', note: 'Order instructions (optional)',
@@ -230,52 +225,7 @@ const en = {
   serviceMission,
   projects,
   projectDetail,
-  adminProjects: {
-    loading: "Loading…",
-    title: "Project management",
-    subtitle:
-      "Track client projects, assign agents, and manage related transactions.",
-    scope: {
-      badge: {
-        master: "MASTER",
-        admin: "ADMIN",
-      },
-      perimeter: "Scope:",
-      country: "Country #{{id}}",
-      region: "Region #{{id}}",
-    },
-    buttons: {
-      refresh: "Refresh",
-      refreshLoading: "Loading…",
-    },
-    filters: {
-      searchLabel: "Search",
-      searchPlaceholder: "Title, client, agent, description…",
-      statusLabel: "Status",
-      typeLabel: "Type",
-      statusAll: "All statuses",
-      typeAll: "All types",
-      reset: "Reset filters",
-      count: "{{count}} project displayed out of {{total}}",
-      count_other: "{{count}} projects displayed out of {{total}}",
-    },
-    table: {
-      project: "Project",
-      client: "Client",
-      agent: "Agent",
-      status: "Status",
-      actions: "Actions",
-    },
-    list: {
-      empty: "No projects match the filters.",
-      budgetLabel: "Budget:",
-      createdAt: "Created on",
-    },
-    actions: {
-      addTransaction: "Add transaction",
-      closeTransaction: "Close transaction",
-    },
-  },
+  adminProjects,
   orders,
   orderDetail,
   orderTransactions,
@@ -607,74 +557,7 @@ const en = {
   seo,
   notifications,
   activities,
-  labels: {
-    property: {
-      types: {
-        house: "House",
-        apartment: "Apartment",
-        land: "Land",
-        automobile: "Automobile",
-        commercial: "Commercial space",
-      },
-      statuses: {
-        active: "Active",
-        inactive: "Inactive",
-        sold: "Sold",
-      },
-    },
-    task: {
-      types: {
-        repair: "Repair",
-        visit: "Visit / Inspection",
-        administrative: "Administrative request",
-        shopping: "Shopping / Errand",
-        other: "Other task",
-      },
-      priorities: {
-        normal: "Normal",
-        urgent: "Urgent",
-        critical: "Critical",
-      },
-      statuses: {
-        created: "Created",
-        in_progress: "In progress",
-        completed: "Completed",
-        validated: "Validated",
-        cancelled: "Cancelled",
-      },
-    },
-    evidence: {
-      kinds: {
-        photo: "Photo",
-        document: "Document",
-        receipt: "Receipt",
-        other: "Other",
-      },
-    },
-    category: {
-      statuses: {
-        active: "Active",
-        inactive: "Inactive",
-      },
-    },
-    product: {
-      statuses: {
-        active: "Active",
-        inactive: "Inactive",
-        archived: "Archived",
-      },
-    },
-    orderItem: {
-      statuses: {
-        pending: "Pending",
-        prepared: "Prepared",
-        fulfilled: "Fulfilled / Delivered",
-        backordered: "Backordered",
-        returned: "Returned",
-        cancelled: "Cancelled",
-      },
-    },
-  },
+  labels,
 };
 
 export default en;

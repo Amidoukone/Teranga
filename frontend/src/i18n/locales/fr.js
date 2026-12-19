@@ -65,6 +65,9 @@ import adminCategoriesPage from './adminCategoriesPage.fr';
 import publicTransportOrder from './publicTransportOrder.fr';
 import adminDisputesPage from './adminDisputesPage.fr';
 import myMissionsPage from './myMissionsPage.fr';
+import labels from './labels.fr';
+import adminProjects from './adminProjects.fr';
+import projectSimple from './projectSimple.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -92,15 +95,7 @@ const fr = {
     next: { following: 'Suivez la prise en charge et l’avancement de votre demande dans le dossier.', review: 'Le résultat est disponible. Consultez les justificatifs avant de confirmer.', closed: 'Le suivi est terminé. Le dossier reste consultable.' },
   },
   propertySimple,
-  projectSimple: {
-    searchAdmin: 'Titre, description ou client du projet',
-    title: 'Projets', mine: 'Mes projets', new: 'Nouveau projet', hide: 'Fermer le formulaire', edit: 'Modifier le projet', create: 'Créer le projet',
-    hint: 'Ouvrez un projet pour retrouver son avancement, ses documents et ses paiements.',
-    createHint: 'Décrivez votre projet. Son organisation et ses paiements seront suivis dans le même dossier.',
-    options: 'Budget et informations complémentaires', budget: 'Budget prévu (facultatif)', map: 'Préciser la position sur la carte (facultatif)',
-    required: 'Donnez un titre au projet et choisissez le client si nécessaire.', invalidBudget: 'Saisissez un budget positif ou nul.', peopleFailed: 'Les clients ou agents sont indisponibles. Réessayez.',
-    search: 'Titre ou description du projet', filters: 'Avancement et tri', status: 'Avancement', sortNewest: 'Plus récents', sortOldest: 'Plus anciens', sortTitle: 'Titre A à Z', empty: 'Aucun projet pour ces critères.', open: 'Ouvrir le projet',
-  },
+  projectSimple,
   shopFlow: {
     catalogueHint: 'Choisissez un article et sa quantité. Le suivi, les paiements et les reçus se retrouvent dans votre commande.',
     moreFilters: 'Prix et tri', total: 'Total des articles', note: 'Précision pour la commande (facultatif)',
@@ -230,52 +225,7 @@ const fr = {
   serviceMission,
   projects,
   projectDetail,
-  adminProjects: {
-    loading: "Chargement\u2026",
-    title: "Gestion des projets",
-    subtitle:
-      "Suivi des projets clients, assignation des agents et gestion des transactions li\u00E9es.",
-    scope: {
-      badge: {
-        master: "MASTER",
-        admin: "ADMIN",
-      },
-      perimeter: "P\u00E9rim\u00E8tre :",
-      country: "Pays #{{id}}",
-      region: "R\u00E9gion #{{id}}",
-    },
-    buttons: {
-      refresh: "Rafra\u00EEchir",
-      refreshLoading: "Chargement\u2026",
-    },
-    filters: {
-      searchLabel: "Recherche",
-      searchPlaceholder: "Titre, client, agent, description\u2026",
-      statusLabel: "Statut",
-      typeLabel: "Type",
-      statusAll: "Tous les statuts",
-      typeAll: "Tous les types",
-      reset: "R\u00E9initialiser les filtres",
-      count: "{{count}} projet affich\u00E9 sur {{total}}",
-      count_other: "{{count}} projets affich\u00E9s sur {{total}}",
-    },
-    table: {
-      project: "Projet",
-      client: "Client",
-      agent: "Agent",
-      status: "Statut",
-      actions: "Actions",
-    },
-    list: {
-      empty: "Aucun projet correspondant aux filtres.",
-      budgetLabel: "Budget :",
-      createdAt: "Cr\u00E9\u00E9 le",
-    },
-    actions: {
-      addTransaction: "Ajouter une transaction",
-      closeTransaction: "Fermer la transaction",
-    },
-  },
+  adminProjects,
   orders,
   orderDetail,
   orderTransactions,
@@ -607,74 +557,7 @@ const fr = {
   seo,
   notifications,
   activities,
-  labels: {
-    property: {
-      types: {
-        house: "Maison",
-        apartment: "Appartement",
-        land: "Terrain",
-        automobile: "Automobile",
-        commercial: "Local commercial",
-      },
-      statuses: {
-        active: "Actif",
-        inactive: "Inactif",
-        sold: "Vendu",
-      },
-    },
-    task: {
-      types: {
-        repair: "R\u00E9paration",
-        visit: "Visite / Inspection",
-        administrative: "D\u00E9marche administrative",
-        shopping: "Achat / Courses",
-        other: "Autre t\u00E2che",
-      },
-      priorities: {
-        normal: "Normale",
-        urgent: "Urgente",
-        critical: "Critique",
-      },
-      statuses: {
-        created: "Cr\u00E9\u00E9e",
-        in_progress: "En cours",
-        completed: "Termin\u00E9e",
-        validated: "Valid\u00E9e",
-        cancelled: "Annul\u00E9e",
-      },
-    },
-    evidence: {
-      kinds: {
-        photo: "Photo",
-        document: "Document",
-        receipt: "Re\u00E7u",
-        other: "Autre",
-      },
-    },
-    category: {
-      statuses: {
-        active: "Active",
-        inactive: "Inactive",
-      },
-    },
-    product: {
-      statuses: {
-        active: "Actif",
-        inactive: "Inactif",
-        archived: "Archiv\u00E9",
-      },
-    },
-    orderItem: {
-      statuses: {
-        pending: "En attente",
-        prepared: "Pr\u00E9par\u00E9",
-        fulfilled: "Exp\u00E9di\u00E9 / Livr\u00E9",
-        backordered: "En attente de stock",
-        returned: "Retourn\u00E9",
-        cancelled: "Annul\u00E9",
-      },
-    },
-  },
+  labels,
 };
 
 export default fr;
