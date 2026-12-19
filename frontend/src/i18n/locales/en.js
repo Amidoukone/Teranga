@@ -59,6 +59,9 @@ import adminPropertyListingsPage from './adminPropertyListingsPage.en';
 import serviceTasksPage from './serviceTasksPage.en';
 import serviceTransactions from './serviceTransactions.en';
 import agentCoordination from './agentCoordination.en';
+import propertySimple from './propertySimple.en';
+import common from './common.en';
+import adminCategoriesPage from './adminCategoriesPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -85,13 +88,7 @@ const en = {
     create: 'Create a request', service: 'Request a service', kind: { project: 'Project', order: 'Order' },
     next: { following: 'Follow how your request is assigned and progresses in the case.', review: 'The result is available. Check the supporting documents before confirming.', closed: 'Tracking is complete. The case remains available.' },
   },
-  propertySimple: {
-    title: 'Properties', mine: 'My properties', hint: 'Open a property to find its information, documents and related interventions.', new: 'Add property', edit: 'Edit property', create: 'Save property', open: 'Open property',
-    search: 'Property name, address or city', empty: 'No properties match these criteria.', failed: 'Unable to load properties. Try again.', inaccessible: 'This property is inaccessible or unavailable.',
-    back: 'Back to properties', backProperty: 'Back to property', request: 'Request an intervention', requests: 'Requests linked to the property', openRequest: 'Open request', openIntervention: 'Open intervention',
-    files: 'Photos and documents', fileNumber: 'Document {{count}}', manageFiles: 'Manage existing documents', removeFile: 'Remove when saving', options: 'Additional information', details: 'Property information and management',
-    surfaceArea: 'Area (m²)', roomCount: 'Number of rooms', postalCode: 'Postal code', required: 'Enter the property name, address, city and owner when required.', invalidSize: 'Check the area and number of rooms.', historyFailed: 'History is unavailable. Try again.', noHistory: 'No entries yet.',
-  },
+  propertySimple,
   projectSimple: {
     searchAdmin: 'Project title, description or customer',
     title: 'Projects', mine: 'My projects', new: 'New project', hide: 'Close form', edit: 'Edit project', create: 'Create project',
@@ -159,55 +156,7 @@ const en = {
     },
   },
   auth,
-  common: {
-    currencyFromOperation: "Operation currency",
-    currencyFromService: "Service currency",
-    loading: "Loading…",
-    refresh: "Refresh",
-    back: "Back",
-    backToOrders: "Back to orders",
-    viewDetails: "View details",
-    resetFilters: "Reset filters",
-    resetAllFilters: "Reset all filters",
-    none: "None",
-    notAvailable: "N/A",
-    dash: "—",
-    locationLabel: "Location",
-    countryLabel: "Country",
-    regionLabel: "Region",
-    confirmModal: {
-      title: "Confirmation",
-      message: "Do you want to continue?",
-      confirm: "Confirm",
-      cancel: "Cancel",
-      delete: "Delete {{entity}}?",
-      deleteNamed: "Delete {{entity}} \"{{name}}\"?",
-      entities: {
-        service: "this service",
-        category: "this category",
-        evidence: "this evidence",
-        property: "this property",
-        project: "this project",
-        projectDocument: "this document",
-        projectPhase: "this phase",
-        user: "this user",
-        order: "this order",
-        orderItem: "this item",
-        product: "this product",
-        country: "this country",
-        region: "this region",
-        notification: "this notification",
-        activity: "this activity",
-        transaction: "this transaction",
-        missionPricingRule: "this pricing rule",
-        tradeCategory: "this trade category",
-        propertyListing: "this listing",
-      },
-    },
-    toast: {
-      close: "Close notification",
-    },
-  },
+  common,
   dashboard,
   services,
   dossierHub: {
@@ -372,55 +321,7 @@ const en = {
   adminProvidersPage,
   adminProviderMobility,
   adminPropertiesPage,
-  adminCategoriesPage: {
-    title: "Category management",
-    loading: "Loading…",
-    loadingCategories: "Loading categories…",
-    empty: "No categories found.",
-    searchPlaceholder: "Search categories by name…",
-    labels: {
-      connectedAs: "Signed in as {{email}} ({{role}})",
-      scope: "Scope:",
-      countryId: "Country #{{id}}",
-      regionId: "Region #{{id}}",
-    },
-    badges: {
-      master: "MASTER",
-      readOnly: "Read only",
-    },
-    buttons: {
-      hideForm: "Hide form",
-      showForm: "New category",
-      refresh: "Refresh",
-      cancel: "Cancel",
-      saving: "Saving…",
-      update: "Update",
-      create: "Add",
-    },
-    form: {
-      nameLabel: "Category name *",
-      namePlaceholder: "e.g., IT",
-      descriptionLabel: "Description (optional)",
-      descriptionPlaceholder: "Category description…",
-    },
-    table: {
-      emptyValue: "—",
-      edit: "Edit",
-      delete: "Delete",
-    },
-    errors: {
-      sessionLoad: "Error loading session.",
-      load: "Error loading categories.",
-      forbidden: "Access denied.",
-      nameRequired: "Name is required.",
-      save: "Error saving category.",
-      delete: "Error deleting category.",
-    },
-    alerts: {
-      updated: "Category updated.",
-      created: "Category added.",
-    },
-  },
+  adminCategoriesPage,
   adminTradeCategoriesPage,
   adminMetricsPage: {
     title: "Application monitoring (read-only)",

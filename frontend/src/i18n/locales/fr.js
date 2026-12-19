@@ -59,6 +59,9 @@ import adminPropertyListingsPage from './adminPropertyListingsPage.fr';
 import serviceTasksPage from './serviceTasksPage.fr';
 import serviceTransactions from './serviceTransactions.fr';
 import agentCoordination from './agentCoordination.fr';
+import propertySimple from './propertySimple.fr';
+import common from './common.fr';
+import adminCategoriesPage from './adminCategoriesPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -85,13 +88,7 @@ const fr = {
     create: 'Créer une demande', service: 'Demander un service', kind: { project: 'Projet', order: 'Commande' },
     next: { following: 'Suivez la prise en charge et l’avancement de votre demande dans le dossier.', review: 'Le résultat est disponible. Consultez les justificatifs avant de confirmer.', closed: 'Le suivi est terminé. Le dossier reste consultable.' },
   },
-  propertySimple: {
-    title: 'Biens', mine: 'Mes biens', hint: 'Ouvrez un bien pour retrouver ses informations, ses documents et les interventions qui le concernent.', new: 'Ajouter un bien', edit: 'Modifier le bien', create: 'Enregistrer le bien', open: 'Ouvrir le bien',
-    search: 'Nom, adresse ou ville du bien', empty: 'Aucun bien pour ces critères.', failed: 'Impossible de charger les biens. Réessayez.', inaccessible: 'Ce bien est inaccessible ou indisponible.',
-    back: 'Retour aux biens', backProperty: 'Retour au bien', request: 'Demander une intervention', requests: 'Demandes liées au bien', openRequest: 'Ouvrir la demande', openIntervention: 'Ouvrir l’intervention',
-    files: 'Photos et documents', fileNumber: 'Document {{count}}', manageFiles: 'Gérer les documents existants', removeFile: 'Retirer à l’enregistrement', options: 'Informations complémentaires', details: 'Informations et gestion du bien',
-    surfaceArea: 'Surface (m²)', roomCount: 'Nombre de pièces', postalCode: 'Code postal', required: 'Renseignez le nom, l’adresse et la ville du bien, ainsi que son propriétaire si nécessaire.', invalidSize: 'Vérifiez la surface et le nombre de pièces.', historyFailed: 'L’historique est indisponible. Réessayez.', noHistory: 'Aucun élément pour le moment.',
-  },
+  propertySimple,
   projectSimple: {
     searchAdmin: 'Titre, description ou client du projet',
     title: 'Projets', mine: 'Mes projets', new: 'Nouveau projet', hide: 'Fermer le formulaire', edit: 'Modifier le projet', create: 'Créer le projet',
@@ -159,55 +156,7 @@ const fr = {
     },
   },
   auth,
-  common: {
-    currencyFromOperation: "Devise de l’opération",
-    currencyFromService: "Devise du service",
-    loading: "Chargement\u2026",
-    refresh: "Rafra\u00EEchir",
-    back: "Retour",
-    backToOrders: "Retour commandes",
-    viewDetails: "Voir le d\u00E9tail",
-    resetFilters: "R\u00E9initialiser les filtres",
-    resetAllFilters: "R\u00E9initialiser tous les filtres",
-    none: "Aucun",
-    notAvailable: "N/A",
-    dash: "\u2014",
-    locationLabel: "Zone",
-    countryLabel: "Pays",
-    regionLabel: "R\u00E9gion",
-    confirmModal: {
-      title: "Confirmation",
-      message: "Voulez-vous continuer ?",
-      confirm: "Confirmer",
-      cancel: "Annuler",
-      delete: "Supprimer {{entity}} ?",
-      deleteNamed: "Supprimer {{entity}} \u00AB {{name}} \u00BB ?",
-      entities: {
-        service: "ce service",
-        category: "cette catégorie",
-        evidence: "cette preuve",
-        property: "ce bien",
-        project: "ce projet",
-        projectDocument: "ce document",
-        projectPhase: "cette phase",
-        user: "cet utilisateur",
-        order: "cette commande",
-        orderItem: "cet article",
-        product: "ce produit",
-        country: "ce pays",
-        region: "cette région",
-        notification: "cette notification",
-        activity: "cette activité",
-        transaction: "cette transaction",
-        missionPricingRule: "cette règle de tarification",
-        tradeCategory: "cette filière",
-        propertyListing: "cette annonce",
-      },
-    },
-    toast: {
-      close: "Fermer la notification",
-    },
-  },
+  common,
   dashboard,
   services,
   dossierHub: {
@@ -372,55 +321,7 @@ const fr = {
   adminProvidersPage,
   adminProviderMobility,
   adminPropertiesPage,
-  adminCategoriesPage: {
-    title: "Gestion des cat\u00E9gories",
-    loading: "Chargement\u2026",
-    loadingCategories: "Chargement des cat\u00E9gories\u2026",
-    empty: "Aucune cat\u00E9gorie trouv\u00E9e.",
-    searchPlaceholder: "Rechercher une cat\u00E9gorie par nom\u2026",
-    labels: {
-      connectedAs: "Connect\u00E9 en tant que {{email}} ({{role}})",
-      scope: "Scope :",
-      countryId: "Pays #{{id}}",
-      regionId: "R\u00E9gion #{{id}}",
-    },
-    badges: {
-      master: "MASTER",
-      readOnly: "Lecture seule",
-    },
-    buttons: {
-      hideForm: "Masquer le formulaire",
-      showForm: "Nouvelle cat\u00E9gorie",
-      refresh: "Rafra\u00EEchir",
-      cancel: "Annuler",
-      saving: "Enregistrement\u2026",
-      update: "Mettre \u00E0 jour",
-      create: "Ajouter",
-    },
-    form: {
-      nameLabel: "Nom de la cat\u00E9gorie *",
-      namePlaceholder: "Ex : Informatique",
-      descriptionLabel: "Description (optionnelle)",
-      descriptionPlaceholder: "Description de la cat\u00E9gorie\u2026",
-    },
-    table: {
-      emptyValue: "\u2014",
-      edit: "Modifier",
-      delete: "Supprimer",
-    },
-    errors: {
-      sessionLoad: "Erreur lors du chargement de la session.",
-      load: "Erreur lors du chargement des cat\u00E9gories.",
-      forbidden: "Acc\u00E8s interdit.",
-      nameRequired: "Le nom est requis.",
-      save: "Erreur lors de l’enregistrement de la cat\u00E9gorie.",
-      delete: "Erreur lors de la suppression.",
-    },
-    alerts: {
-      updated: "Cat\u00E9gorie mise \u00E0 jour.",
-      created: "Cat\u00E9gorie ajout\u00E9e.",
-    },
-  },
+  adminCategoriesPage,
   adminTradeCategoriesPage,
   adminMetricsPage: {
     title: "Monitoring applicatif (lecture seule)",
