@@ -74,6 +74,9 @@ import adminMetricsPage from './adminMetricsPage.fr';
 import transportWorkspace from './transportWorkspace.fr';
 import agentServicesPage from './agentServicesPage.fr';
 import shopFlow from './shopFlow.fr';
+import completion from './completion.fr';
+import serviceDetailPage from './serviceDetailPage.fr';
+import propertyListingsPage from './propertyListingsPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -109,10 +112,7 @@ const fr = {
   connectedHome,
   financialWorkspace,
   agentCoordination,
-  completion: { connectionInterrupted: 'Actualisation interrompue. Les dernières informations et votre saisie sont conservées. Réessayez quand la connexion revient.', prepare: 'Préparer la remise au client', title: 'Compte rendu de la prestation', summary: 'Travaux réalisés, résultat et points à signaler', requiredFiles: 'Justificatifs attendus',
-    files: 'Ajouter des justificatifs', filesHint: 'Trois fichiers maximum par envoi. Les fichiers déjà enregistrés sont conservés.',
-    fileKind: 'Nature des justificatifs', detectKind: 'Détecter selon le fichier', save: 'Enregistrer le compte rendu',
-    saved: 'Compte rendu enregistré. Vous pouvez terminer la prestation lorsque les justificatifs attendus sont présents.', failed: 'Impossible d’enregistrer le compte rendu.' },
+  completion,
   operations,
   accessibility: {
     skipToContent: "Aller directement au contenu principal",
@@ -281,57 +281,9 @@ const fr = {
   myMissionsPage,
   adminDisputesPage,
   adminPropertyListingsPage,
-  propertyListingsPage: {
-    seoTitle: "Annonces immobilières",
-    seoDescription: "Maisons, appartements et terrains à louer ou à vendre, vérifiés par Teranga.",
-    title: "Annonces immobilières",
-    subtitle: "Parcourez simplement les maisons, appartements et terrains publiés et vérifiés par Teranga.",
-    backHome: "Retour à l'accueil",
-    verified: "Annonces publiées par Teranga",
-    results: "Biens disponibles",
-    loading: "Chargement…",
-    empty: "Aucune annonce disponible pour le moment.",
-    photoCount_one: "{{count}} photo",
-    photoCount_other: "{{count}} photos",
-    openListing: "Ouvrir l'annonce {{title}}",
-    viewDetails: "Voir",
-    type: {
-      house: "Maison",
-      apartment: "Appartement",
-      land: "Terrain",
-    },
-    transactionType: {
-      rent: "À louer",
-      sale: "À vendre",
-    },
-  },
+  propertyListingsPage,
   propertyListingDetailPage,
-  serviceDetailPage: {
-    loading: "Chargement…",
-    fallbackTitle: "Service #{{id}}",
-    typeUnknown: "Type inconnu",
-    backToServices: "Retour aux services",
-    labels: {
-      address: "Adresse",
-      budget: "Budget",
-      client: "Client",
-      agent: "Agent",
-      createdAt: "Créé le",
-    },
-    buttons: {
-      viewTasks: "Voir les tâches",
-      viewTransactions: "Voir les transactions",
-    },
-    actionHubTitle: "Gérer ce service",
-    actionHubHint: "Consultez les tâches, les preuves et les mouvements liés à ce service.",
-    nextAction: "Prochaine action : {{action}}",
-    tasksHint: "Découper et suivre les interventions.",
-    transactionsHint: "Consulter les dépenses, recettes et justificatifs.",
-    errors: {
-      load: "Impossible de charger ce service.",
-      forbidden: "Vous n'avez pas accès à ce service.",
-    },
-  },
+  serviceDetailPage,
   legalPage,
   privacyPage,
   termsPage,

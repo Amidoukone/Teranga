@@ -74,6 +74,9 @@ import adminMetricsPage from './adminMetricsPage.en';
 import transportWorkspace from './transportWorkspace.en';
 import agentServicesPage from './agentServicesPage.en';
 import shopFlow from './shopFlow.en';
+import completion from './completion.en';
+import serviceDetailPage from './serviceDetailPage.en';
+import propertyListingsPage from './propertyListingsPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -109,10 +112,7 @@ const en = {
   connectedHome,
   financialWorkspace,
   agentCoordination,
-  completion: { connectionInterrupted: 'Refresh interrupted. Your last information and input are retained. Try again when the connection returns.', prepare: 'Prepare the customer handover', title: 'Service completion report', summary: 'Work performed, outcome and issues to report', requiredFiles: 'Required evidence',
-    files: 'Add supporting files', filesHint: 'Up to three files per submission. Previously saved files are retained.',
-    fileKind: 'Evidence type', detectKind: 'Detect from file', save: 'Save report',
-    saved: 'Report saved. You can complete the service once the required evidence is present.', failed: 'Unable to save the report.' },
+  completion,
   operations,
   accessibility: {
     skipToContent: "Skip to main content",
@@ -281,57 +281,9 @@ const en = {
   myMissionsPage,
   adminDisputesPage,
   adminPropertyListingsPage,
-  propertyListingsPage: {
-    seoTitle: "Real estate listings",
-    seoDescription: "Houses, apartments and land for rent or sale, verified by Teranga.",
-    title: "Real estate listings",
-    subtitle: "Simply browse houses, apartments and land published and verified by Teranga.",
-    backHome: "Back to home",
-    verified: "Listings published by Teranga",
-    results: "Available properties",
-    loading: "Loading…",
-    empty: "No listing available right now.",
-    photoCount_one: "{{count}} photo",
-    photoCount_other: "{{count}} photos",
-    openListing: "Open the listing {{title}}",
-    viewDetails: "View",
-    type: {
-      house: "House",
-      apartment: "Apartment",
-      land: "Land",
-    },
-    transactionType: {
-      rent: "For rent",
-      sale: "For sale",
-    },
-  },
+  propertyListingsPage,
   propertyListingDetailPage,
-  serviceDetailPage: {
-    loading: "Loading…",
-    fallbackTitle: "Service #{{id}}",
-    typeUnknown: "Unknown type",
-    backToServices: "Back to services",
-    labels: {
-      address: "Address",
-      budget: "Budget",
-      client: "Client",
-      agent: "Agent",
-      createdAt: "Created on",
-    },
-    buttons: {
-      viewTasks: "View tasks",
-      viewTransactions: "View transactions",
-    },
-    actionHubTitle: "Manage this service",
-    actionHubHint: "Review the tasks, evidence, and activity linked to this service.",
-    nextAction: "Next action: {{action}}",
-    tasksHint: "Break down and track the work.",
-    transactionsHint: "Review expenses, revenue, and supporting documents.",
-    errors: {
-      load: "Unable to load this service.",
-      forbidden: "You don't have access to this service.",
-    },
-  },
+  serviceDetailPage,
   legalPage,
   privacyPage,
   termsPage,
