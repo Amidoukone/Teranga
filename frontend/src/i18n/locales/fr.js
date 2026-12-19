@@ -53,6 +53,9 @@ import changePasswordPage from './changePasswordPage.fr';
 import notifications from './notifications.fr';
 import activities from './activities.fr';
 import adminTradeCategoriesPage from './adminTradeCategoriesPage.fr';
+import serviceTracking from './serviceTracking.fr';
+import adminAgentsPage from './adminAgentsPage.fr';
+import adminPropertyListingsPage from './adminPropertyListingsPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -230,60 +233,7 @@ const fr = {
     },
   },
   serviceOrders,
-  serviceTracking: {
-    kicker: "Suivi du service",
-    reference: "R\u00E9f\u00E9rence #{{id}}",
-    detailsTitle: "Informations utiles",
-    assignedTo: "Intervenant : {{name}}",
-    notAssigned: "Intervenant en cours d'affectation",
-    budget: "Budget : {{amount}} {{currency}}",
-    createdAt: "Demand\u00E9 le {{date}}",
-    moreOptions: "T\u00E2ches, justificatifs et transactions",
-    whatsappMessage: "Bonjour, je vous contacte au sujet du service Teranga #{{id}} : {{title}}.",
-    progress: {
-      label: "Avancement du service",
-      request: "Demande",
-      assigned: "Affectation",
-      inProgress: "R\u00E9alisation",
-      confirmed: "Confirmation",
-    },
-    liveStatus: {
-      created: {
-        title: "Demande bien enregistr\u00E9e",
-        hint: "Teranga recherche la bonne personne pour intervenir.",
-      },
-      createdAssigned: {
-        title: "{{agent}} est affect\u00E9 \u00E0 votre service",
-        hint: "Vous verrez ici d\u00E8s que l'intervention commencera.",
-      },
-      in_progress: {
-        title: "Le service est en cours",
-        hint: "L'intervenant a commenc\u00E9 et vous verrez ici la prochaine \u00E9tape.",
-      },
-      completed: {
-        title: "L'intervenant indique avoir termin\u00E9",
-        hint: "V\u00E9rifiez le r\u00E9sultat puis confirmez la fin du service.",
-      },
-      validated: {
-        title: "Service confirm\u00E9 et cl\u00F4tur\u00E9",
-        hint: "Aucune action suppl\u00E9mentaire n'est n\u00E9cessaire.",
-      },
-    },
-    actions: {
-      start: "Je commence le service",
-      complete: "J'ai termin\u00E9 le service",
-      validate: "Je confirme que c'est termin\u00E9",
-      call: "Appeler",
-    },
-    success: {
-      start: "Le client voit maintenant que le service est en cours.",
-      complete: "Le client a \u00E9t\u00E9 inform\u00E9 et peut confirmer.",
-      validate: "Service confirm\u00E9. Merci.",
-    },
-    errors: {
-      action: "Impossible d'effectuer cette action. R\u00E9essayez.",
-    },
-  },
+  serviceTracking,
   serviceAgent: {
     kicker: "Interventions",
     title: "Mes services",
@@ -454,78 +404,7 @@ const fr = {
   },
   propertiesPage,
   adminUsersPage,
-  adminAgentsPage: {
-    title: "Gestion des agents",
-    loading: "Chargement\u2026",
-    loadingAgents: "Chargement des agents\u2026",
-    labels: {
-      filter: "Filtre :",
-      countryId: "Pays #{{id}}",
-      regionId: "R\u00E9gion #{{id}}",
-      selection: "(s\u00E9lection)",
-    },
-    buttons: {
-      hideForm: "Masquer le formulaire",
-      showForm: "Ajouter",
-      refresh: "Rafra\u00EEchir",
-      reset: "R\u00E9initialiser",
-      creating: "Cr\u00E9ation\u2026",
-      createAgent: "Cr\u00E9er Agent",
-    },
-    filters: {
-      search: "Recherche",
-      country: "Pays (ISO2)",
-      withPhone: "Avec t\u00E9l\u00E9phone",
-      sort: "Tri",
-      sortOptions: {
-        newest: "Plus r\u00E9cents",
-        oldest: "Plus anciens",
-        firstNameAsc: "Nom A\u2192Z",
-        firstNameDesc: "Nom Z\u2192A",
-        emailAsc: "Email A\u2192Z",
-        emailDesc: "Email Z\u2192A",
-      },
-    },
-    placeholders: {
-      search: "Nom, email, t\u00E9l\u00E9phone\u2026",
-      country: "ML, FR\u2026",
-    },
-    validation: {
-      firstNameRequired: "Pr\u00E9nom requis",
-      lastNameRequired: "Nom requis",
-      emailInvalid: "Email invalide",
-      passwordRequired: "Mot de passe requis (6 caract\u00E8res min.)",
-      countryInvalid: "Code pays ISO2 requis (ex : ML, FR)",
-    },
-    alerts: {
-      createSuccess: "Agent cr\u00E9\u00E9 avec succ\u00E8s",
-      createError: "Erreur lors de la cr\u00E9ation",
-    },
-    count: "{{count}} agent",
-    count_other: "{{count}} agents",
-    form: {
-      firstNameLabel: "Pr\u00E9nom *",
-      lastNameLabel: "Nom *",
-      emailLabel: "Email *",
-      passwordLabel: "Mot de passe (\u2265 6) *",
-      phoneLabel: "T\u00E9l\u00E9phone",
-      countryLabel: "Pays (ISO2) *",
-    },
-    table: {
-      title: "Liste des agents",
-      empty: "Aucun agent trouv\u00E9.",
-      headers: {
-        name: "Nom",
-        email: "Email",
-        phone: "T\u00E9l\u00E9phone",
-        country: "Pays",
-        createdAt: "Cr\u00E9\u00E9 le",
-      },
-      emptyValue: "\u2014",
-      results: "{{count}} r\u00E9sultat",
-      results_other: "{{count}} r\u00E9sultats",
-    },
-  },
+  adminAgentsPage,
   mobilityDispatch,
   sharedRide: {
     kicker: "Course partagée",
@@ -782,65 +661,7 @@ const fr = {
       action: "Une erreur est survenue. Réessayez.",
     },
   },
-  adminPropertyListingsPage: {
-    title: "Annonces immobilières",
-    subtitle: "Gérez les annonces publiées sur la marketplace immobilière.",
-    loading: "Chargement…",
-    empty: "Aucune annonce pour le moment.",
-    buttons: {
-      newListing: "Nouvelle annonce",
-      hideForm: "Masquer le formulaire",
-      refresh: "Rafraîchir",
-      save: "Enregistrer",
-      create: "Publier",
-      cancel: "Annuler",
-      edit: "Modifier",
-      delete: "Supprimer",
-    },
-    type: {
-      house: "Maison",
-      apartment: "Appartement",
-      land: "Terrain",
-    },
-    transactionType: {
-      rent: "À louer",
-      sale: "À vendre",
-    },
-    status: {
-      available: "Disponible",
-      rented: "Louée",
-      sold: "Vendue",
-    },
-    form: {
-      titleLabel: "Titre",
-      typeLabel: "Type de bien",
-      transactionTypeLabel: "Transaction",
-      cityLabel: "Ville",
-      neighborhoodLabel: "Quartier",
-      priceLabel: "Prix",
-      currencyLabel: "Devise",
-      countryLabel: "Pays",
-      countryPlaceholder: "— Sélectionner un pays —",
-      regionLabel: "Région",
-      regionPlaceholder: "— Toute la région du pays —",
-      regionLockedNotice: "Cette annonce sera publiée dans votre région.",
-      descriptionLabel: "Description",
-      statusLabel: "Statut",
-      photosLabel: "Photos",
-      photosReplaceHint: "Ajouter de nouvelles photos remplace toutes les photos existantes.",
-    },
-    alerts: {
-      created: "Annonce publiée.",
-      updated: "Annonce mise à jour.",
-    },
-    errors: {
-      load: "Impossible de charger les annonces.",
-      save: "Erreur lors de l'enregistrement de l'annonce.",
-      delete: "Erreur lors de la suppression de l'annonce.",
-      requiredFields: "Titre, ville et prix sont obligatoires.",
-      countryRequired: "Sélectionnez un pays.",
-    },
-  },
+  adminPropertyListingsPage,
   propertyListingsPage: {
     seoTitle: "Annonces immobilières",
     seoDescription: "Maisons, appartements et terrains à louer ou à vendre, vérifiés par Teranga.",

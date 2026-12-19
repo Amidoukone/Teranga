@@ -1,0 +1,73 @@
+const adminAgentsPage = {
+    title: "Gestion des agents",
+    loading: "Chargement\u2026",
+    loadingAgents: "Chargement des agents\u2026",
+    labels: {
+      filter: "Filtre :",
+      countryId: "Pays #{{id}}",
+      regionId: "R\u00E9gion #{{id}}",
+      selection: "(s\u00E9lection)",
+    },
+    buttons: {
+      hideForm: "Masquer le formulaire",
+      showForm: "Ajouter",
+      refresh: "Rafra\u00EEchir",
+      reset: "R\u00E9initialiser",
+      creating: "Cr\u00E9ation\u2026",
+      createAgent: "Cr\u00E9er Agent",
+    },
+    filters: {
+      search: "Recherche",
+      country: "Pays (ISO2)",
+      withPhone: "Avec t\u00E9l\u00E9phone",
+      sort: "Tri",
+      sortOptions: {
+        newest: "Plus r\u00E9cents",
+        oldest: "Plus anciens",
+        firstNameAsc: "Nom A\u2192Z",
+        firstNameDesc: "Nom Z\u2192A",
+        emailAsc: "Email A\u2192Z",
+        emailDesc: "Email Z\u2192A",
+      },
+    },
+    placeholders: {
+      search: "Nom, email, t\u00E9l\u00E9phone\u2026",
+      country: "ML, FR\u2026",
+    },
+    validation: {
+      firstNameRequired: "Pr\u00E9nom requis",
+      lastNameRequired: "Nom requis",
+      emailInvalid: "Email invalide",
+      passwordRequired: "Mot de passe requis (6 caract\u00E8res min.)",
+      countryInvalid: "Code pays ISO2 requis (ex : ML, FR)",
+    },
+    alerts: {
+      createSuccess: "Agent cr\u00E9\u00E9 avec succ\u00E8s",
+      createError: "Erreur lors de la cr\u00E9ation",
+    },
+    count: "{{count}} agent",
+    count_other: "{{count}} agents",
+    form: {
+      firstNameLabel: "Pr\u00E9nom *",
+      lastNameLabel: "Nom *",
+      emailLabel: "Email *",
+      passwordLabel: "Mot de passe (\u2265 6) *",
+      phoneLabel: "T\u00E9l\u00E9phone",
+      countryLabel: "Pays (ISO2) *",
+    },
+    table: {
+      title: "Liste des agents",
+      empty: "Aucun agent trouv\u00E9.",
+      headers: {
+        name: "Nom",
+        email: "Email",
+        phone: "T\u00E9l\u00E9phone",
+        country: "Pays",
+        createdAt: "Cr\u00E9\u00E9 le",
+      },
+      emptyValue: "\u2014",
+      results: "{{count}} r\u00E9sultat",
+      results_other: "{{count}} r\u00E9sultats",
+    },
+  };
+export default adminAgentsPage;

@@ -53,6 +53,9 @@ import changePasswordPage from './changePasswordPage.en';
 import notifications from './notifications.en';
 import activities from './activities.en';
 import adminTradeCategoriesPage from './adminTradeCategoriesPage.en';
+import serviceTracking from './serviceTracking.en';
+import adminAgentsPage from './adminAgentsPage.en';
+import adminPropertyListingsPage from './adminPropertyListingsPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -230,60 +233,7 @@ const en = {
     },
   },
   serviceOrders,
-  serviceTracking: {
-    kicker: "Service tracking",
-    reference: "Reference #{{id}}",
-    detailsTitle: "Useful information",
-    assignedTo: "Worker: {{name}}",
-    notAssigned: "Worker assignment in progress",
-    budget: "Budget: {{amount}} {{currency}}",
-    createdAt: "Requested on {{date}}",
-    moreOptions: "Tasks, supporting documents and transactions",
-    whatsappMessage: "Hello, I am contacting you about Teranga service #{{id}}: {{title}}.",
-    progress: {
-      label: "Service progress",
-      request: "Request",
-      assigned: "Assignment",
-      inProgress: "Work",
-      confirmed: "Confirmation",
-    },
-    liveStatus: {
-      created: {
-        title: "Request successfully recorded",
-        hint: "Teranga is finding the right person for the job.",
-      },
-      createdAssigned: {
-        title: "{{agent}} is assigned to your service",
-        hint: "You will see here as soon as the work begins.",
-      },
-      in_progress: {
-        title: "The service is in progress",
-        hint: "The worker has started and you will see the next step here.",
-      },
-      completed: {
-        title: "The worker says the job is complete",
-        hint: "Check the result, then confirm that the service is complete.",
-      },
-      validated: {
-        title: "Service confirmed and closed",
-        hint: "No further action is required.",
-      },
-    },
-    actions: {
-      start: "I am starting the service",
-      complete: "I have completed the service",
-      validate: "I confirm it is complete",
-      call: "Call",
-    },
-    success: {
-      start: "The client can now see that the service is in progress.",
-      complete: "The client has been informed and can confirm.",
-      validate: "Service confirmed. Thank you.",
-    },
-    errors: {
-      action: "Unable to complete this action. Try again.",
-    },
-  },
+  serviceTracking,
   serviceAgent: {
     kicker: "Jobs",
     title: "My services",
@@ -454,78 +404,7 @@ const en = {
   },
   propertiesPage,
   adminUsersPage,
-  adminAgentsPage: {
-    title: "Agent management",
-    loading: "Loading…",
-    loadingAgents: "Loading agents…",
-    labels: {
-      filter: "Filter:",
-      countryId: "Country #{{id}}",
-      regionId: "Region #{{id}}",
-      selection: "(selection)",
-    },
-    buttons: {
-      hideForm: "Hide form",
-      showForm: "Add",
-      refresh: "Refresh",
-      reset: "Reset",
-      creating: "Creating…",
-      createAgent: "Create agent",
-    },
-    filters: {
-      search: "Search",
-      country: "Country (ISO2)",
-      withPhone: "With phone",
-      sort: "Sort",
-      sortOptions: {
-        newest: "Newest",
-        oldest: "Oldest",
-        firstNameAsc: "Name A→Z",
-        firstNameDesc: "Name Z→A",
-        emailAsc: "Email A→Z",
-        emailDesc: "Email Z→A",
-      },
-    },
-    placeholders: {
-      search: "Name, email, phone…",
-      country: "ML, FR…",
-    },
-    validation: {
-      firstNameRequired: "First name is required",
-      lastNameRequired: "Last name is required",
-      emailInvalid: "Invalid email",
-      passwordRequired: "Password required (min. 6 characters).",
-      countryInvalid: "ISO2 country code required (e.g., ML, FR)",
-    },
-    alerts: {
-      createSuccess: "Agent created successfully",
-      createError: "Error during creation",
-    },
-    count: "{{count}} agent",
-    count_other: "{{count}} agents",
-    form: {
-      firstNameLabel: "First name *",
-      lastNameLabel: "Last name *",
-      emailLabel: "Email *",
-      passwordLabel: "Password (≥ 6) *",
-      phoneLabel: "Phone",
-      countryLabel: "Country (ISO2) *",
-    },
-    table: {
-      title: "Agent list",
-      empty: "No agents found.",
-      headers: {
-        name: "Name",
-        email: "Email",
-        phone: "Phone",
-        country: "Country",
-        createdAt: "Created on",
-      },
-      emptyValue: "—",
-      results: "{{count}} result",
-      results_other: "{{count}} results",
-    },
-  },
+  adminAgentsPage,
   mobilityDispatch,
   sharedRide: {
     kicker: "Shared ride",
@@ -782,65 +661,7 @@ const en = {
       action: "Something went wrong. Please try again.",
     },
   },
-  adminPropertyListingsPage: {
-    title: "Real estate listings",
-    subtitle: "Manage listings published on the real estate marketplace.",
-    loading: "Loading…",
-    empty: "No listing yet.",
-    buttons: {
-      newListing: "New listing",
-      hideForm: "Hide form",
-      refresh: "Refresh",
-      save: "Save",
-      create: "Publish",
-      cancel: "Cancel",
-      edit: "Edit",
-      delete: "Delete",
-    },
-    type: {
-      house: "House",
-      apartment: "Apartment",
-      land: "Land",
-    },
-    transactionType: {
-      rent: "For rent",
-      sale: "For sale",
-    },
-    status: {
-      available: "Available",
-      rented: "Rented",
-      sold: "Sold",
-    },
-    form: {
-      titleLabel: "Title",
-      typeLabel: "Property type",
-      transactionTypeLabel: "Transaction",
-      cityLabel: "City",
-      neighborhoodLabel: "Neighborhood",
-      priceLabel: "Price",
-      currencyLabel: "Currency",
-      countryLabel: "Country",
-      countryPlaceholder: "— Select a country —",
-      regionLabel: "Region",
-      regionPlaceholder: "— Whole country —",
-      regionLockedNotice: "This listing will be published in your region.",
-      descriptionLabel: "Description",
-      statusLabel: "Status",
-      photosLabel: "Photos",
-      photosReplaceHint: "Adding new photos replaces all existing photos.",
-    },
-    alerts: {
-      created: "Listing published.",
-      updated: "Listing updated.",
-    },
-    errors: {
-      load: "Unable to load listings.",
-      save: "Error while saving the listing.",
-      delete: "Error while deleting the listing.",
-      requiredFields: "Title, city and price are required.",
-      countryRequired: "Select a country.",
-    },
-  },
+  adminPropertyListingsPage,
   propertyListingsPage: {
     seoTitle: "Real estate listings",
     seoDescription: "Houses, apartments and land for rent or sale, verified by Teranga.",

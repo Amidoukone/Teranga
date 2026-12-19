@@ -1,0 +1,73 @@
+const adminAgentsPage = {
+    title: "Agent management",
+    loading: "Loading…",
+    loadingAgents: "Loading agents…",
+    labels: {
+      filter: "Filter:",
+      countryId: "Country #{{id}}",
+      regionId: "Region #{{id}}",
+      selection: "(selection)",
+    },
+    buttons: {
+      hideForm: "Hide form",
+      showForm: "Add",
+      refresh: "Refresh",
+      reset: "Reset",
+      creating: "Creating…",
+      createAgent: "Create agent",
+    },
+    filters: {
+      search: "Search",
+      country: "Country (ISO2)",
+      withPhone: "With phone",
+      sort: "Sort",
+      sortOptions: {
+        newest: "Newest",
+        oldest: "Oldest",
+        firstNameAsc: "Name A→Z",
+        firstNameDesc: "Name Z→A",
+        emailAsc: "Email A→Z",
+        emailDesc: "Email Z→A",
+      },
+    },
+    placeholders: {
+      search: "Name, email, phone…",
+      country: "ML, FR…",
+    },
+    validation: {
+      firstNameRequired: "First name is required",
+      lastNameRequired: "Last name is required",
+      emailInvalid: "Invalid email",
+      passwordRequired: "Password required (min. 6 characters).",
+      countryInvalid: "ISO2 country code required (e.g., ML, FR)",
+    },
+    alerts: {
+      createSuccess: "Agent created successfully",
+      createError: "Error during creation",
+    },
+    count: "{{count}} agent",
+    count_other: "{{count}} agents",
+    form: {
+      firstNameLabel: "First name *",
+      lastNameLabel: "Last name *",
+      emailLabel: "Email *",
+      passwordLabel: "Password (≥ 6) *",
+      phoneLabel: "Phone",
+      countryLabel: "Country (ISO2) *",
+    },
+    table: {
+      title: "Agent list",
+      empty: "No agents found.",
+      headers: {
+        name: "Name",
+        email: "Email",
+        phone: "Phone",
+        country: "Country",
+        createdAt: "Created on",
+      },
+      emptyValue: "—",
+      results: "{{count}} result",
+      results_other: "{{count}} results",
+    },
+  };
+export default adminAgentsPage;
