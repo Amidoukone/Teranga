@@ -80,6 +80,9 @@ import propertyListingsPage from './propertyListingsPage.en';
 import ordersSimple from './ordersSimple.en';
 import productListPage from './productListPage.en';
 import serviceAgent from './serviceAgent.en';
+import sharedRide from './sharedRide.en';
+import dossierHub from './dossierHub.en';
+import serviceAdmin from './serviceAdmin.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -141,40 +144,11 @@ const en = {
   common,
   dashboard,
   services,
-  dossierHub: {
-    kicker: "My assets and projects",
-    title: "Properties and projects",
-    subtitle: "Find your properties and long-running projects in one place.",
-    loading: "Loading your cases...",
-    loadError: "Unable to load your case summary.",
-    properties: {
-      title: "My properties",
-      description: "Homes, land, businesses, vehicles, and other assets managed with Teranga.",
-      action: "Open my properties",
-    },
-    projects: {
-      title: "My projects",
-      description: "Construction and complex projects with phases, documents, and financial tracking.",
-      action: "Open my projects",
-    },
-  },
+  dossierHub,
   serviceOrders,
   serviceTracking,
   serviceAgent,
-  serviceAdmin: {
-    phoneOrder: "New request by phone",
-    toAssign: "To assign",
-    inProgress: "In progress",
-    completed: "Completed",
-    priorityTitle: "Assign now",
-    priorityHint: "Simply choose a worker for each new request.",
-    unassigned: "No worker",
-    assignWorker: "Assign a worker",
-    chooseProvider: "Choose a provider",
-    manualAssignment: "Choose manually",
-    chooseAgent: "Choose an agent",
-    noWorker: "No compatible worker is available in this area.",
-  },
+  serviceAdmin,
   servicePhoneOrder: {
     kicker: "Services by phone",
     title: "New service request",
@@ -225,20 +199,7 @@ const en = {
   adminUsersPage,
   adminAgentsPage,
   mobilityDispatch,
-  sharedRide: {
-    kicker: "Shared ride",
-    statusLabel: "Ride status",
-    verifiedDriver: "Driver verified by Teranga",
-    refresh: "Refresh",
-    positionRecent: "Last position received {{seconds}} seconds ago",
-    positionOld: "Old last position ({{seconds}} seconds)",
-    noPosition: "No position was transmitted. The ride is still tracked through its statuses.",
-    lowNetworkNote: "Location is optional and may be old when the network is weak.",
-    callTeranga: "Call Teranga",
-    errors: {
-      load: "This link is invalid, expired, or temporarily unavailable.",
-    },
-  },
+  sharedRide,
   adminPhoneOrder,
   adminServicesPage,
   adminProvidersPage,

@@ -80,6 +80,9 @@ import propertyListingsPage from './propertyListingsPage.fr';
 import ordersSimple from './ordersSimple.fr';
 import productListPage from './productListPage.fr';
 import serviceAgent from './serviceAgent.fr';
+import sharedRide from './sharedRide.fr';
+import dossierHub from './dossierHub.fr';
+import serviceAdmin from './serviceAdmin.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -141,40 +144,11 @@ const fr = {
   common,
   dashboard,
   services,
-  dossierHub: {
-    kicker: "Mon patrimoine et mes projets",
-    title: "Biens et projets",
-    subtitle: "Regroupez ici vos biens et vos projets de suivi au long cours.",
-    loading: "Chargement de vos dossiers\u2026",
-    loadError: "Impossible de charger le r\u00E9sum\u00E9 de vos dossiers.",
-    properties: {
-      title: "Mes biens",
-      description: "Maisons, terrains, commerces, v\u00E9hicules et autres biens suivis par Teranga.",
-      action: "Ouvrir mes biens",
-    },
-    projects: {
-      title: "Mes projets",
-      description: "Chantiers et projets complexes avec phases, documents et suivi financier.",
-      action: "Ouvrir mes projets",
-    },
-  },
+  dossierHub,
   serviceOrders,
   serviceTracking,
   serviceAgent,
-  serviceAdmin: {
-    phoneOrder: "Nouvelle demande par appel",
-    toAssign: "\u00C0 affecter",
-    inProgress: "En cours",
-    completed: "Termin\u00E9s",
-    priorityTitle: "\u00C0 affecter maintenant",
-    priorityHint: "Choisissez simplement un intervenant pour chaque nouvelle demande.",
-    unassigned: "Sans intervenant",
-    assignWorker: "Affecter un intervenant",
-    chooseProvider: "Choisir un prestataire",
-    manualAssignment: "Choisir manuellement",
-    chooseAgent: "Choisir un agent",
-    noWorker: "Aucun intervenant compatible n'est disponible dans ce secteur.",
-  },
+  serviceAdmin,
   servicePhoneOrder: {
     kicker: "Services par appel",
     title: "Nouvelle demande de service",
@@ -225,20 +199,7 @@ const fr = {
   adminUsersPage,
   adminAgentsPage,
   mobilityDispatch,
-  sharedRide: {
-    kicker: "Course partagée",
-    statusLabel: "État de la course",
-    verifiedDriver: "Chauffeur vérifié par Teranga",
-    refresh: "Actualiser",
-    positionRecent: "Dernière position reçue il y a {{seconds}} secondes",
-    positionOld: "Dernière position ancienne ({{seconds}} secondes)",
-    noPosition: "Aucune position n'a été transmise. La course reste suivie par ses statuts.",
-    lowNetworkNote: "La position est facultative et peut être ancienne lorsque le réseau est faible.",
-    callTeranga: "Appeler Teranga",
-    errors: {
-      load: "Ce lien est invalide, expiré ou momentanément indisponible.",
-    },
-  },
+  sharedRide,
   adminPhoneOrder,
   adminServicesPage,
   adminProvidersPage,
