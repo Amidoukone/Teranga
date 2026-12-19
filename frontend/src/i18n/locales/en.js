@@ -62,6 +62,9 @@ import agentCoordination from './agentCoordination.en';
 import propertySimple from './propertySimple.en';
 import common from './common.en';
 import adminCategoriesPage from './adminCategoriesPage.en';
+import publicTransportOrder from './publicTransportOrder.en';
+import adminDisputesPage from './adminDisputesPage.en';
+import myMissionsPage from './myMissionsPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -402,37 +405,7 @@ const en = {
   changePasswordPage,
   financeDashboardPage,
   homePage,
-  publicTransportOrder: {
-    callFirst: {
-      kicker: "Assisted booking",
-      title: "Would you rather speak to someone?",
-      subtitle: "Call us and a team member will take your booking and guide you.",
-      call: "Call Teranga",
-      whatsapp: "Write on WhatsApp",
-    },
-    online: {
-      title: "Book directly online",
-      subtitle: "Two addresses and a phone number are enough.",
-    },
-    backHome: "Back to home",
-    noAccountHint: "No existing account needed: your client space is created automatically.",
-    taxi: {
-      seoTitle: "Book a Teranga Taxi",
-      seoDescription: "Book a Teranga Taxi ride with departure, destination and tracking.",
-      title: "Book a Teranga Taxi",
-      subtitle:
-        "Enter your departure point and destination. The fare is estimated from the driving distance.",
-      defaultTitle: "Teranga Taxi ride",
-    },
-    delivery: {
-      seoTitle: "Book a Teranga delivery",
-      seoDescription: "Book a delivery with pickup, destination and tracking.",
-      title: "Book a delivery",
-      subtitle:
-        "Enter the package pickup point and destination. The fare is estimated from the driving distance.",
-      defaultTitle: "Package delivery",
-    },
-  },
+  publicTransportOrder,
   mobilityBooking,
   deliveryBooking,
   missionCreation,
@@ -440,75 +413,8 @@ const en = {
   missionTracking,
   taxiRides,
   deliveryOrders,
-  myMissionsPage: {
-    title: "My missions",
-    subtitle: "Trade missions assigned to you — execution or supervision.",
-    loading: "Loading…",
-    empty: "No mission assigned yet.",
-    missionFallback: "Mission #{{id}}",
-    tradeCategoryUnknown: "Unknown trade category",
-    clientLabel: "Client:",
-    availability: {
-      label: "My availability",
-      available: "Available",
-      busy: "Busy",
-      offline: "Offline",
-      activeVehicle: "Vehicle currently in use",
-      gpsFresh: "Position recorded — useful for suggesting nearby rides.",
-      gpsRequired: "Location is optional. You can receive a ride without GPS.",
-    },
-    buttons: {
-      refresh: "Refresh",
-    },
-    errors: {
-      load: "Unable to load your missions.",
-      availability: "Unable to update your availability.",
-      vehicleRequired: "Choose a vehicle first.",
-      geolocationUnsupported: "Geolocation is unavailable on this device.",
-      geolocationError: "Could not get your position. Check your location permissions.",
-    },
-  },
-  adminDisputesPage: {
-    title: "Disputes",
-    subtitle: "Handle client complaints within your scope.",
-    loading: "Loading…",
-    empty: "No dispute to handle right now.",
-    missionFallback: "Mission #{{id}}",
-    tabs: {
-      active: "Active",
-      resolved: "Resolved",
-    },
-    status: {
-      open: "Open",
-      investigating: "Investigating",
-      resolved: "Resolved",
-    },
-    resolution: {
-      refund: "Refund",
-      redo: "Redo the mission",
-      closed: "Not founded",
-    },
-    openedAt: "Opened on {{date}}",
-    firstContactDone: "first contact done",
-    firstContactPending: "first contact pending",
-    markInvestigatingCta: "Mark first contact",
-    resolveCta: "Resolve",
-    resolveModal: {
-      title: "Resolve the dispute",
-      resolutionLabel: "Decision",
-      resolutionPlaceholder: "— Select —",
-      notesLabel: "Justification",
-      notesHint: "Minimum 10 characters — always shared with the client.",
-      notesPlaceholder: "Explain the decision to the client…",
-      submit: "Confirm resolution",
-      cancel: "Cancel",
-      error: "Could not resolve this dispute. Please try again.",
-    },
-    errors: {
-      load: "Unable to load disputes.",
-      action: "Something went wrong. Please try again.",
-    },
-  },
+  myMissionsPage,
+  adminDisputesPage,
   adminPropertyListingsPage,
   propertyListingsPage: {
     seoTitle: "Real estate listings",

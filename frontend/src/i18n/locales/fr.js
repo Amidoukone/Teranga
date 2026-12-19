@@ -62,6 +62,9 @@ import agentCoordination from './agentCoordination.fr';
 import propertySimple from './propertySimple.fr';
 import common from './common.fr';
 import adminCategoriesPage from './adminCategoriesPage.fr';
+import publicTransportOrder from './publicTransportOrder.fr';
+import adminDisputesPage from './adminDisputesPage.fr';
+import myMissionsPage from './myMissionsPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -402,37 +405,7 @@ const fr = {
   changePasswordPage,
   financeDashboardPage,
   homePage,
-  publicTransportOrder: {
-    callFirst: {
-      kicker: "Commande assistée",
-      title: "Vous préférez parler à quelqu'un ?",
-      subtitle: "Appelez-nous : un membre de l'équipe prend votre commande et vous accompagne.",
-      call: "Appeler Teranga",
-      whatsapp: "Écrire sur WhatsApp",
-    },
-    online: {
-      title: "Commander directement en ligne",
-      subtitle: "Deux adresses et un numéro de téléphone suffisent.",
-    },
-    backHome: "Retour à l'accueil",
-    noAccountHint: "Aucun compte préalable nécessaire : votre espace est créé automatiquement.",
-    taxi: {
-      seoTitle: "Commander un Teranga Taxi",
-      seoDescription: "Commandez une course Teranga Taxi avec départ, destination et suivi.",
-      title: "Commander un Teranga Taxi",
-      subtitle:
-        "Indiquez votre point de départ et votre destination. Le tarif est estimé selon la distance routière.",
-      defaultTitle: "Course Teranga Taxi",
-    },
-    delivery: {
-      seoTitle: "Commander une livraison Teranga",
-      seoDescription: "Commandez une livraison avec retrait, destination et suivi.",
-      title: "Commander une livraison",
-      subtitle:
-        "Indiquez le point de retrait et la destination du colis. Le tarif est estimé selon la distance routière.",
-      defaultTitle: "Livraison de colis",
-    },
-  },
+  publicTransportOrder,
   mobilityBooking,
   deliveryBooking,
   missionCreation,
@@ -440,75 +413,8 @@ const fr = {
   missionTracking,
   taxiRides,
   deliveryOrders,
-  myMissionsPage: {
-    title: "Mes missions",
-    subtitle: "Missions filière qui vous sont assignées — exécution ou supervision.",
-    loading: "Chargement…",
-    empty: "Aucune mission assignée pour le moment.",
-    missionFallback: "Mission #{{id}}",
-    tradeCategoryUnknown: "Filière inconnue",
-    clientLabel: "Client :",
-    availability: {
-      label: "Ma disponibilité",
-      available: "Disponible",
-      busy: "En course",
-      offline: "Hors service",
-      activeVehicle: "Véhicule utilisé maintenant",
-      gpsFresh: "Position enregistrée — utile pour proposer les courses proches.",
-      gpsRequired: "La position est facultative. Vous pouvez recevoir une course même sans GPS.",
-    },
-    buttons: {
-      refresh: "Rafraîchir",
-    },
-    errors: {
-      load: "Impossible de charger vos missions.",
-      availability: "Impossible de modifier votre disponibilité.",
-      vehicleRequired: "Choisissez d'abord un véhicule.",
-      geolocationUnsupported: "La géolocalisation n'est pas disponible sur cet appareil.",
-      geolocationError: "Impossible d'obtenir votre position. Vérifiez l'autorisation de localisation.",
-    },
-  },
-  adminDisputesPage: {
-    title: "Litiges",
-    subtitle: "Traitez les réclamations clients dans votre périmètre.",
-    loading: "Chargement…",
-    empty: "Aucun litige à traiter pour le moment.",
-    missionFallback: "Mission #{{id}}",
-    tabs: {
-      active: "En cours",
-      resolved: "Résolus",
-    },
-    status: {
-      open: "Ouvert",
-      investigating: "En investigation",
-      resolved: "Résolu",
-    },
-    resolution: {
-      refund: "Remboursement",
-      redo: "Reprise de la mission",
-      closed: "Non fondé",
-    },
-    openedAt: "Ouvert le {{date}}",
-    firstContactDone: "premier contact effectué",
-    firstContactPending: "premier contact en attente",
-    markInvestigatingCta: "Marquer premier contact",
-    resolveCta: "Résoudre",
-    resolveModal: {
-      title: "Résoudre le litige",
-      resolutionLabel: "Décision",
-      resolutionPlaceholder: "— Sélectionner —",
-      notesLabel: "Justification",
-      notesHint: "10 caractères minimum — toujours communiquée au client.",
-      notesPlaceholder: "Expliquez la décision au client…",
-      submit: "Valider la résolution",
-      cancel: "Annuler",
-      error: "Impossible de résoudre ce litige. Réessayez.",
-    },
-    errors: {
-      load: "Impossible de charger les litiges.",
-      action: "Une erreur est survenue. Réessayez.",
-    },
-  },
+  myMissionsPage,
+  adminDisputesPage,
   adminPropertyListingsPage,
   propertyListingsPage: {
     seoTitle: "Annonces immobilières",
