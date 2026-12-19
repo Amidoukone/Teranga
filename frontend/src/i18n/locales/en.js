@@ -68,6 +68,9 @@ import myMissionsPage from './myMissionsPage.en';
 import labels from './labels.en';
 import adminProjects from './adminProjects.en';
 import projectSimple from './projectSimple.en';
+import productDetailPage from './productDetailPage.en';
+import propertyListingDetailPage from './propertyListingDetailPage.en';
+import adminMetricsPage from './adminMetricsPage.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -276,45 +279,7 @@ const en = {
   adminPropertiesPage,
   adminCategoriesPage,
   adminTradeCategoriesPage,
-  adminMetricsPage: {
-    title: "Application monitoring (read-only)",
-    lastUpdated: "Last updated:",
-    loading: "Loading metrics…",
-    emptyValue: "—",
-    buttons: {
-      refresh: "Refresh",
-    },
-    errors: {
-      load: "Unable to load metrics.",
-    },
-    cards: {
-      totalRequests: "Total requests",
-      errors5xx: "5xx errors",
-      avgLatency: "Average latency",
-      avgDbLatency: "Average SQL latency",
-      avgAppLatency: "Average app time",
-      avgSqlQueries: "SQL queries / request",
-      maxLatency: "Max: {{value}}",
-    },
-    sections: {
-      httpStatus: "HTTP status codes",
-      httpMethods: "HTTP methods",
-      topRoutes: "Top routes",
-      slowRoutes: "Slowest routes",
-      recentErrors: "Recent errors (5xx)",
-      slowRequests: "Slow requests",
-    },
-    items: {
-      status: "Status {{code}}",
-      threshold: "threshold {{value}}",
-      db: "SQL {{value}}",
-      app: "app {{value}}",
-      queries: "{{count}} SQL queries",
-      avg: "avg {{value}}",
-      max: "max {{value}}",
-      avgQueries: "avg SQL {{count}}",
-    },
-  },
+  adminMetricsPage,
   adminOnboardingPage,
   agentServicesPage: {
     title: "My Assigned Services",
@@ -390,26 +355,7 @@ const en = {
       sale: "For sale",
     },
   },
-  propertyListingDetailPage: {
-    backToList: "All listings",
-    notFound: "This listing is no longer available.",
-    seoDescriptionFallback: "Real estate listing published by Teranga.",
-    callCta: "Call",
-    whatsappCta: "WhatsApp",
-    whatsappPrefill: "Hello, I'm interested in the listing \"{{title}}\" on Teranga.",
-    noContact: "Contact unavailable for this listing, please try again later.",
-    descriptionTitle: "About this property",
-    contactTitle: "Interested in this property?",
-    contactHint: "Talk directly with Teranga. We verify the request before connecting you.",
-    openGallery_one: "View {{count}} photo",
-    openGallery_other: "View all {{count}} photos",
-    photoButtonLabel: "Open photo {{current}} of {{total}}",
-    galleryCounter: "Photo {{current}} of {{total}}",
-    photoLabel: "{{title}}, photo {{current}} of {{total}}",
-    closeGallery: "Close gallery",
-    previousPhoto: "Previous photo",
-    nextPhoto: "Next photo",
-  },
+  propertyListingDetailPage,
   serviceDetailPage: {
     loading: "Loading…",
     fallbackTitle: "Service #{{id}}",
@@ -443,47 +389,7 @@ const en = {
   helpSupportPage,
   adminProductsPage,
   productCatalogPage,
-  productDetailPage: {
-    loading: "Loading product…",
-    errors: {
-      load: "Unable to load this product right now.",
-    },
-    notFound: "Product not found.",
-    actions: {
-      backToCatalog: "← Back to catalog",
-    },
-    header: {
-      catalog: "Catalog",
-      title: "Product details",
-    },
-    images: {
-      viewAria: "View image {{index}} of {{total}}",
-      zoomHint: "Click to enlarge",
-      thumbAria: "View thumbnail {{index}}",
-      thumbAlt: "{{name}} thumbnail {{index}}",
-      noImage: "No image available",
-    },
-    info: {
-      priceLabel: "Price",
-      stockLabel: "Stock",
-      stockAvailable: "{{count}} item available",
-      stockAvailable_other: "{{count}} items available",
-      stockOut: "Out of stock",
-      noDescription: "No description available.",
-    },
-    meta: {
-      createdAt: "Created on:",
-      updatedAt: "Last updated:",
-    },
-    lightbox: {
-      ariaLabel: "Product images for {{name}}",
-      close: "Close lightbox",
-      prev: "Previous image",
-      next: "Next image",
-      imageAlt: "{{name}} (image {{index}})",
-      counter: "{{index}} / {{total}}",
-    },
-  },
+  productDetailPage,
   productListPage: {
     loading: "Loading products…",
     errors: {

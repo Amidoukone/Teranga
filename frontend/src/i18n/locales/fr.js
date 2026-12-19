@@ -68,6 +68,9 @@ import myMissionsPage from './myMissionsPage.fr';
 import labels from './labels.fr';
 import adminProjects from './adminProjects.fr';
 import projectSimple from './projectSimple.fr';
+import productDetailPage from './productDetailPage.fr';
+import propertyListingDetailPage from './propertyListingDetailPage.fr';
+import adminMetricsPage from './adminMetricsPage.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -276,45 +279,7 @@ const fr = {
   adminPropertiesPage,
   adminCategoriesPage,
   adminTradeCategoriesPage,
-  adminMetricsPage: {
-    title: "Monitoring applicatif (lecture seule)",
-    lastUpdated: "Derni\u00E8re mise \u00E0 jour :",
-    loading: "Chargement des m\u00E9triques\u2026",
-    emptyValue: "\u2014",
-    buttons: {
-      refresh: "Rafra\u00EEchir",
-    },
-    errors: {
-      load: "Impossible de charger les m\u00E9triques.",
-    },
-    cards: {
-      totalRequests: "Requ\u00EAtes totales",
-      errors5xx: "Erreurs 5xx",
-      avgLatency: "Latence moyenne",
-      avgDbLatency: "Latence SQL moyenne",
-      avgAppLatency: "Temps app moyen",
-      avgSqlQueries: "Requ\u00EAtes SQL / requ\u00EAte",
-      maxLatency: "Max : {{value}}",
-    },
-    sections: {
-      httpStatus: "Statuts HTTP",
-      httpMethods: "M\u00E9thodes HTTP",
-      topRoutes: "Top routes",
-      slowRoutes: "Routes les plus lentes",
-      recentErrors: "Erreurs r\u00E9centes (5xx)",
-      slowRequests: "Requ\u00EAtes lentes",
-    },
-    items: {
-      status: "Statut {{code}}",
-      threshold: "seuil {{value}}",
-      db: "SQL {{value}}",
-      app: "app {{value}}",
-      queries: "{{count}} req. SQL",
-      avg: "moy. {{value}}",
-      max: "max {{value}}",
-      avgQueries: "moy. SQL {{count}}",
-    },
-  },
+  adminMetricsPage,
   adminOnboardingPage,
   agentServicesPage: {
     title: "Mes Services assign\u00E9s",
@@ -390,26 +355,7 @@ const fr = {
       sale: "À vendre",
     },
   },
-  propertyListingDetailPage: {
-    backToList: "Toutes les annonces",
-    notFound: "Cette annonce n'est plus disponible.",
-    seoDescriptionFallback: "Annonce immobilière publiée par Teranga.",
-    callCta: "Appeler",
-    whatsappCta: "WhatsApp",
-    whatsappPrefill: "Bonjour, je suis intéressé(e) par l'annonce « {{title}} » sur Teranga.",
-    noContact: "Contact indisponible pour cette annonce, réessayez plus tard.",
-    descriptionTitle: "À propos de ce bien",
-    contactTitle: "Intéressé par ce bien ?",
-    contactHint: "Échangez directement avec Teranga. Nous vérifions la demande avant de vous orienter.",
-    openGallery_one: "Voir {{count}} photo",
-    openGallery_other: "Voir les {{count}} photos",
-    photoButtonLabel: "Ouvrir la photo {{current}} sur {{total}}",
-    galleryCounter: "Photo {{current}} sur {{total}}",
-    photoLabel: "{{title}}, photo {{current}} sur {{total}}",
-    closeGallery: "Fermer la galerie",
-    previousPhoto: "Photo précédente",
-    nextPhoto: "Photo suivante",
-  },
+  propertyListingDetailPage,
   serviceDetailPage: {
     loading: "Chargement…",
     fallbackTitle: "Service #{{id}}",
@@ -443,47 +389,7 @@ const fr = {
   helpSupportPage,
   adminProductsPage,
   productCatalogPage,
-  productDetailPage: {
-    loading: "Chargement du produit\u2026",
-    errors: {
-      load: "Impossible de charger ce produit pour le moment.",
-    },
-    notFound: "Produit introuvable.",
-    actions: {
-      backToCatalog: "\u2190 Retour au catalogue",
-    },
-    header: {
-      catalog: "Catalogue",
-      title: "D\u00E9tail du produit",
-    },
-    images: {
-      viewAria: "Voir image {{index}} de {{total}}",
-      zoomHint: "Cliquer pour agrandir",
-      thumbAria: "Voir la vignette {{index}}",
-      thumbAlt: "{{name}} vignette {{index}}",
-      noImage: "Aucun visuel disponible",
-    },
-    info: {
-      priceLabel: "Prix",
-      stockLabel: "Stock",
-      stockAvailable: "{{count}} article disponible",
-      stockAvailable_other: "{{count}} articles disponibles",
-      stockOut: "Rupture de stock",
-      noDescription: "Aucune description disponible.",
-    },
-    meta: {
-      createdAt: "Cr\u00E9\u00E9 le :",
-      updatedAt: "Derni\u00E8re mise \u00E0 jour :",
-    },
-    lightbox: {
-      ariaLabel: "Images du produit {{name}}",
-      close: "Fermer la lightbox",
-      prev: "Image pr\u00E9c\u00E9dente",
-      next: "Image suivante",
-      imageAlt: "{{name}} (image {{index}})",
-      counter: "{{index}} / {{total}}",
-    },
-  },
+  productDetailPage,
   productListPage: {
     loading: "Chargement des produits\u2026",
     errors: {
