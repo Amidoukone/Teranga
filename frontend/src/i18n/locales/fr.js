@@ -86,14 +86,11 @@ import serviceAdmin from './serviceAdmin.fr';
 import unifiedRequests from './unifiedRequests.fr';
 import geo from './geo.fr';
 import servicePhoneOrder from './servicePhoneOrder.fr';
+import errorBoundary from './errorBoundary.fr';
+import topBar from './topBar.fr';
+import analyticsConsent from './analyticsConsent.fr';
 const fr = {
-  topBar: {
-    home: 'Teranga — Accueil',
-    territory: 'Pays et région d’intervention',
-    territoryHint: 'Ce périmètre détermine les offres et les outils disponibles selon votre rôle.',
-    legal: 'Informations légales',
-    unread: '{{count}} information(s) à lire',
-  },
+  topBar,
   roleViews,
   transportWorkspace,
   providerWorkspace,
@@ -238,22 +235,8 @@ const fr = {
     perPage: "{{count}} / page",
   },
   geo,
-  analyticsConsent: {
-    title: "Votre confidentialit\u00E9 compte",
-    description:
-      "Nous utilisons des cookies d\u2019analytics pour mesurer l\u2019audience et am\u00E9liorer l\u2019exp\u00E9rience Teranga. Vous pouvez accepter ou refuser.",
-    accept: "Accepter",
-    decline: "Refuser",
-  },
-  errorBoundary: {
-    kicker: "Oups, une erreur est survenue",
-    title: "Nous travaillons \u00E0 la r\u00E9soudre",
-    description:
-      "Un incident technique a emp\u00EAch\u00E9 l\u2019affichage de cette page. Merci de r\u00E9essayer ou de recharger l\u2019application.",
-    retry: "R\u00E9essayer",
-    reload: "Recharger l\u2019application",
-    details: "D\u00E9tails techniques",
-  },
+  analyticsConsent,
+  errorBoundary,
   financeWidget: {
     loading: "Chargement du graphique...",
     title: "Aper\u00E7u financier",

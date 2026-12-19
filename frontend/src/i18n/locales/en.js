@@ -86,14 +86,11 @@ import serviceAdmin from './serviceAdmin.en';
 import unifiedRequests from './unifiedRequests.en';
 import geo from './geo.en';
 import servicePhoneOrder from './servicePhoneOrder.en';
+import errorBoundary from './errorBoundary.en';
+import topBar from './topBar.en';
+import analyticsConsent from './analyticsConsent.en';
 const en = {
-  topBar: {
-    home: 'Teranga — Home',
-    territory: 'Service country and region',
-    territoryHint: 'This scope determines available offers and tools according to your role.',
-    legal: 'Legal information',
-    unread: '{{count}} unread update(s)',
-  },
+  topBar,
   roleViews,
   transportWorkspace,
   providerWorkspace,
@@ -238,22 +235,8 @@ const en = {
     perPage: "{{count}} / page",
   },
   geo,
-  analyticsConsent: {
-    title: "Your privacy matters",
-    description:
-      "We use analytics cookies to measure traffic and improve the Teranga experience. You can accept or decline.",
-    accept: "Accept",
-    decline: "Decline",
-  },
-  errorBoundary: {
-    kicker: "Oops, something went wrong",
-    title: "We’re working on a fix",
-    description:
-      "A technical issue prevented this page from loading. Please try again or reload the app.",
-    retry: "Try again",
-    reload: "Reload the app",
-    details: "Technical details",
-  },
+  analyticsConsent,
+  errorBoundary,
   financeWidget: {
     loading: "Loading chart...",
     title: "Financial overview",
