@@ -89,6 +89,15 @@ import servicePhoneOrder from './servicePhoneOrder.fr';
 import errorBoundary from './errorBoundary.fr';
 import topBar from './topBar.fr';
 import analyticsConsent from './analyticsConsent.fr';
+import serviceProvider from './serviceProvider.fr';
+import footer from './footer.fr';
+import transactions from './transactions.fr';
+import language from './language.fr';
+import pagination from './pagination.fr';
+import currency from './currency.fr';
+import financeWidget from './financeWidget.fr';
+import roles from './roles.fr';
+import accessibility from './accessibility.fr';
 const fr = {
   topBar,
   roleViews,
@@ -109,33 +118,11 @@ const fr = {
   agentCoordination,
   completion,
   operations,
-  accessibility: {
-    skipToContent: "Aller directement au contenu principal",
-  },
-  language: {
-    label: "Langue",
-    fr: "Fran\u00E7ais",
-    en: "Anglais",
-    saveError: "L\u2019affichage a chang\u00E9, mais cette langue n\u2019a pas pu \u00EAtre enregistr\u00E9e sur votre compte.",
-  },
-  roles: {
-    admin: "ADMINISTRATEUR",
-    agent: "AGENT",
-    client: "CLIENT",
-    master: "MASTER",
-    provider: "PRESTATAIRE",
-  },
+  accessibility,
+  language,
+  roles,
   nav,
-  footer: {
-    copyrightPrefix: "(c) {{year}}",
-    copyrightSuffix: ". Tous droits r\u00E9serv\u00E9s.",
-    links: {
-      helpSupport: "Aide & Support",
-      privacy: "Confidentialit\u00E9",
-      terms: "Conditions",
-      legal: "Mentions l\u00E9gales",
-    },
-  },
+  footer,
   auth,
   common,
   dashboard,
@@ -146,14 +133,7 @@ const fr = {
   serviceAgent,
   serviceAdmin,
   servicePhoneOrder,
-  serviceProvider: {
-    title: "Mes prestations",
-    subtitle: "Acceptez une demande puis suivez une seule action \u00E0 la fois.",
-    empty: "Aucune prestation disponible pour le moment.",
-    newOffer: "Nouvelle demande",
-    accept: "Accepter",
-    decline: "Refuser",
-  },
+  serviceProvider,
   serviceMission,
   projects,
   projectDetail,
@@ -163,26 +143,8 @@ const fr = {
   orderTransactions,
   transactionsPage,
   serviceTransactions,
-  transactions: {
-    type: {
-      revenue: "Revenu",
-      expense: "D\u00E9pense",
-      commission: "Commission",
-      adjustment: "Ajustement",
-    },
-    status: {
-      pending: "En attente",
-      completed: "Effectu\u00E9e",
-      cancelled: "Annul\u00E9e",
-    },
-  },
-  currency: {
-    XOF: "Franc CFA (XOF)",
-    XAF: "Franc CFA (XAF)",
-    EUR: "Euro (\u20AC)",
-    USD: "Dollar US ($)",
-    GBP: "Livre sterling (\u00A3)",
-  },
+  transactions,
+  currency,
   propertiesPage,
   adminUsersPage,
   adminAgentsPage,
@@ -227,21 +189,11 @@ const fr = {
   tasksPage,
   serviceTasksPage,
   taskEvidencesPage,
-  pagination: {
-    range: "Affichage {{start}}\u2013{{end}} sur {{total}}",
-    empty: "Aucun r\u00E9sultat",
-    prev: "Pr\u00E9c\u00E9dent",
-    next: "Suivant",
-    perPage: "{{count}} / page",
-  },
+  pagination,
   geo,
   analyticsConsent,
   errorBoundary,
-  financeWidget: {
-    loading: "Chargement du graphique...",
-    title: "Aper\u00E7u financier",
-    titleWithRole: "Aper\u00E7u financier ({{role}})",
-  },
+  financeWidget,
   seo,
   notifications,
   activities,
