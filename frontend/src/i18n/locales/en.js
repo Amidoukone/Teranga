@@ -77,6 +77,9 @@ import shopFlow from './shopFlow.en';
 import completion from './completion.en';
 import serviceDetailPage from './serviceDetailPage.en';
 import propertyListingsPage from './propertyListingsPage.en';
+import ordersSimple from './ordersSimple.en';
+import productListPage from './productListPage.en';
+import serviceAgent from './serviceAgent.en';
 const en = {
   topBar: {
     home: 'Teranga — Home',
@@ -96,14 +99,7 @@ const en = {
   propertySimple,
   projectSimple,
   shopFlow,
-  ordersSimple: {
-    title: 'Orders', clientTitle: 'My orders', invalidQuantity: 'Enter a whole quantity greater than zero.',
-    hint: 'Open an order to find its items, progress, payments and receipts.',
-    createHint: 'Choose an item or describe a custom order. Everything will be tracked in the same case.',
-    customOrder: 'Custom order without a catalogue item', needOrder: 'Choose an item or describe your order.',
-    catalogFailed: 'The catalogue is unavailable. Retry or describe your order without an item.',
-    priceOptions: 'Adjust the price (manager)', filters: 'Filter by progress or payment',
-  },
+  ordersSimple,
   ...experience,
   serviceSteps,
   workspaceQueue,
@@ -164,21 +160,7 @@ const en = {
   },
   serviceOrders,
   serviceTracking,
-  serviceAgent: {
-    kicker: "Jobs",
-    title: "My services",
-    subtitle: "One main action at a time: start, complete, then wait for client confirmation.",
-    active: "To handle",
-    completed: "Confirmed",
-    activeTitle: "Services to handle",
-    historyTitle: "Confirmed services",
-    activeEmpty: "No service currently needs your attention.",
-    emptyTitle: "No assigned service",
-    emptyHint: "New services will appear here automatically.",
-    unknownClient: "Client",
-    waitingValidation: "Work completed - waiting for client confirmation.",
-    details: "View details",
-  },
+  serviceAgent,
   serviceAdmin: {
     phoneOrder: "New request by phone",
     toAssign: "To assign",
@@ -292,30 +274,7 @@ const en = {
   adminProductsPage,
   productCatalogPage,
   productDetailPage,
-  productListPage: {
-    loading: "Loading products…",
-    errors: {
-      load: "Unable to load products right now.",
-    },
-    empty: "No products available at the moment.",
-    actions: {
-      backHome: "← Back to home",
-    },
-    header: {
-      title: "Product catalog",
-      subtitle: "A quick list of all available products.",
-      count: "{{count}} product",
-      count_other: "{{count}} products",
-    },
-    card: {
-      imageCount: "{{count}} image",
-      imageCount_other: "{{count}} images",
-      noImage: "No image",
-      noDescription: "No description.",
-      priceLabel: "Price",
-      viewDetails: "View details",
-    },
-  },
+  productListPage,
   tasksPage,
   serviceTasksPage,
   taskEvidencesPage,

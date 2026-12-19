@@ -77,6 +77,9 @@ import shopFlow from './shopFlow.fr';
 import completion from './completion.fr';
 import serviceDetailPage from './serviceDetailPage.fr';
 import propertyListingsPage from './propertyListingsPage.fr';
+import ordersSimple from './ordersSimple.fr';
+import productListPage from './productListPage.fr';
+import serviceAgent from './serviceAgent.fr';
 const fr = {
   topBar: {
     home: 'Teranga — Accueil',
@@ -96,14 +99,7 @@ const fr = {
   propertySimple,
   projectSimple,
   shopFlow,
-  ordersSimple: {
-    title: 'Commandes', clientTitle: 'Mes commandes', invalidQuantity: 'Saisissez une quantité entière supérieure à zéro.',
-    hint: 'Ouvrez une commande pour retrouver ses articles, son suivi, ses paiements et ses reçus.',
-    createHint: 'Choisissez un article ou décrivez une commande personnalisée. Vous suivrez tout dans le même dossier.',
-    customOrder: 'Commande personnalisée, sans article du catalogue', needOrder: 'Choisissez un article ou décrivez votre commande.',
-    catalogFailed: 'Le catalogue est indisponible. Réessayez ou décrivez votre commande sans article.',
-    priceOptions: 'Adapter le prix (responsable)', filters: 'Filtrer par avancement ou paiement',
-  },
+  ordersSimple,
   ...experience,
   serviceSteps,
   workspaceQueue,
@@ -164,21 +160,7 @@ const fr = {
   },
   serviceOrders,
   serviceTracking,
-  serviceAgent: {
-    kicker: "Interventions",
-    title: "Mes services",
-    subtitle: "Une action principale \u00E0 la fois : commencer, terminer, puis attendre la confirmation du client.",
-    active: "\u00C0 traiter",
-    completed: "Confirm\u00E9s",
-    activeTitle: "Services \u00E0 traiter",
-    historyTitle: "Services confirm\u00E9s",
-    activeEmpty: "Aucun service ne demande votre intervention.",
-    emptyTitle: "Aucun service affect\u00E9",
-    emptyHint: "Les nouveaux services appara\u00EEtront automatiquement ici.",
-    unknownClient: "Client",
-    waitingValidation: "Travail termin\u00E9 - en attente de confirmation du client.",
-    details: "Voir les d\u00E9tails",
-  },
+  serviceAgent,
   serviceAdmin: {
     phoneOrder: "Nouvelle demande par appel",
     toAssign: "\u00C0 affecter",
@@ -292,30 +274,7 @@ const fr = {
   adminProductsPage,
   productCatalogPage,
   productDetailPage,
-  productListPage: {
-    loading: "Chargement des produits\u2026",
-    errors: {
-      load: "Impossible de charger les produits pour le moment.",
-    },
-    empty: "Aucun produit disponible pour le moment.",
-    actions: {
-      backHome: "\u2190 Retour \u00E0 l\u2019accueil",
-    },
-    header: {
-      title: "Catalogue des produits",
-      subtitle: "Liste simple et rapide de tous les produits disponibles.",
-      count: "{{count}} produit",
-      count_other: "{{count}} produits",
-    },
-    card: {
-      imageCount: "{{count}} image",
-      imageCount_other: "{{count}} images",
-      noImage: "Aucun visuel",
-      noDescription: "Pas de description.",
-      priceLabel: "Prix",
-      viewDetails: "Voir le d\u00E9tail",
-    },
-  },
+  productListPage,
   tasksPage,
   serviceTasksPage,
   taskEvidencesPage,
