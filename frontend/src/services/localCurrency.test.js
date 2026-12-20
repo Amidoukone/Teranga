@@ -4,10 +4,10 @@ import { createTask } from './tasks';
 import { createProject, updateProject } from './projects';
 import { setGeoSelection } from './geo';
 
-jest.mock('./api', () => ({ post: jest.fn(), put: jest.fn() }));
+vi.mock('./api', () => { const __m = (() => ({ post: vi.fn(), put: vi.fn() }))(); return { ...__m, default: __m }; });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   localStorage.clear();
   api.post.mockResolvedValue({ data: { service: {}, task: {}, project: {} } });
   api.put.mockResolvedValue({ data: { project: {} } });

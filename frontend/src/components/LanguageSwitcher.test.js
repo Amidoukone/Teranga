@@ -5,23 +5,23 @@ import { getLocalUser, updateMyLanguage } from "../services/auth";
 import { setLanguage } from "../i18n";
 import { notify } from "../utils/notify";
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key) => key, i18n: { language: "fr" } }),
 }));
-jest.mock("../i18n", () => ({
+vi.mock("../i18n", () => { const __m = (() => ({
   normalizeLanguage: (value) => (["fr", "en"].includes(value) ? value : null),
-  setLanguage: jest.fn(),
-}));
-jest.mock("../services/auth", () => ({
-  getLocalUser: jest.fn(),
-  updateMyLanguage: jest.fn(),
-}));
-jest.mock("../utils/notify", () => ({
-  notify: Object.assign(jest.fn(), { warning: jest.fn() }),
+  setLanguage: vi.fn(),
+}))(); return { ...__m, default: __m }; });
+vi.mock("../services/auth", () => { const __m = (() => ({
+  getLocalUser: vi.fn(),
+  updateMyLanguage: vi.fn(),
+}))(); return { ...__m, default: __m }; });
+vi.mock("../utils/notify", () => ({
+  notify: Object.assign(vi.fn(), { warning: vi.fn() }),
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   getLocalUser.mockReturnValue({ id: 7 });
   updateMyLanguage.mockResolvedValue({});
 });

@@ -4,25 +4,25 @@ import DossiersPage from './DossiersPage';
 import { getProjects } from '../services/projects';
 import { getProperties } from '../services/properties';
 
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }), { virtual: true });
 
-jest.mock('react-i18next', () => {
+vi.mock('react-i18next', () => {
   const t = (key) => key;
   return { useTranslation: () => ({ t }) };
 });
 
-jest.mock('../services/projects', () => ({ getProjects: jest.fn() }));
-jest.mock('../services/properties', () => ({ getProperties: jest.fn() }));
+vi.mock('../services/projects', () => { const __m = (() => ({ getProjects: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/properties', () => ({ getProperties: vi.fn() }));
 
 const mockGeo = { user: { id: 7 }, countryId: null, regionId: null };
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
 
 describe('DossiersPage', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     getProjects.mockResolvedValue([{ id: 1 }, { id: 2 }]);
     getProperties.mockResolvedValue([{ id: 10 }]);
   });

@@ -2,12 +2,12 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TopbarAccountMenu from "./TopbarAccountMenu";
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }), { virtual: true });
-jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock("./LanguageSwitcher", () => () => <div data-testid="language-switcher" />);
-jest.mock("framer-motion", () => ({
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock("./LanguageSwitcher", () => { const __m = (() => () => <div data-testid="language-switcher" />)(); return { ...__m, default: __m }; });
+vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }) => children,
   motion: { div: ({ children, ...props }) => <div {...props}>{children}</div> },
 }));
@@ -19,9 +19,9 @@ function baseProps(overrides = {}) {
     initial: "F",
     roleLabel: "roles.client",
     open: false,
-    onToggle: jest.fn(),
-    onClose: jest.fn(),
-    onLogout: jest.fn(),
+    onToggle: vi.fn(),
+    onClose: vi.fn(),
+    onLogout: vi.fn(),
     panelRef: { current: null },
     warmup: (to, handlers = {}) => handlers,
     ...overrides,
@@ -47,15 +47,15 @@ test("falls back to the phone number when the account has no email", () => {
 });
 
 test("clicking the trigger button calls onToggle", () => {
-  const onToggle = jest.fn();
+  const onToggle = vi.fn();
   render(<TopbarAccountMenu {...baseProps({ onToggle })} />);
   userEvent.click(screen.getByRole("button", { name: "nav.userMenu" }));
   expect(onToggle).toHaveBeenCalledTimes(1);
 });
 
 test("closing the panel calls onClose and logging out calls onLogout", () => {
-  const onClose = jest.fn();
-  const onLogout = jest.fn();
+  const onClose = vi.fn();
+  const onLogout = vi.fn();
   render(<TopbarAccountMenu {...baseProps({ open: true, onClose, onLogout })} />);
   userEvent.click(screen.getByRole("button", { name: "nav.closeMenu" }));
   expect(onClose).toHaveBeenCalledTimes(1);

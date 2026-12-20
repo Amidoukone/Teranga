@@ -1,6 +1,6 @@
 import { filterLocalServiceChoices } from "./serviceCatalog";
 
-jest.mock("./api", () => ({ get: jest.fn() }));
+vi.mock("./api", () => { const __m = (() => ({ get: vi.fn() }))(); return { ...__m, default: __m }; });
 
 const categories = [
   { id: 1, slug: "plomberie" },

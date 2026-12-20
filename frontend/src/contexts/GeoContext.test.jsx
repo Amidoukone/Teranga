@@ -5,10 +5,10 @@ import { getCountries } from '../services/countries';
 import { getRegions } from '../services/regions';
 import { getGeoSelection, setGeoSelection } from '../services/geo';
 
-jest.mock('../services/countries', () => ({ getCountries: jest.fn() }));
-jest.mock('../services/regions', () => ({ getRegions: jest.fn() }));
-jest.mock('../services/auth', () => ({ getLocalUser: () => ({ id: 1, role: 'admin', countryId: null, regionId: null }), getToken: () => 'test-token', hasSessionHint: () => true }));
-jest.mock('../utils/role', () => ({ normalizeRole: (role) => role }));
+vi.mock('../services/countries', () => { const __m = (() => ({ getCountries: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/regions', () => { const __m = (() => ({ getRegions: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/auth', () => { const __m = (() => ({ getLocalUser: () => ({ id: 1, role: 'admin', countryId: null, regionId: null }), getToken: () => 'test-token', hasSessionHint: () => true }))(); return { ...__m, default: __m }; });
+vi.mock('../utils/role', () => ({ normalizeRole: (role) => role }));
 let storedDuringSelection;
 function Controls() {
   const geo = useGeo();
@@ -21,7 +21,7 @@ function Controls() {
   </>;
 }
 beforeEach(() => {
-  localStorage.clear(); jest.clearAllMocks();
+  localStorage.clear(); vi.clearAllMocks();
   getCountries.mockResolvedValue([{ id: 1, name: 'Mali' }, { id: 2, name: 'Côte d’Ivoire' }]);
 });
 test('changing countries clears the old region before requests and ignores a late Mali response', async () => {

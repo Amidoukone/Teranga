@@ -3,13 +3,13 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 import MissionTrackingPage from "./MissionTrackingPage";
 import { acceptMission, declineMission, getMissionTrack, pingMissionLocation, updateMissionStatus, verifyMissionStartCode } from "../services/missions";
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 let mockFrom;
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
-jest.mock('../features/service-workspace/ServiceStepsPanel', () => () => null);
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
+vi.mock('../features/service-workspace/ServiceStepsPanel', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
@@ -20,7 +20,7 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const t = (key, options = {}) => {
       const labels = {
         "missionTracking.kicker": "Suivi de course",
@@ -40,25 +40,25 @@ jest.mock("react-i18next", () => {
   return { useTranslation: () => ({ t }) };
 });
 
-jest.mock("../services/missions", () => ({
-  acceptMission: jest.fn(),
-  createMissionDispute: jest.fn(),
-  createMissionRating: jest.fn(),
-  createMissionShare: jest.fn(),
-  declineMission: jest.fn(),
-  getMissionTrack: jest.fn(),
-  pingMissionLocation: jest.fn(),
-  requestMissionLogistics: jest.fn(),
-  updateMissionStatus: jest.fn(),
-  verifyMissionStartCode: jest.fn(),
+vi.mock("../services/missions", () => ({
+  acceptMission: vi.fn(),
+  createMissionDispute: vi.fn(),
+  createMissionRating: vi.fn(),
+  createMissionShare: vi.fn(),
+  declineMission: vi.fn(),
+  getMissionTrack: vi.fn(),
+  pingMissionLocation: vi.fn(),
+  requestMissionLogistics: vi.fn(),
+  updateMissionStatus: vi.fn(),
+  verifyMissionStartCode: vi.fn(),
 }));
 
-jest.mock("../features/mission-tracking/MissionTrackingMap", () => () => (
+vi.mock("../features/mission-tracking/MissionTrackingMap", () => { const __m = (() => () => (
   <div data-testid="mission-map" />
-));
+))(); return { ...__m, default: __m }; });
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockFrom = undefined;
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,

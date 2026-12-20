@@ -4,12 +4,12 @@ import AgentCoordinationPanel from './AgentCoordinationPanel';
 import WorkProgressPanel from './WorkProgressPanel';
 import { advanceAssignment, getAgentAssignments, getAgentCapacity, getWorkProgress, updateAgentCapacity } from '../../services/operations';
 const mockTranslate = (key) => key;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('react-router-dom', () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>, useLocation: () => ({ pathname: '/operations', search: '' }) }), { virtual: true });
-jest.mock('../../services/operations', () => ({ advanceAssignment: jest.fn(), getAgentAssignments: jest.fn(), getAgentCapacity: jest.fn(), getWorkProgress: jest.fn(), updateAgentCapacity: jest.fn() }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('react-router-dom', () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>, useLocation: () => ({ pathname: '/operations', search: '' }) }), { virtual: true });
+vi.mock('../../services/operations', () => ({ advanceAssignment: vi.fn(), getAgentAssignments: vi.fn(), getAgentCapacity: vi.fn(), getWorkProgress: vi.fn(), updateAgentCapacity: vi.fn() }));
 
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   getAgentCapacity.mockResolvedValue({ capacity: { available: false, maxConcurrent: 1 }, activeAssignments: 1 });
   getAgentAssignments.mockResolvedValue([]); updateAgentCapacity.mockResolvedValue({}); advanceAssignment.mockResolvedValue({});
 });
@@ -54,7 +54,7 @@ test('an assigned order requires a summary and exposes a missing proof response'
 
 test('the customer can validate a completed project from its detail page', async () => {
   getWorkProgress.mockResolvedValue({ item: { id: 7, title: 'Projet remis', entityType: 'project', status: 'completed', coordination: { policy: { completionReport: { summary: 'Travaux remis avec justificatif.' } } } }, canAdvance: false, canValidate: true });
-  const onSaved = jest.fn();
+  const onSaved = vi.fn();
   render(<WorkProgressPanel entityType="project" entityId={7} status="completed" onSaved={onSaved} />);
   userEvent.click(await screen.findByRole('button', { name: 'agentCoordination.actions.validated' }));
   await waitFor(() => expect(advanceAssignment).toHaveBeenCalledWith('project', 7, { status: 'validated' }));

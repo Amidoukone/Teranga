@@ -23,25 +23,22 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "start:vite": "node scripts/prepare-vite.mjs && vite --config vite.config.mjs",
+    "start": "node scripts/prepare-vite.mjs && vite --config vite.config.mjs",
     "lint": "eslint \"src/**/*.{js,jsx}\"",
-    "build": "react-scripts build",
-    "build:vite": "node scripts/prepare-vite.mjs && vite build --config vite.config.mjs",
-    "preview:vite": "node scripts/prepare-vite.mjs && vite preview --config vite.config.mjs",
-    "test": "react-scripts test --watch=false --watchAll=false --runInBand --passWithNoTests",
+    "build": "node scripts/prepare-vite.mjs && vite build --config vite.config.mjs",
+    "preview": "node scripts/prepare-vite.mjs && vite preview --config vite.config.mjs",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
     "e2e:install": "playwright install chromium",
     "e2e": "playwright test",
     "e2e:auth": "playwright test e2e/auth-feedback.spec.js",
     "e2e:auth:headed": "playwright test e2e/auth-feedback.spec.js --project=chromium --headed",
     "e2e:headed": "playwright test --project=chromium --headed",
     "e2e:integration": "playwright test --config=playwright.integration.config.js",
-    "e2e:vite": "playwright test --config=playwright.vite.config.js",
     "e2e:recette": "playwright test --config=playwright.recette.config.js",
     "e2e:integration:auth": "playwright test e2e-integration/auth.real.spec.js --config=playwright.integration.config.js",
     "e2e:integration:headed": "playwright test --config=playwright.integration.config.js --project=chromium --headed",
-    "e2e:ui": "playwright test --ui",
-    "eject": "react-scripts eject"
+    "e2e:ui": "playwright test --ui"
   },
   "eslintConfig": {
     "extends": [
@@ -50,7 +47,18 @@
     ],
     "rules": {
       "no-alert": "error"
-    }
+    },
+    "overrides": [
+      {
+        "files": [
+          "**/*.test.js",
+          "**/*.test.jsx"
+        ],
+        "globals": {
+          "vi": "readonly"
+        }
+      }
+    ]
   },
   "browserslist": {
     "production": [
@@ -69,9 +77,11 @@
     "@vitejs/plugin-react": "5.0.0",
     "autoprefixer": "^10.4.21",
     "baseline-browser-mapping": "^2.9.19",
+    "eslint-config-react-app": "^7.0.1",
+    "jsdom": "^25.0.1",
     "postcss": "^8.5.6",
-    "react-scripts": "^5.0.1",
     "tailwindcss": "^3.4.14",
-    "vite": "7.3.6"
+    "vite": "7.3.6",
+    "vitest": "^3.2.4"
   }
 }

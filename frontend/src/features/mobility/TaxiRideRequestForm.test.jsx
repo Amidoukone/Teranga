@@ -12,7 +12,7 @@ import { getMasterCountries } from "../../services/franchises";
 import { createMission } from "../../services/missions";
 import { getLocalUser, me, persistSession } from "../../services/auth";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -20,7 +20,7 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const t = (key, options) => {
       const labels = {
         "mobilityBooking.vehicle.title": "Quel véhicule souhaitez-vous ?",
@@ -70,7 +70,7 @@ jest.mock("react-i18next", () => {
   return { useTranslation: () => ({ t, i18n: { language: "fr" } }) };
 });
 
-jest.mock("../mission-creation/LocationAutocompleteInput", () =>
+vi.mock("../mission-creation/LocationAutocompleteInput", () => { const __m = (() =>
   function MockLocationInput({ value, onChange, placeholder, onFocus }) {
     return (
       <input
@@ -80,22 +80,21 @@ jest.mock("../mission-creation/LocationAutocompleteInput", () =>
         onFocus={onFocus}
       />
     );
-  }
-);
-jest.mock("./TaxiRouteMap", () => () => <div data-testid="taxi-map" />);
-jest.mock("../../services/missionRequests", () => ({
-  estimateMissionRequest: jest.fn(),
-  getTradeCategories: jest.fn(),
-  reverseGeocodeMissionRequestLocation: jest.fn(),
-  submitMissionRequest: jest.fn(),
+  })(); return { ...__m, default: __m }; });
+vi.mock("./TaxiRouteMap", () => { const __m = (() => () => <div data-testid="taxi-map" />)(); return { ...__m, default: __m }; });
+vi.mock("../../services/missionRequests", () => ({
+  estimateMissionRequest: vi.fn(),
+  getTradeCategories: vi.fn(),
+  reverseGeocodeMissionRequestLocation: vi.fn(),
+  submitMissionRequest: vi.fn(),
 }));
-jest.mock("../../services/franchises", () => ({ getMasterCountries: jest.fn() }));
-jest.mock("../../services/missions", () => ({ createMission: jest.fn() }));
-jest.mock("../../services/auth", () => ({
-  getLocalUser: jest.fn(),
-  me: jest.fn(),
-  persistSession: jest.fn(),
-}));
+vi.mock("../../services/franchises", () => { const __m = (() => ({ getMasterCountries: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock("../../services/missions", () => ({ createMission: vi.fn() }));
+vi.mock("../../services/auth", () => { const __m = (() => ({
+  getLocalUser: vi.fn(),
+  me: vi.fn(),
+  persistSession: vi.fn(),
+}))(); return { ...__m, default: __m }; });
 
 const quote = {
   estimate: { basePrice: 2500, currency: "XOF", distanceKm: 5.2, durationMinutes: 18 },
@@ -105,7 +104,7 @@ const quote = {
 
 describe("TaxiRideRequestForm", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     window.localStorage.clear();
     getLocalUser.mockReturnValue(null);
     me.mockResolvedValue({ user: null });
@@ -118,7 +117,7 @@ describe("TaxiRideRequestForm", () => {
   test('the service country selected in the general request takes precedence over the account country', async () => {
     getMasterCountries.mockResolvedValue([{ id: 1, name: 'Mali', contactPhone: '+22370000000' }, { id: 2, name: 'Côte d’Ivoire', contactPhone: '+2250700000000' }]);
     me.mockResolvedValue({ user: { id: 7, role: 'client', countryId: 1 } });
-    const onCountrySelected = jest.fn();
+    const onCountrySelected = vi.fn();
     render(<TaxiRideRequestForm preferredCountryId="2" onCountrySelected={onCountrySelected} />);
     await waitFor(() => expect(getTradeCategories).toHaveBeenCalledWith({ countryId: 2 }));
     await waitFor(() => expect(onCountrySelected).toHaveBeenCalledWith(expect.objectContaining({ id: 2, contactPhone: '+2250700000000' })));

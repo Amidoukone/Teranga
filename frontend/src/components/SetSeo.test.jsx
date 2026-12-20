@@ -4,7 +4,7 @@ import SetSeo from "./SetSeo";
 
 /* eslint-disable testing-library/no-node-access -- SEO meta tags live in document.head, not in the accessible UI tree. */
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key) => {
       if (key === "seo.defaultTitle") return "English default title";

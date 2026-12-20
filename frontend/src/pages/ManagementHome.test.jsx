@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import ManagementHome from './ManagementHome';
 import { getFinancialSummary } from '../services/transactions';
 import { getDashboardSummary } from '../services/dashboard';
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('react-router-dom', () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('react-router-dom', () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
 let mockUser = { id: 1, role: 'admin', countryId: 1 };
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser, countryId: 1, regionId: null }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
-jest.mock('../services/dashboard', () => ({ getDashboardSummary: jest.fn() }));
-jest.mock('../services/transactions', () => ({ getFinancialSummary: jest.fn() }));
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser, countryId: 1, regionId: null }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
+vi.mock('../services/dashboard', () => ({ getDashboardSummary: vi.fn() }));
+vi.mock('../services/transactions', () => { const __m = (() => ({ getFinancialSummary: vi.fn() }))(); return { ...__m, default: __m }; });
 
 test('management opens operations first and keeps currencies separate', async () => {
   getFinancialSummary.mockClear(); getDashboardSummary.mockClear();

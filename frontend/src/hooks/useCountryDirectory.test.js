@@ -4,17 +4,17 @@ import { getCountries, updateCountry, deleteCountry } from '../services/countrie
 import { notify } from '../utils/notify';
 import { confirmAction } from '../utils/confirm';
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('../services/countries', () => ({
-  getCountries: jest.fn(),
-  updateCountry: jest.fn(),
-  deleteCountry: jest.fn(),
-}));
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
-jest.mock('../utils/confirm', () => ({ confirmAction: jest.fn() }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('../services/countries', () => { const __m = (() => ({
+  getCountries: vi.fn(),
+  updateCountry: vi.fn(),
+  deleteCountry: vi.fn(),
+}))(); return { ...__m, default: __m }; });
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
+vi.mock('../utils/confirm', () => ({ confirmAction: vi.fn() }));
 
 let mockConfirmDeleteNamed;
-jest.mock('./useDeleteConfirm', () => ({
+vi.mock('./useDeleteConfirm', () => ({
   useDeleteConfirm: () => ({ confirmDeleteNamed: (...args) => mockConfirmDeleteNamed(...args) }),
 }));
 
@@ -30,8 +30,8 @@ const SAMPLE_COUNTRY = {
 
 describe('useCountryDirectory', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockConfirmDeleteNamed = jest.fn().mockResolvedValue(true);
+    vi.clearAllMocks();
+    mockConfirmDeleteNamed = vi.fn().mockResolvedValue(true);
     getCountries.mockResolvedValue([SAMPLE_COUNTRY]);
   });
 
@@ -112,8 +112,8 @@ describe('useCountryDirectory', () => {
   });
 
   test('a successful deletion notifies onDeleted before reloading countries and regions', async () => {
-    const onDeleted = jest.fn();
-    const loadRegions = jest.fn().mockResolvedValue(undefined);
+    const onDeleted = vi.fn();
+    const loadRegions = vi.fn().mockResolvedValue(undefined);
     deleteCountry.mockResolvedValue({});
     const { result } = renderHook(() => useCountryDirectory({ onDeleted, loadRegions }));
 
@@ -128,7 +128,7 @@ describe('useCountryDirectory', () => {
   });
 
   test('a 409 users-dependency conflict offers a forced delete, which then succeeds', async () => {
-    const onDeleted = jest.fn();
+    const onDeleted = vi.fn();
     deleteCountry.mockRejectedValueOnce({
       response: { status: 409, data: { error: 'Encore lié à des utilisateurs' } },
     });

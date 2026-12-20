@@ -16,11 +16,11 @@ import {
   updateMyLiveLocation,
 } from "../services/providers";
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 const mockTranslate = (key) => key;
 
-jest.mock('../features/mission-tracking/AgentCoordinationPanel', () => () => null);
-jest.mock(
+vi.mock('../features/mission-tracking/AgentCoordinationPanel', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -29,27 +29,27 @@ jest.mock(
   { virtual: true },
 );
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: mockTranslate }),
 }));
 
-jest.mock("../services/auth", () => ({ me: jest.fn() }));
-jest.mock("../services/missions", () => ({
-  acceptMission: jest.fn(),
-  declineMission: jest.fn(),
-  getMyMissions: jest.fn(),
+vi.mock("../services/auth", () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock("../services/missions", () => ({
+  acceptMission: vi.fn(),
+  declineMission: vi.fn(),
+  getMyMissions: vi.fn(),
 }));
-jest.mock("../utils/role", () => ({ normalizeRole: (role) => role }));
-jest.mock("../services/providers", () => ({
-  getMyDispatchPresence: jest.fn(),
-  getMyProvider: jest.fn(),
-  updateMyAvailability: jest.fn(),
-  updateMyLiveLocation: jest.fn(),
+vi.mock("../utils/role", () => ({ normalizeRole: (role) => role }));
+vi.mock("../services/providers", () => ({
+  getMyDispatchPresence: vi.fn(),
+  getMyProvider: vi.fn(),
+  updateMyAvailability: vi.fn(),
+  updateMyLiveLocation: vi.fn(),
 }));
 
 describe("MyMissionsPage - disponibilité réseau faible", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     me.mockResolvedValue({ user: { id: 7, role: "provider" } });
     getMyProvider.mockResolvedValue({ id: 4, availabilityStatus: "offline" });
     getMyDispatchPresence.mockResolvedValue({

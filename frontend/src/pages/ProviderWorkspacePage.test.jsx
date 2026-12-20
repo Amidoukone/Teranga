@@ -3,8 +3,8 @@ import ProviderWorkspacePage from './ProviderWorkspacePage';
 import { acceptMission, declineMission, getMyMissions } from '../services/missions';
 
 let mockSearch = '', mockUser;
-const mockNavigate = jest.fn(), mockTranslate = key => key;
-jest.mock('react-router-dom', () => {
+const mockNavigate = vi.fn(), mockTranslate = key => key;
+vi.mock('react-router-dom', () => {
   const React = require('react');
   return {
     Link: ({ children, to, state, ...props }) => <a href={to} data-from={state?.from} {...props}>{children}</a>,
@@ -21,16 +21,16 @@ jest.mock('react-router-dom', () => {
     },
   };
 }, { virtual: true });
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('../services/missions', () => ({ getMyMissions: jest.fn(), acceptMission: jest.fn(), declineMission: jest.fn() }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDateTime: String }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
+vi.mock('../services/missions', () => ({ getMyMissions: vi.fn(), acceptMission: vi.fn(), declineMission: vi.fn() }));
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDateTime: String }) }));
 const service = { id: 1, title: 'Réparation', missionStatus: 'IN_PROGRESS' };
 const taxi = { id: 2, title: 'Course', missionStatus: 'ASSIGNED', acceptanceDeadlineAt: '2099-01-01T12:00:00Z', tradeCategory: { slug: 'mobilite' } };
 const delivery = { id: 3, title: 'Colis remis', missionStatus: 'COMPLETED', tradeCategory: { slug: 'livraison' } };
 const result = items => ({ missions: items, pagination: { total: items.length } });
-beforeEach(() => { jest.resetAllMocks(); mockSearch = ''; mockUser = { id: 7, role: 'provider' }; getMyMissions.mockResolvedValue(result([service, taxi, delivery])); });
+beforeEach(() => { vi.resetAllMocks(); mockSearch = ''; mockUser = { id: 7, role: 'provider' }; getMyMissions.mockResolvedValue(result([service, taxi, delivery])); });
 
 test('one list links to each specialized dossier and keeps a submitted result awaiting confirmation', async () => {
   render(<ProviderWorkspacePage />);

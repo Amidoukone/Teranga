@@ -6,23 +6,23 @@ import { me } from '../../services/auth';
 const mockGeo = { user: { id: 7, role: 'client' }, isAuthenticated: true, countryId: 1, regionId: null };
 const t = (key) => key;
 let mockQuery = '';
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
-jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
-jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
-jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
-jest.mock('../../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../../services/products', () => ({ getProducts: jest.fn() }));
-jest.mock('../../services/categories', () => ({ getCategories: async () => [] }));
-jest.mock('../../services/orders', () => ({ createOrder: jest.fn() }));
-jest.mock('../../services/api', () => ({ getFileUrl: (value) => value }));
-jest.mock('react-router-dom', () => ({
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
+vi.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
+vi.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
+vi.mock('../../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/products', () => { const __m = (() => ({ getProducts: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/categories', () => { const __m = (() => ({ getCategories: async () => [] }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/orders', () => { const __m = (() => ({ createOrder: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/api', () => { const __m = (() => ({ getFileUrl: (value) => value }))(); return { ...__m, default: __m }; });
+vi.mock('react-router-dom', () => ({
   Link: ({ to, state, children, ...props }) => <a href={to} {...props}>{children}</a>,
-  useNavigate: () => jest.fn(), useLocation: () => ({ pathname: '/shop', search: '' }),
+  useNavigate: () => vi.fn(), useLocation: () => ({ pathname: '/shop', search: '' }),
   useSearchParams: () => { const React = require('react'); return React.useState(() => new URLSearchParams(mockQuery)); },
 }), { virtual: true });
 const result = (name = 'Kit') => ({ items: [{ id: 3, name, price: 25, currency: 'GHS', stock: 8 }], pagination: { total: 30 } });
 beforeEach(() => {
-  jest.clearAllMocks(); mockQuery = ''; mockGeo.countryId = 1;
+  vi.clearAllMocks(); mockQuery = ''; mockGeo.countryId = 1;
   getProducts.mockResolvedValue(result()); me.mockResolvedValue({ user: mockGeo.user });
 });
 

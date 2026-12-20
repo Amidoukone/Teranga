@@ -3,17 +3,17 @@ import useManualPasswordReset from './useManualPasswordReset';
 import { manualPasswordReset, getManualPasswordResetAudit } from '../services/users';
 import { notify } from '../utils/notify';
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('../services/users', () => ({
-  manualPasswordReset: jest.fn(),
-  getManualPasswordResetAudit: jest.fn(),
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('../services/users', () => ({
+  manualPasswordReset: vi.fn(),
+  getManualPasswordResetAudit: vi.fn(),
 }));
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
-jest.mock('../utils/role', () => ({ normalizeRole: (role) => role }));
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
+vi.mock('../utils/role', () => ({ normalizeRole: (role) => role }));
 
 describe('useManualPasswordReset', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     getManualPasswordResetAudit.mockResolvedValue([]);
   });
 

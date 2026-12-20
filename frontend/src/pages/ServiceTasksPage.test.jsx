@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ServiceTasksPage from './ServiceTasksPage';
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 const mockLocation = { search: '?etape=27&pieces=1', state: { from: '/operations?vue=a-lire' } };
 let mockContext, mockViewer;
-jest.mock('react-router-dom', () => ({ useParams: () => ({ id: '14' }), useLocation: () => mockLocation, useNavigate: () => mockNavigate }), { virtual: true });
-jest.mock('react-i18next', () => { const t = (key) => key; return { useTranslation: () => ({ t }) }; });
-jest.mock('../features/service-workspace/ServiceStepsPanel', () => ({ onContext }) => <button type="button" onClick={() => onContext(mockContext, mockViewer)}>Contexte vérifié au serveur</button>);
-beforeEach(() => { jest.clearAllMocks(); mockContext = { id: 14 }; mockViewer = { id: 7, role: 'agent' }; });
+vi.mock('react-router-dom', () => ({ useParams: () => ({ id: '14' }), useLocation: () => mockLocation, useNavigate: () => mockNavigate }), { virtual: true });
+vi.mock('react-i18next', () => { const t = (key) => key; return { useTranslation: () => ({ t }) }; });
+vi.mock('../features/service-workspace/ServiceStepsPanel', () => { const __m = (() => ({ onContext }) => <button type="button" onClick={() => onContext(mockContext, mockViewer)}>Contexte vérifié au serveur</button>)(); return { ...__m, default: __m }; });
+beforeEach(() => { vi.clearAllMocks(); mockContext = { id: 14 }; mockViewer = { id: 7, role: 'agent' }; });
 
 test('a step update opens its authorized service and files while retaining the operations return link', () => {
   render(<ServiceTasksPage />); userEvent.click(screen.getByRole('button'));

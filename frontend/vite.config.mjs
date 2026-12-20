@@ -72,6 +72,13 @@ export default defineConfig(({ mode }) => {
       port: 4173,
       strictPort: true,
     },
+    test: {
+      environment: 'jsdom',
+      globals: true,
+      setupFiles: ['./src/setupTests.js'],
+      css: true,
+      include: ['src/**/*.test.{js,jsx}'],
+    },
     build: {
       outDir: 'build-vite',
       emptyOutDir: true,

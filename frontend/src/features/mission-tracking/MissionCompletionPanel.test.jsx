@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import MissionCompletionPanel from './MissionCompletionPanel';
 import { submitMissionCompletion } from '../../services/missions';
 const mockTranslate = (key) => key;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../../services/missions', () => ({ submitMissionCompletion: jest.fn() }));
-beforeEach(() => { jest.resetAllMocks(); window.__TERANGA_FILE_BASE_URL = 'https://api.example.com'; });
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../../services/missions', () => ({ submitMissionCompletion: vi.fn() }));
+beforeEach(() => { vi.resetAllMocks(); window.__TERANGA_FILE_BASE_URL = 'https://api.example.com'; });
 afterEach(() => { delete window.__TERANGA_FILE_BASE_URL; });
 test('a failed report submission keeps its draft and reuses its submission reference on retry', async () => {
   submitMissionCompletion.mockRejectedValueOnce({ response: { data: { error: 'Connexion interrompue' } } });
   submitMissionCompletion.mockResolvedValueOnce({});
-  render(<MissionCompletionPanel missionId={4} completion={{ required: true, requiredEvidenceTypes: ['document'] }} canSubmit onSaved={jest.fn()} />);
+  render(<MissionCompletionPanel missionId={4} completion={{ required: true, requiredEvidenceTypes: ['document'] }} canSubmit onSaved={vi.fn()} />);
   userEvent.type(screen.getByLabelText('completion.summary'), 'Le travail a été réalisé et les résultats vérifiés avec le bénéficiaire.');
   userEvent.click(screen.getByRole('button', { name: 'completion.save' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Connexion interrompue');

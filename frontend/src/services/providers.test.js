@@ -1,8 +1,8 @@
 import api from './api';
 import { getMyProvider } from './providers';
 
-jest.mock('./api', () => ({ get: jest.fn() }));
-beforeEach(() => jest.clearAllMocks());
+vi.mock('./api', () => { const __m = (() => ({ get: vi.fn() }))(); return { ...__m, default: __m }; });
+beforeEach(() => vi.clearAllMocks());
 
 test('strict provider reads preserve an unavailable API error', async () => {
   const failure = { response: { status: 503 } };

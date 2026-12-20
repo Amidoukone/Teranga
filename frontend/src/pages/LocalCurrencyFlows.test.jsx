@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ServiceTransactionsPage from './ServiceTransactionsPage';
 import ServiceTasksPage from './ServiceTasksPage';
@@ -11,26 +12,26 @@ const mockTranslate = (key) => key;
 const mockHeaders = {};
 const mockLocation = { pathname: '/services/14/transactions', search: '', state: null };
 
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
   Link: ({ children, to }) => <a href={to}>{children}</a>,
   useParams: () => ({ id: '14' }),
-  useNavigate: () => jest.fn(),
+  useNavigate: () => vi.fn(),
   useLocation: () => mockLocation,
-  useSearchParams: () => { const React = require('react'); return React.useState(() => new URLSearchParams()); },
+  useSearchParams: () => useState(() => new URLSearchParams()),
 }), { virtual: true });
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../i18n', () => ({ t: (key, options) => options?.defaultValue || key }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDateTime: (value) => value, formatNumber: String }) }));
-jest.mock('../services/auth', () => ({ me: jest.fn(), getAuthHeader: () => mockHeaders }));
-jest.mock('../services/services', () => ({ getServiceById: jest.fn() }));
-jest.mock('../services/transactions', () => ({ createTransaction: jest.fn(), getTransactionsWithMeta: jest.fn() }));
-jest.mock('../services/api', () => ({ get: jest.fn(), post: jest.fn() }));
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: { id: 4 }, countryId: 1 }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 4 } }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../i18n', () => { const __m = (() => ({ t: (key, options) => options?.defaultValue || key }))(); return { ...__m, default: __m }; });
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDateTime: (value) => value, formatNumber: String }) }));
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn(), getAuthHeader: () => mockHeaders }))(); return { ...__m, default: __m }; });
+vi.mock('../services/services', () => ({ getServiceById: vi.fn() }));
+vi.mock('../services/transactions', () => { const __m = (() => ({ createTransaction: vi.fn(), getTransactionsWithMeta: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/api', () => { const __m = (() => ({ get: vi.fn(), post: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: { id: 4 }, countryId: 1 }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 4 } }) }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   localStorage.clear();
   me.mockResolvedValue({ user: { id: 4, role: 'admin' } });
   getServiceById.mockResolvedValue({ id: 14, title: 'Service Accra', type: 'errand', currency: 'GHS' });
@@ -46,8 +47,8 @@ test('service transactions display the local currency and keep it as the default
   const inherited = await screen.findByRole('option', { name: 'financialWorkspace.inheritedCurrency (GHS)' });
   expect(inherited.selected).toBe(true);
   await userEvent.type(screen.getByRole('textbox', { name: 'financialWorkspace.amount' }), '500');
-  userEvent.upload(screen.getByLabelText('financialWorkspace.proof'), new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }));
-  await userEvent.click(screen.getByRole('button', { name: 'financialWorkspace.save' }));
+  await userEvent.upload(screen.getByLabelText('financialWorkspace.proof'), new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }));
+  fireEvent.submit(screen.getByRole('form', { name: 'financialWorkspace.add' }));
   await waitFor(() => expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ serviceId: 14, amount: '500', currency: undefined })));
   await screen.findByText('financialWorkspace.saved');
   await userEvent.click(screen.getByRole('button', { name: 'financialWorkspace.add' }));
@@ -60,8 +61,8 @@ test('a service transaction can explicitly select a country currency absent from
   await screen.findByRole('option', { name: 'financialWorkspace.inheritedCurrency (GHS)' });
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'financialWorkspace.currency' }), 'GHS');
   await userEvent.type(screen.getByRole('textbox', { name: 'financialWorkspace.amount' }), '500');
-  userEvent.upload(screen.getByLabelText('financialWorkspace.proof'), new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }));
-  await userEvent.click(screen.getByRole('button', { name: 'financialWorkspace.save' }));
+  await userEvent.upload(screen.getByLabelText('financialWorkspace.proof'), new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }));
+  fireEvent.submit(screen.getByRole('form', { name: 'financialWorkspace.add' }));
   await waitFor(() => expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ currency: 'GHS' })));
 });
 

@@ -5,27 +5,27 @@ import { me } from '../../services/auth';
 import { getOrders, createOrder } from '../../services/orders';
 import { getProducts } from '../../services/products';
 
-const mockNavigate = jest.fn(), mockGeo = { user: { id: 7, role: 'client' }, countryId: 1, regionId: null };
+const mockNavigate = vi.fn(), mockGeo = { user: { id: 7, role: 'client' }, countryId: 1, regionId: null };
 let mockParams = '';
 const t = (key, options) => options?.defaultValue || key;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
-jest.mock('../../i18n', () => ({ t: (key, options) => options?.defaultValue || key }));
-jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
-jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
-jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
-jest.mock('react-router-dom', () => ({
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
+vi.mock('../../i18n', () => { const __m = (() => ({ t: (key, options) => options?.defaultValue || key }))(); return { ...__m, default: __m }; });
+vi.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
+vi.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
+vi.mock('react-router-dom', () => ({
   Link: ({ to, state, children, ...props }) => <a href={to} {...props}>{children}</a>,
   useNavigate: () => mockNavigate, useLocation: () => ({ pathname: '/orders', search: mockParams ? `?${mockParams}` : '' }),
   useSearchParams: () => { const React = require('react'); return React.useState(() => new URLSearchParams(mockParams)); },
 }), { virtual: true });
-jest.mock('../../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: jest.fn() }) }));
-jest.mock('../../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../../services/orders', () => ({ getOrders: jest.fn(), createOrder: jest.fn(), deleteOrder: jest.fn() }));
-jest.mock('../../services/products', () => ({ getProducts: jest.fn() }));
+vi.mock('../../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: vi.fn() }) }));
+vi.mock('../../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/orders', () => { const __m = (() => ({ getOrders: vi.fn(), createOrder: vi.fn(), deleteOrder: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/products', () => { const __m = (() => ({ getProducts: vi.fn() }))(); return { ...__m, default: __m }; });
 const order = (id, code) => ({ id, code, orderStatus: 'shipped', paymentStatus: 'unpaid', totalAmount: 2500, currency: 'GHS' });
 const result = (items = [], total = items.length) => ({ items, pagination: { total } });
 beforeEach(() => {
-  jest.clearAllMocks(); mockParams = ''; mockGeo.user = { id: 7, role: 'client' }; mockGeo.countryId = 1;
+  vi.clearAllMocks(); mockParams = ''; mockGeo.user = { id: 7, role: 'client' }; mockGeo.countryId = 1;
   me.mockImplementation(async () => ({ user: mockGeo.user }));
   getOrders.mockResolvedValue(result([order(14, 'CMD-14')]));
   getProducts.mockResolvedValue([{ id: 3, name: 'Kit', price: 25, currency: 'GHS' }]);

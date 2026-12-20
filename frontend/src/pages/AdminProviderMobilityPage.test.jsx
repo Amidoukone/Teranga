@@ -12,7 +12,7 @@ import {
   uploadProviderMobilityMedia,
 } from "../services/providers";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -21,7 +21,7 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const t = (key, options = {}) =>
     key === "adminProviderMobility.vehicle.optionalField"
       ? `${options.label} optional`
@@ -29,29 +29,29 @@ jest.mock("react-i18next", () => {
   return { useTranslation: () => ({ t }) };
 });
 
-jest.mock("../services/api", () => ({
+vi.mock("../services/api", () => { const __m = (() => ({
   getFileUrl: (value) => value,
+}))(); return { ...__m, default: __m }; });
+
+vi.mock("../services/providers", () => ({
+  createProviderVehicle: vi.fn(),
+  getProvider: vi.fn(),
+  listProviderVehicles: vi.fn(),
+  updateProviderDriverCompliance: vi.fn(),
+  updateProviderMobilityAvailability: vi.fn(),
+  updateProviderVehicle: vi.fn(),
+  uploadProviderMobilityMedia: vi.fn(),
 }));
 
-jest.mock("../services/providers", () => ({
-  createProviderVehicle: jest.fn(),
-  getProvider: jest.fn(),
-  listProviderVehicles: jest.fn(),
-  updateProviderDriverCompliance: jest.fn(),
-  updateProviderMobilityAvailability: jest.fn(),
-  updateProviderVehicle: jest.fn(),
-  uploadProviderMobilityMedia: jest.fn(),
-}));
-
-jest.mock("../utils/notify", () => ({
-  notify: Object.assign(jest.fn(), {
-    success: jest.fn(),
-    error: jest.fn(),
+vi.mock("../utils/notify", () => ({
+  notify: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
   }),
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   getProvider.mockResolvedValue({
     provider: { id: 42, displayFirstName: "Awa" },
     compliance: { driverEligible: false, driverIssues: [], vehicles: [] },

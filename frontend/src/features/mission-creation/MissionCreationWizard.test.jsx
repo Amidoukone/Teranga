@@ -12,28 +12,28 @@ import { me } from "../../services/auth";
 import { estimateMission, createMission, uploadMissionAttachments } from "../../services/missions";
 import { saveRequestDraft } from '../../utils/requestDraft';
 
-jest.mock("react-router-dom", () => ({ Link: ({ children, to }) => <a href={to}>{children}</a> }), { virtual: true });
-jest.mock("react-i18next", () => {
+vi.mock("react-router-dom", () => ({ Link: ({ children, to }) => <a href={to}>{children}</a> }), { virtual: true });
+vi.mock("react-i18next", () => {
   const t = (key) => key;
   return { useTranslation: () => ({ t }) };
 });
-jest.mock("../../services/missionRequests", () => ({ getTradeCategories: jest.fn() }));
-jest.mock("../../services/serviceCatalog", () => ({
-  getLocalServiceCatalog: jest.fn(),
+vi.mock("../../services/missionRequests", () => ({ getTradeCategories: vi.fn() }));
+vi.mock("../../services/serviceCatalog", () => ({
+  getLocalServiceCatalog: vi.fn(),
   filterLocalServiceChoices: (categories, response) => ({
     tradeCategories: categories.filter((item) => response.catalog.some((offer) =>
       Number(offer.definition.legacyTradeCategoryId) === Number(item.id))),
     classicTypes: [],
   }),
 }));
-jest.mock("../../services/franchises", () => ({ getMasterCountries: jest.fn() }));
-jest.mock("../../services/regions", () => ({ getRegions: jest.fn() }));
-jest.mock("../../services/savedLocations", () => ({ listSavedLocations: jest.fn(), createSavedLocation: jest.fn() }));
-jest.mock("../../services/auth", () => ({ me: jest.fn() }));
-jest.mock("../../services/missions", () => ({
-  estimateMission: jest.fn(), createMission: jest.fn(), uploadMissionAttachments: jest.fn(),
+vi.mock("../../services/franchises", () => { const __m = (() => ({ getMasterCountries: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock("../../services/regions", () => { const __m = (() => ({ getRegions: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock("../../services/savedLocations", () => ({ listSavedLocations: vi.fn(), createSavedLocation: vi.fn() }));
+vi.mock("../../services/auth", () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock("../../services/missions", () => ({
+  estimateMission: vi.fn(), createMission: vi.fn(), uploadMissionAttachments: vi.fn(),
 }));
-jest.mock("./steps/LocationStep", () => ({
+vi.mock("./steps/LocationStep", () => { const __m = (() => ({
   address, pickupAddress, onSelectSavedLocation, onMapPositionChange,
   onPickupPlaceSelected, onPickupMapPositionChange,
 }) => (
@@ -53,18 +53,18 @@ jest.mock("./steps/LocationStep", () => ({
       Déplacer le départ
     </button>
   </div>
-));
-jest.mock("./steps/DescriptionStep", () => ({ title, onTitleChange, onPhotoChange }) => (
+))(); return { ...__m, default: __m }; });
+vi.mock("./steps/DescriptionStep", () => { const __m = (() => ({ title, onTitleChange, onPhotoChange }) => (
   <div>
   <input aria-label="Titre de la mission" value={title} onChange={(event) => onTitleChange(event.target.value)} />
   <button type="button" onClick={() => onPhotoChange(new File(['photo'], 'besoin.jpg', { type: 'image/jpeg' }))}>Ajouter une photo au besoin</button>
   </div>
-));
-jest.mock("./steps/ConfirmStep", () => ({ summary }) => (
+))(); return { ...__m, default: __m }; });
+vi.mock("./steps/ConfirmStep", () => { const __m = (() => ({ summary }) => (
   <div>{summary.countryName} · {summary.regionName}</div>
-));
+))(); return { ...__m, default: __m }; });
 
-beforeEach(() => { jest.clearAllMocks(); sessionStorage.clear(); });
+beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); });
 
 function setupSimpleMission(slug = 'plomberie') {
   getMasterCountries.mockResolvedValue([{ id: 1, name: 'Mali' }]);

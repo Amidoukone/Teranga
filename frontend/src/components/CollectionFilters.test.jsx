@@ -12,10 +12,10 @@ function baseProps(overrides = {}) {
     id: "requests",
     searchLabel: "Rechercher",
     query: "",
-    onQueryChange: jest.fn(),
-    onSubmit: jest.fn(),
+    onQueryChange: vi.fn(),
+    onSubmit: vi.fn(),
     kind: "all",
-    onKindChange: jest.fn(),
+    onKindChange: vi.fn(),
     kindLabel: "Type",
     options,
     findLabel: "Chercher",
@@ -25,15 +25,15 @@ function baseProps(overrides = {}) {
 }
 
 test("submits the current query without reloading the page", () => {
-  const onSubmit = jest.fn();
+  const onSubmit = vi.fn();
   render(<CollectionFilters {...baseProps({ onSubmit })} />);
   userEvent.click(screen.getByRole("button", { name: "Chercher" }));
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
 
 test("reports each keystroke and kind change to the parent", () => {
-  const onQueryChange = jest.fn();
-  const onKindChange = jest.fn();
+  const onQueryChange = vi.fn();
+  const onKindChange = vi.fn();
   render(<CollectionFilters {...baseProps({ onQueryChange, onKindChange })} />);
   userEvent.type(screen.getByLabelText("Rechercher"), "a");
   expect(onQueryChange).toHaveBeenCalledWith("a");
@@ -42,7 +42,7 @@ test("reports each keystroke and kind change to the parent", () => {
 });
 
 test("disables every control and ignores submission while disabled", () => {
-  const onSubmit = jest.fn();
+  const onSubmit = vi.fn();
   render(<CollectionFilters {...baseProps({ onSubmit, disabled: true })} />);
   expect(screen.getByLabelText("Rechercher")).toBeDisabled();
   expect(screen.getByLabelText("Type")).toBeDisabled();

@@ -5,13 +5,13 @@ import userEvent from "@testing-library/user-event";
 import PropertyListingCard from "./PropertyListingCard";
 import PropertyPhotoCollage from "./PropertyPhotoCollage";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a> }),
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const t = (key, options = {}) => {
     if (key === "propertyListingsPage.photoCount") return `${options.count} photos`;
     if (key === "propertyListingsPage.openListing") return `Ouvrir ${options.title}`;
@@ -23,7 +23,7 @@ jest.mock("react-i18next", () => {
   return { useTranslation: () => ({ t, i18n: { resolvedLanguage: "fr" } }) };
 });
 
-jest.mock("../../services/api", () => ({ getFileUrl: (value) => value }));
+vi.mock("../../services/api", () => { const __m = (() => ({ getFileUrl: (value) => value }))(); return { ...__m, default: __m }; });
 
 const listing = {
   id: 7,
@@ -50,7 +50,7 @@ test("the whole property collage opens the listing", () => {
 });
 
 test("an interactive collage exposes each visible photo as a button", async () => {
-  const onPhotoClick = jest.fn();
+  const onPhotoClick = vi.fn();
   render(
     <PropertyPhotoCollage
       photos={listing.photos}
