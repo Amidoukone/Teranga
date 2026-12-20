@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FinancialWorkspace from './FinancialWorkspace';
@@ -10,29 +11,29 @@ import { createTransaction, getTransactionsWithMeta, updateTransaction } from '.
 
 const mockTranslate = (key) => key;
 let mockId = '14', mockParams = '', mockGeo = { user: { id: 4, role: 'admin' }, countryId: 1 };
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../../i18n', () => ({ t: (key, values) => values?.defaultValue || key }));
-jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDate: String }) }));
-jest.mock('react-router-dom', () => ({
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../../i18n', () => { const __m = (() => ({ t: (key, values) => values?.defaultValue || key }))(); return { ...__m, default: __m }; });
+vi.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDate: String }) }));
+vi.mock('react-router-dom', () => ({
   Link: ({ to, children, state, ...props }) => <a href={to} {...props}>{children}</a>, useParams: () => ({ id: mockId }), useLocation: () => ({ pathname: '/transactions', search: '' }),
   Navigate: ({ to }) => <a href={to}>Task financial scope</a>,
-  useSearchParams: () => { const React = require('react'); return React.useState(() => new URLSearchParams(mockParams)); },
+  useSearchParams: () => useState(() => new URLSearchParams(mockParams)),
 }), { virtual: true });
-jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
-jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
-jest.mock('../../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: jest.fn() }) }));
-jest.mock('../../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../../services/services', () => ({ getServiceById: jest.fn() }));
-jest.mock('../../services/orders', () => ({ getOrderById: jest.fn() }));
-jest.mock('../../services/projects', () => ({ getProjectById: jest.fn() }));
-jest.mock('../../services/api', () => ({ get: jest.fn() }));
-jest.mock('../../services/transactions', () => ({ getTransactionsWithMeta: jest.fn(), createTransaction: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn() }));
-jest.mock('../../pages/FinanceDashboardPage', () => () => <p>Statement only</p>);
+vi.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
+vi.mock('../../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: vi.fn() }) }));
+vi.mock('../../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/services', () => ({ getServiceById: vi.fn() }));
+vi.mock('../../services/orders', () => { const __m = (() => ({ getOrderById: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/projects', () => { const __m = (() => ({ getProjectById: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/api', () => { const __m = (() => ({ get: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/transactions', () => { const __m = (() => ({ getTransactionsWithMeta: vi.fn(), createTransaction: vi.fn(), updateTransaction: vi.fn(), deleteTransaction: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../pages/FinanceDashboardPage', () => { const __m = (() => () => <p>Statement only</p>)(); return { ...__m, default: __m }; });
 
 const row = (id, description) => ({ id, description, amount: 25, currency: 'GHS', type: 'expense', status: 'completed' });
 const page = (items = [], total = items.length) => ({ items, pagination: { total, limit: 20 } });
 beforeEach(() => {
-  jest.clearAllMocks(); mockId = '14'; mockParams = ''; mockGeo = { user: { id: 4, role: 'admin' }, countryId: 1 };
+  vi.clearAllMocks(); mockId = '14'; mockParams = ''; mockGeo = { user: { id: 4, role: 'admin' }, countryId: 1 };
   me.mockResolvedValue({ user: mockGeo.user });
   getServiceById.mockResolvedValue({ id: 14, title: 'Service Accra', currency: 'GHS', countryId: 2 });
   getOrderById.mockResolvedValue({ id: 14, code: 'CMD-14', currency: 'GHS' });
@@ -57,11 +58,12 @@ test('the journal uses server pagination and search without eagerly fetching ser
 test.each(['service', 'order', 'project'])('%s context clears inherited geographic filters and keeps its currency', async (kind) => {
   render(<FinancialWorkspace kind={kind} />);
   userEvent.click(await screen.findByRole('button', { name: 'financialWorkspace.add' }));
-  expect(getTransactionsWithMeta).toHaveBeenLastCalledWith(expect.objectContaining({ [`${kind}Id`]: 14, countryId: null, regionId: null }));
+  await waitFor(() => expect(getTransactionsWithMeta).toHaveBeenLastCalledWith(expect.objectContaining({ [`${kind}Id`]: 14, countryId: null, regionId: null })));
   expect(screen.getByRole('option', { name: 'financialWorkspace.inheritedCurrency (GHS)' }).selected).toBe(true);
   fireEvent.change(screen.getByRole('textbox', { name: 'financialWorkspace.amount' }), { target: { value: '25,50' } });
-  if (kind === 'service') userEvent.upload(screen.getByLabelText('financialWorkspace.proof'), new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }));
-  userEvent.click(screen.getByRole('button', { name: 'financialWorkspace.save' }));
+  if (kind === 'service') await userEvent.upload(screen.getByLabelText('financialWorkspace.proof'), new File(['receipt'], 'receipt.pdf', { type: 'application/pdf' }));
+  if (kind === 'service') fireEvent.submit(screen.getByRole('form', { name: 'financialWorkspace.add' }));
+  else userEvent.click(screen.getByRole('button', { name: 'financialWorkspace.save' }));
   await waitFor(() => expect(createTransaction).toHaveBeenCalledWith(expect.objectContaining({ [`${kind}Id`]: 14, amount: '25.50', currency: undefined })));
   await screen.findByText('financialWorkspace.saved');
   userEvent.click(screen.getByRole('button', { name: 'financialWorkspace.add' }));

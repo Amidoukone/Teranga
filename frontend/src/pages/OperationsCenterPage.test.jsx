@@ -5,11 +5,11 @@ import { getNotificationSummary, markAllNotificationsRead, markNotificationRead 
 import { confirmAction } from '../utils/confirm';
 import { notify } from '../utils/notify';
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 const mockTranslate = (key, options) => options?.defaultValue && key.includes('.missing') ? options.defaultValue : key;
 let mockUser, mockSearch, mockItems;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate, i18n: { language: 'fr' } }) }));
-jest.mock('react-router-dom', () => {
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate, i18n: { language: 'fr' } }) }));
+vi.mock('react-router-dom', () => {
   const React = require('react');
   return {
     Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>,
@@ -21,26 +21,26 @@ jest.mock('react-router-dom', () => {
     },
   };
 }, { virtual: true });
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('../services/auth', () => ({ getLocalUser: () => mockUser }));
-jest.mock('../utils/roles', () => ({ normalizeRole: (role) => role }));
-jest.mock('../utils/labels', () => ({ formatStatus: (status) => status }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDate: (date) => date }) }));
-jest.mock('../services/operationUpdates', () => ({ getOperationUpdates: jest.fn(), removeOperationUpdate: jest.fn(), cleanupOperationUpdates: jest.fn() }));
-jest.mock('../services/notifications', () => ({ getNotificationSummary: jest.fn(), markAllNotificationsRead: jest.fn(), markNotificationRead: jest.fn() }));
-jest.mock('../utils/confirm', () => ({ confirmAction: jest.fn() }));
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
-jest.mock('./OperationsPage', () => function Coordination({ embedded, initialEntityType, focusedId }) {
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
+vi.mock('../services/auth', () => { const __m = (() => ({ getLocalUser: () => mockUser }))(); return { ...__m, default: __m }; });
+vi.mock('../utils/roles', () => ({ normalizeRole: (role) => role }));
+vi.mock('../utils/labels', () => { const __m = (() => ({ formatStatus: (status) => status }))(); return { ...__m, default: __m }; });
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDate: (date) => date }) }));
+vi.mock('../services/operationUpdates', () => ({ getOperationUpdates: vi.fn(), removeOperationUpdate: vi.fn(), cleanupOperationUpdates: vi.fn() }));
+vi.mock('../services/notifications', () => ({ getNotificationSummary: vi.fn(), markAllNotificationsRead: vi.fn(), markNotificationRead: vi.fn() }));
+vi.mock('../utils/confirm', () => ({ confirmAction: vi.fn() }));
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
+vi.mock('./OperationsPage', () => { const __m = (() => function Coordination({ embedded, initialEntityType, focusedId }) {
   const React = require('react');
   const [draft, setDraft] = React.useState('');
   return <div data-testid="coordination" data-embedded={embedded} data-type={initialEntityType} data-focus={focusedId}>Coordination<input aria-label="Assignment draft" value={draft} onChange={(event) => setDraft(event.target.value)} /></div>;
-});
-jest.mock('../features/mission-tracking/WorkspaceQueue', () => function WorkQueue({ view }) {
+})(); return { ...__m, default: __m }; });
+vi.mock('../features/mission-tracking/WorkspaceQueue', () => { const __m = (() => function WorkQueue({ view }) {
   return <div data-testid="workqueue" data-view={view}>File de dossiers</div>;
-});
-jest.mock('../features/mission-tracking/AgentCoordinationPanel', () => ({ availabilityOnly }) => <div data-testid="agent-availability" data-only={availabilityOnly} />);
-jest.mock('../features/mission-tracking/ProviderAvailabilityPanel', () => () => <div data-testid="provider-availability" />);
+})(); return { ...__m, default: __m }; });
+vi.mock('../features/mission-tracking/AgentCoordinationPanel', () => { const __m = (() => ({ availabilityOnly }) => <div data-testid="agent-availability" data-only={availabilityOnly} />)(); return { ...__m, default: __m }; });
+vi.mock('../features/mission-tracking/ProviderAvailabilityPanel', () => { const __m = (() => () => <div data-testid="provider-availability" />)(); return { ...__m, default: __m }; });
 
 const information = (extra = {}) => ({ key: 'notification:3', id: 3, source: 'notification', notificationId: 3, activityId: 9, version: 'a'.repeat(64),
   entityType: 'service', entityId: 12, title: 'Le compte rendu est disponible', message: 'Vérifiez le résultat de la prestation.',
@@ -50,7 +50,7 @@ const result = (params = {}) => {
   return { items, pagination: { page: params.page || 1, limit: 15, total: items.length }, summary: { unread: mockItems.filter((item) => item.notificationId && item.status === 'unread').length } };
 };
 beforeEach(() => {
-  jest.clearAllMocks(); mockSearch = '?vue=a-lire'; mockUser = { id: 1, role: 'client' }; mockItems = [information()];
+  vi.clearAllMocks(); mockSearch = '?vue=a-lire'; mockUser = { id: 1, role: 'client' }; mockItems = [information()];
   getNotificationSummary.mockResolvedValue({ unread: 1 });
   getOperationUpdates.mockImplementation(async (params) => result(params));
   markNotificationRead.mockImplementation(async (id) => { mockItems = mockItems.map((item) => item.notificationId === id ? { ...item, status: 'read' } : item); });

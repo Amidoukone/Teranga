@@ -8,9 +8,9 @@ import { listProviders, updateProviderStatus } from '../services/providers';
 import { listTradeCategoriesAdmin } from '../services/tradeCategories';
 import { notify } from '../utils/notify';
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 
-jest.mock(
+vi.mock(
   'react-router-dom',
   () => ({
     Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -19,30 +19,30 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock('react-i18next', () => ({
+vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key) => key }),
 }));
 
-jest.mock('../utils/role', () => ({
+vi.mock('../utils/role', () => ({
   normalizeRole: (role) => role,
   isMasterUser: () => false,
 }));
-jest.mock('../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../services/users', () => ({ createUser: jest.fn() }));
-jest.mock('../services/providers', () => ({
-  listProviders: jest.fn(),
-  createProvider: jest.fn(),
-  updateProviderStatus: jest.fn(),
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/users', () => ({ createUser: vi.fn() }));
+vi.mock('../services/providers', () => ({
+  listProviders: vi.fn(),
+  createProvider: vi.fn(),
+  updateProviderStatus: vi.fn(),
 }));
-jest.mock('../services/tradeCategories', () => ({
-  listTradeCategoriesAdmin: jest.fn(),
+vi.mock('../services/tradeCategories', () => ({
+  listTradeCategoriesAdmin: vi.fn(),
 }));
-jest.mock('../utils/notify', () => ({
-  notify: Object.assign(jest.fn(), { success: jest.fn(), error: jest.fn() }),
+vi.mock('../utils/notify', () => ({
+  notify: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   me.mockResolvedValue({ user: { id: 1, role: 'admin' } });
   listTradeCategoriesAdmin.mockResolvedValue([
     { id: 7, slug: 'mobilite', name: 'Mobilite', isActive: true },

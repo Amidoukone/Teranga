@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import PropertyListingDetailPage from "./PropertyListingDetailPage";
 import { getPropertyListing } from "../services/propertyListings";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
@@ -14,7 +14,7 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const t = (key, options = {}) => {
     const labels = {
       "propertyListingsPage.loading": "Chargement",
@@ -40,9 +40,9 @@ jest.mock("react-i18next", () => {
   return { useTranslation: () => ({ t, i18n: { resolvedLanguage: "fr" } }) };
 });
 
-jest.mock("../services/propertyListings", () => ({ getPropertyListing: jest.fn() }));
-jest.mock("../services/api", () => ({ getFileUrl: (value) => value }));
-jest.mock("../components/SetSeo", () => () => null);
+vi.mock("../services/propertyListings", () => ({ getPropertyListing: vi.fn() }));
+vi.mock("../services/api", () => { const __m = (() => ({ getFileUrl: (value) => value }))(); return { ...__m, default: __m }; });
+vi.mock("../components/SetSeo", () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
 
 const listing = {
   id: 9,

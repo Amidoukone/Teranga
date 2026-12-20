@@ -2,14 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AdminDisputesPage from './AdminDisputesPage';
 import { listMissionDisputes } from '../services/missions';
 let mockSearch='?serviceId=14';
-const mockSetSearch=jest.fn();
-jest.mock('react-router-dom',()=>({useSearchParams:()=>[new URLSearchParams(mockSearch),mockSetSearch],Link:({to,children,...props})=><a href={to} {...props}>{children}</a>}),{virtual:true});
-jest.mock('react-i18next',()=>{const t=(key)=>key;return{useTranslation:()=>({t})};});
-jest.mock('../services/missions',()=>({listMissionDisputes:jest.fn(),updateMissionDispute:jest.fn()}));
-jest.mock('../i18n/useLocale',()=>({useLocale:()=>({formatDate:String})}));
-jest.mock('../utils/notify',()=>({notify:jest.fn()}));
+const mockSetSearch=vi.fn();
+vi.mock('react-router-dom',()=>({useSearchParams:()=>[new URLSearchParams(mockSearch),mockSetSearch],Link:({to,children,...props})=><a href={to} {...props}>{children}</a>}),{virtual:true});
+vi.mock('react-i18next',()=>{const t=(key)=>key;return{useTranslation:()=>({t})};});
+vi.mock('../services/missions',()=>({listMissionDisputes:vi.fn(),updateMissionDispute:vi.fn()}));
+vi.mock('../i18n/useLocale',()=>({useLocale:()=>({formatDate:String})}));
+vi.mock('../utils/notify',()=>({notify:vi.fn()}));
 const dispute=(serviceId)=>({id:serviceId,serviceId,status:'open',reason:'autre',description:'Résultat à vérifier',service:{title:`Problème du dossier ${serviceId}`}});
-beforeEach(()=>{jest.clearAllMocks();mockSearch='?serviceId=14';listMissionDisputes.mockResolvedValue([dispute(14)]);});
+beforeEach(()=>{vi.clearAllMocks();mockSearch='?serviceId=14';listMissionDisputes.mockResolvedValue([dispute(14)]);});
 test('a case from the queue restricts the request and offers an explicit return to all problems',async()=>{
   render(<AdminDisputesPage/>);await screen.findByText('Problème du dossier 14');
   expect(listMissionDisputes).toHaveBeenCalledWith({serviceId:14});

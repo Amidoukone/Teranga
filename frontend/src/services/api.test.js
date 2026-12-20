@@ -1,6 +1,6 @@
-function setupApiModule(options = {}) {
+async function setupApiModule(options = {}) {
   const { keepEnv = false } = options;
-  jest.resetModules();
+  vi.resetModules();
   localStorage.clear();
   document.cookie = 'teranga_csrf=; Max-Age=0; path=/';
   if (!keepEnv) {
@@ -18,35 +18,34 @@ function setupApiModule(options = {}) {
     defaults: { baseURL: '/api' },
     interceptors: {
       request: {
-        use: jest.fn((onFulfilled, onRejected) => {
+        use: vi.fn((onFulfilled, onRejected) => {
           interceptorState.request.push({ onFulfilled, onRejected });
           return interceptorState.request.length - 1;
         }),
       },
       response: {
-        use: jest.fn((onFulfilled, onRejected) => {
+        use: vi.fn((onFulfilled, onRejected) => {
           interceptorState.response.push({ onFulfilled, onRejected });
           return interceptorState.response.length - 1;
         }),
       },
     },
-    request: jest.fn(),
-    post: jest.fn(),
-    get: jest.fn(),
+    request: vi.fn(),
+    post: vi.fn(),
+    get: vi.fn(),
   };
 
   const axiosMock = {
-    create: jest.fn(() => apiInstance),
+    create: vi.fn(() => apiInstance),
   };
 
-  jest.doMock('axios', () => ({
+  vi.doMock('axios', () => ({
     __esModule: true,
     default: axiosMock,
     create: axiosMock.create,
   }));
 
-  // eslint-disable-next-line global-require
-  const apiModule = require('./api');
+  const apiModule = await import('./api');
 
   return {
     apiModule,
@@ -67,12 +66,12 @@ function deferred() {
 }
 
 beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => {});
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 afterEach(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
   localStorage.clear();
   document.cookie = 'teranga_csrf=; Max-Age=0; path=/';
   delete process.env.REACT_APP_AUTH_STORAGE;
@@ -83,7 +82,7 @@ afterEach(() => {
 });
 
 test('skipAuthHeader keeps CSRF injection for refresh calls', async () => {
-  const { requestInterceptor } = setupApiModule();
+  const { requestInterceptor } = await setupApiModule();
   localStorage.setItem('teranga_token', 'stale-access');
   localStorage.setItem('teranga_csrf_token', 'csrf-from-storage');
 
@@ -100,7 +99,7 @@ test('skipAuthHeader keeps CSRF injection for refresh calls', async () => {
 });
 
 test('401 on protected route refreshes once then retries original request', async () => {
-  const { responseErrorInterceptor, apiInstance } = setupApiModule();
+  const { responseErrorInterceptor, apiInstance } = await setupApiModule();
   localStorage.setItem('teranga_token', 'old-access');
   localStorage.setItem('token', 'old-access');
   localStorage.setItem('teranga_user', JSON.stringify({ id: 1 }));
@@ -145,7 +144,7 @@ test('401 on protected route refreshes once then retries original request', asyn
 });
 
 test('401 on login endpoint does not trigger auto-refresh', async () => {
-  const { responseErrorInterceptor, apiInstance } = setupApiModule();
+  const { responseErrorInterceptor, apiInstance } = await setupApiModule();
   localStorage.setItem('teranga_token', 'any-token');
 
   const error = {
@@ -164,7 +163,7 @@ test('401 on login endpoint does not trigger auto-refresh', async () => {
 });
 
 test('concurrent 401 responses share a single refresh request', async () => {
-  const { responseErrorInterceptor, apiInstance } = setupApiModule();
+  const { responseErrorInterceptor, apiInstance } = await setupApiModule();
   localStorage.setItem('teranga_token', 'old-access');
 
   const refresh = deferred();
@@ -201,7 +200,7 @@ test('concurrent 401 responses share a single refresh request', async () => {
 test('cookie-only strict skips bearer injection and does not persist refreshed JWT', async () => {
   process.env.REACT_APP_AUTH_STORAGE = 'cookie';
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { requestInterceptor, responseErrorInterceptor, apiInstance } = setupApiModule();
+  const { requestInterceptor, responseErrorInterceptor, apiInstance } = await setupApiModule();
   localStorage.setItem('teranga_token', 'stale-access');
   localStorage.setItem('token', 'stale-access');
   localStorage.setItem('teranga_csrf_token', 'csrf-seed');
@@ -231,7 +230,7 @@ test('cookie-only strict skips bearer injection and does not persist refreshed J
 test('runtime cookie bearer fallback injects stored token even when strict mode is configured', async () => {
   process.env.REACT_APP_AUTH_STORAGE = 'cookie';
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { requestInterceptor } = setupApiModule({ keepEnv: true });
+  const { requestInterceptor } = await setupApiModule({ keepEnv: true });
   localStorage.setItem('teranga_cookie_bearer_fallback_active', '1');
   localStorage.setItem('teranga_token', 'runtime-access');
 
@@ -247,7 +246,7 @@ test('runtime cookie bearer fallback injects stored token even when strict mode 
 test('auto-refresh uses stored refresh token and rotates it in fallback mode', async () => {
   process.env.REACT_APP_AUTH_STORAGE = 'cookie';
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { responseErrorInterceptor, apiInstance } = setupApiModule();
+  const { responseErrorInterceptor, apiInstance } = await setupApiModule();
   localStorage.setItem('teranga_cookie_bearer_fallback_active', '1');
   localStorage.setItem('teranga_refresh_token', 'refresh-seed');
 
@@ -284,7 +283,7 @@ test('auto-refresh uses stored refresh token and rotates it in fallback mode', a
 test('403 csrf invalid resyncs token via /auth/me then retries once', async () => {
   process.env.REACT_APP_AUTH_STORAGE = 'cookie';
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { responseErrorInterceptor, apiInstance } = setupApiModule();
+  const { responseErrorInterceptor, apiInstance } = await setupApiModule();
 
   localStorage.setItem('teranga_csrf_token', 'stale-csrf');
 
@@ -324,18 +323,18 @@ test('403 csrf invalid resyncs token via /auth/me then retries once', async () =
   expect(result).toEqual({ data: { ok: true } });
 });
 
-test('getFileUrl builds upload URL without /api prefix in local mode', () => {
-  const { apiModule } = setupApiModule();
+test('getFileUrl builds upload URL without /api prefix in local mode', async () => {
+  const { apiModule } = await setupApiModule();
   expect(window.__TERANGA_FILE_BASE_URL).toBe('http://localhost:5000');
   expect(apiModule.getFileUrl('/uploads/properties/a.jpg')).toBe(
     'http://localhost:5000/uploads/properties/a.jpg'
   );
 });
 
-test('getFileUrl strips accidental /api file base and keeps absolute URLs untouched', () => {
+test('getFileUrl strips accidental /api file base and keeps absolute URLs untouched', async () => {
   process.env.REACT_APP_API_BASE_URL = '/api';
   process.env.REACT_APP_FILE_BASE_URL = '/api';
-  const { apiModule } = setupApiModule({ keepEnv: true });
+  const { apiModule } = await setupApiModule({ keepEnv: true });
 
   expect(window.__TERANGA_FILE_BASE_URL).toBe('/');
   expect(apiModule.getFileUrl('/uploads/evidences/b.jpg')).toBe('/uploads/evidences/b.jpg');

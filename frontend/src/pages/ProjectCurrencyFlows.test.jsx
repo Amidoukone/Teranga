@@ -6,23 +6,23 @@ import { getAllTransactions } from '../services/transactions';
 import { me } from '../services/auth';
 
 const mockTranslate = (key) => key;
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 
-jest.mock('../features/projects/ProjectManagement', () => () => null);
-jest.mock('../features/mission-tracking/WorkProgressPanel', () => () => null);
-jest.mock('../features/finance/FinancialWorkspace', () => ({ kind, reference, embedded }) => <p data-testid="project-payments">{`${kind}:${reference}:${embedded}`}</p>);
-jest.mock('react-router-dom', () => ({ Link: ({ to, children }) => <a href={to}>{children}</a>, useLocation: () => ({}), useNavigate: () => mockNavigate, useParams: () => ({ id: '14' }) }), { virtual: true });
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: { id: 1, role: 'admin' } }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
-jest.mock('../features/service-workspace/ProjectTasksPanel', () => () => null);
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../i18n', () => ({ t: (key, values) => values?.defaultValue || key }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDate: String, formatDateTime: String }) }));
-jest.mock('../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: jest.fn() }) }));
-jest.mock('../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../services/projects', () => ({ getProjectById: jest.fn(), getProjectPhases: jest.fn(), getProjectDocuments: jest.fn() }));
-jest.mock('../services/transactions', () => ({ getAllTransactions: jest.fn(), createTransaction: jest.fn() }));
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
+vi.mock('../features/projects/ProjectManagement', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('../features/mission-tracking/WorkProgressPanel', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('../features/finance/FinancialWorkspace', () => { const __m = (() => ({ kind, reference, embedded }) => <p data-testid="project-payments">{`${kind}:${reference}:${embedded}`}</p>)(); return { ...__m, default: __m }; });
+vi.mock('react-router-dom', () => ({ Link: ({ to, children }) => <a href={to}>{children}</a>, useLocation: () => ({}), useNavigate: () => mockNavigate, useParams: () => ({ id: '14' }) }), { virtual: true });
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: { id: 1, role: 'admin' } }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' } }) }));
+vi.mock('../features/service-workspace/ProjectTasksPanel', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../i18n', () => { const __m = (() => ({ t: (key, values) => values?.defaultValue || key }))(); return { ...__m, default: __m }; });
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDate: String, formatDateTime: String }) }));
+vi.mock('../hooks/useDeleteConfirm', () => ({ useDeleteConfirm: () => ({ confirmDelete: vi.fn() }) }));
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/projects', () => { const __m = (() => ({ getProjectById: vi.fn(), getProjectPhases: vi.fn(), getProjectDocuments: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/transactions', () => { const __m = (() => ({ getAllTransactions: vi.fn(), createTransaction: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
 
 test('a project displays separate currency balances and opens the common financial workspace', async () => {
   me.mockResolvedValue({ user: { id: 1, role: 'admin' } });

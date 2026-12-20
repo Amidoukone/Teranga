@@ -5,7 +5,7 @@ import { isCookieAuthMode } from './config/authStorage';
 
 let mockLocationValue = { pathname: '/protected', state: undefined };
 
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
   useLocation: () => mockLocationValue,
   Navigate: ({ to, replace }) => (
     <div
@@ -16,16 +16,16 @@ jest.mock('react-router-dom', () => ({
   ),
 }), { virtual: true });
 
-jest.mock('./services/auth', () => ({
-  getToken: jest.fn(),
-  getLocalUser: jest.fn(),
-  hasSessionHint: jest.fn(),
-  me: jest.fn(),
-}));
-jest.mock('./config/authStorage', () => ({ isCookieAuthMode: jest.fn() }));
+vi.mock('./services/auth', () => { const __m = (() => ({
+  getToken: vi.fn(),
+  getLocalUser: vi.fn(),
+  hasSessionHint: vi.fn(),
+  me: vi.fn(),
+}))(); return { ...__m, default: __m }; });
+vi.mock('./config/authStorage', () => ({ isCookieAuthMode: vi.fn() }));
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   mockLocationValue = { pathname: '/protected', state: undefined };
 });
 

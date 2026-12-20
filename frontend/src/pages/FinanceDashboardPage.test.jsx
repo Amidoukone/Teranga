@@ -6,11 +6,11 @@ import { me } from '../services/auth';
 import { GEO_SELECTION_CHANGED_EVENT } from '../services/geo';
 
 const mockTranslate = (key) => key;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../services/transactions', () => ({ getAllTransactions: jest.fn() }));
-jest.mock('../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
-beforeEach(() => { jest.clearAllMocks(); me.mockResolvedValue({ user: { id: 1, role: 'admin' } }); });
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../services/transactions', () => { const __m = (() => ({ getAllTransactions: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
+beforeEach(() => { vi.clearAllMocks(); me.mockResolvedValue({ user: { id: 1, role: 'admin' } }); });
 
 test('the statement keeps currencies separate and identifies which statuses contribute to its balance', async () => {
   getAllTransactions.mockResolvedValue([

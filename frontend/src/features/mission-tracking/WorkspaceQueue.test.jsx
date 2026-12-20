@@ -5,21 +5,21 @@ import { getWorkspace } from '../../services/operations';
 const mockGeo = { user:{id:7,role:'client'},countryId:99,regionId:null };
 let mockSearch='';
 const mockLocation={pathname:'/operations',search:''};
-const mockSummary=jest.fn();
-jest.mock('../../contexts/GeoContext',()=>({useGeo:()=>mockGeo}));
-jest.mock('../../contexts/AuthContext',()=>({useAuth:()=>mockGeo}));
-jest.mock('../../services/auth',()=>({getLocalUser:()=>mockGeo.user}));
-jest.mock('../../services/operations',()=>({getWorkspace:jest.fn()}));
-jest.mock('../../i18n/useLocale',()=>({useLocale:()=>({formatDateTime:String})}));
-jest.mock('react-i18next',()=>{const t=(key)=>key;return{useTranslation:()=>({t})};});
-jest.mock('react-router-dom',()=>{
+const mockSummary=vi.fn();
+vi.mock('../../contexts/GeoContext',()=>({useGeo:()=>mockGeo}));
+vi.mock('../../contexts/AuthContext',()=>({useAuth:()=>mockGeo}));
+vi.mock('../../services/auth', () => { const __m = (()=>({getLocalUser:()=>mockGeo.user}))(); return { ...__m, default: __m }; });
+vi.mock('../../services/operations',()=>({getWorkspace:vi.fn()}));
+vi.mock('../../i18n/useLocale',()=>({useLocale:()=>({formatDateTime:String})}));
+vi.mock('react-i18next',()=>{const t=(key)=>key;return{useTranslation:()=>({t})};});
+vi.mock('react-router-dom',()=>{
   const React=require('react');
   return { Link:({to,state,children,...props})=><a href={to} {...props}>{children}</a>,useLocation:()=>mockLocation,
     useSearchParams:()=>{const[params,set]=React.useState(()=>new URLSearchParams(mockSearch));const update=React.useCallback((value)=>{mockLocation.search='?'+value.toString();set(new URLSearchParams(value));},[]);return[params,update];} };
 },{virtual:true});
 const item=(extra={})=>({key:'service:14',kind:'service',id:14,title:'Visite de la maison',status:'completed',openStepCount:0,actionStepCount:0,action:{code:'result_review',kind:'service',id:14},...extra});
 const result=(items=[item()],extra={})=>({items,pagination:{total:items.length},summary:{action:items.length,following:2,unread:3},...extra});
-beforeEach(()=>{jest.clearAllMocks();mockSearch='';mockLocation.search='';mockGeo.user={id:7,role:'client'};getWorkspace.mockResolvedValue(result());});
+beforeEach(()=>{vi.clearAllMocks();mockSearch='';mockLocation.search='';mockGeo.user={id:7,role:'client'};getWorkspace.mockResolvedValue(result());});
 const show=(props={})=>render(<WorkspaceQueue view="action" active onSummary={mockSummary} {...props}/>);
 
 test('the centre loads an exact server page and keeps a diaspora client’s work independent of booking geography',async()=>{

@@ -10,7 +10,7 @@ const labels = {
   'services.type.other': 'Autre service',
 };
 
-jest.mock('react-i18next', () => {
+vi.mock('react-i18next', () => {
   const localLabels = {
     'services.type.errand': 'Course / Commission',
     'services.type.administrative': 'Demarche administrative',
@@ -34,7 +34,7 @@ describe('CategoryPicker service search', () => {
       <CategoryPicker
         tradeCategories={categories}
         value={{ requestKind: null }}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
       />
     );
 
@@ -53,7 +53,7 @@ describe('CategoryPicker service search', () => {
       <CategoryPicker
         tradeCategories={categories}
         value={{ requestKind: null }}
-        onChange={jest.fn()}
+        onChange={vi.fn()}
       />
     );
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'inexistant' } });

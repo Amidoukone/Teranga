@@ -10,9 +10,9 @@ import {
 } from "../services/auth";
 import { getNotificationSummary, markAllNotificationsRead } from "../services/notifications";
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   initReactI18next: {
     type: "3rdParty",
     init: () => {},
@@ -23,7 +23,7 @@ jest.mock("react-i18next", () => ({
   }),
 }));
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   Link: ({ children, to, ...props }) => (
     <a href={typeof to === "string" ? to : "/mock-route"} {...props}>
       {children}
@@ -33,32 +33,32 @@ jest.mock("react-router-dom", () => ({
   useLocation: () => ({ pathname: "/dashboard" }),
 }), { virtual: true });
 
-jest.mock("../services/auth", () => ({
-  me: jest.fn(),
-  logout: jest.fn(),
-  getLocalUser: jest.fn(),
-  getToken: jest.fn(),
-  hasSessionHint: jest.fn(),
+vi.mock("../services/auth", () => { const __m = (() => ({
+  me: vi.fn(),
+  logout: vi.fn(),
+  getLocalUser: vi.fn(),
+  getToken: vi.fn(),
+  hasSessionHint: vi.fn(),
+}))(); return { ...__m, default: __m }; });
+
+vi.mock("../services/notifications", () => ({
+  getNotificationSummary: vi.fn(),
+  markAllNotificationsRead: vi.fn(),
 }));
 
-jest.mock("../services/notifications", () => ({
-  getNotificationSummary: jest.fn(),
-  markAllNotificationsRead: jest.fn(),
-}));
-
-jest.mock("./GeoSelector", () => function MockGeoSelector() {
+vi.mock("./GeoSelector", () => { const __m = (() => function MockGeoSelector() {
   return <div data-testid="geo-selector" />;
-});
+})(); return { ...__m, default: __m }; });
 
-jest.mock("./LanguageSwitcher", () => function MockLanguageSwitcher() {
+vi.mock("./LanguageSwitcher", () => { const __m = (() => function MockLanguageSwitcher() {
   return <div data-testid="language-switcher" />;
-});
+})(); return { ...__m, default: __m }; });
 
-jest.mock("../utils/routePreload", () => ({
-  preloadRoute: jest.fn(),
+vi.mock("../utils/routePreload", () => ({
+  preloadRoute: vi.fn(),
 }));
 
-jest.mock("framer-motion", () => {
+vi.mock("framer-motion", () => {
   const React = require("react");
 
   const MockMotionDiv = React.forwardRef(({ children, ...props }, ref) => (

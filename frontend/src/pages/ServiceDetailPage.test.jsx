@@ -5,38 +5,38 @@ import ServiceDetailPage from './ServiceDetailPage';
 import { me } from '../services/auth';
 import { completeService, getServiceById, validateService } from '../services/services';
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 let mockFrom, mockId = '14';
-jest.mock('../features/service-workspace/ServiceStepsPanel', () => ({ serviceId }) => <section aria-label="service-steps" data-service-id={serviceId} />);
+vi.mock('../features/service-workspace/ServiceStepsPanel', () => { const __m = (() => ({ serviceId }) => <section aria-label="service-steps" data-service-id={serviceId} />)(); return { ...__m, default: __m }; });
 
-jest.mock('../features/mission-tracking/MissionCompletionPanel', () => ({ completion }) => completion?.report ? <section id="completion-report"><p>{completion.report.summary}</p>{completion.report.attachments?.map((file) => <a key={file.id || file.kind} href={file.filePath}>{file.originalName}</a>)}</section> : null);
-jest.mock('react-router-dom', () => ({
+vi.mock('../features/mission-tracking/MissionCompletionPanel', () => { const __m = (() => ({ completion }) => completion?.report ? <section id="completion-report"><p>{completion.report.summary}</p>{completion.report.attachments?.map((file) => <a key={file.id || file.kind} href={file.filePath}>{file.originalName}</a>)}</section> : null)(); return { ...__m, default: __m }; });
+vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
   useNavigate: () => mockNavigate,
   useParams: () => ({ id: mockId }),
   useLocation: () => ({ pathname: `/services/${mockId}`, state: mockFrom ? { from: mockFrom } : undefined }),
 }), { virtual: true });
 
-jest.mock('react-i18next', () => {
+vi.mock('react-i18next', () => {
   const t = (key) => key;
   return { useTranslation: () => ({ t }) };
 });
 
-jest.mock('../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../services/services', () => ({
-  completeService: jest.fn(),
-  getServiceById: jest.fn(),
-  startService: jest.fn(),
-  validateService: jest.fn(),
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/services', () => ({
+  completeService: vi.fn(),
+  getServiceById: vi.fn(),
+  startService: vi.fn(),
+  validateService: vi.fn(),
 }));
-jest.mock('../utils/role', () => ({ normalizeRole: (role) => role }));
-jest.mock('../i18n/useLocale', () => ({
+vi.mock('../utils/role', () => ({ normalizeRole: (role) => role }));
+vi.mock('../i18n/useLocale', () => ({
   useLocale: () => ({ formatDate: (value) => value, formatNumber: (value) => String(value) }),
 }));
 
 describe('ServiceDetailPage simplifiée', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockFrom = undefined; mockId = '14';
     me.mockResolvedValue({ user: { id: 4, role: 'client' } });
     getServiceById.mockResolvedValue({

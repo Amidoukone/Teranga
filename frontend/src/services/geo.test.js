@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 test('setGeoSelection dispatches event when scope changes', () => {
-  const listener = jest.fn();
+  const listener = vi.fn();
   window.addEventListener(GEO_SELECTION_CHANGED_EVENT, listener);
 
   setGeoSelection({ countryId: 1, regionId: 2 });
@@ -34,7 +34,7 @@ test('setGeoSelection dispatches event when scope changes', () => {
 test('setGeoSelection does not dispatch event when scope is unchanged', () => {
   setGeoSelection({ countryId: 3, regionId: 7 });
 
-  const listener = jest.fn();
+  const listener = vi.fn();
   window.addEventListener(GEO_SELECTION_CHANGED_EVENT, listener);
 
   setGeoSelection({ countryId: 3, regionId: 7 });

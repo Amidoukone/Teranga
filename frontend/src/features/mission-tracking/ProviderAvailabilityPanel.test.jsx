@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProviderAvailabilityPanel from './ProviderAvailabilityPanel';
 import { getMyProvider, getMyDispatchPresence, updateMyAvailability, updateMyLiveLocation } from '../../services/providers';
-jest.mock('react-i18next', () => { const t = (key) => key; return { useTranslation: () => ({ t }) }; });
-jest.mock('../../services/providers', () => ({ getMyProvider: jest.fn(), getMyDispatchPresence: jest.fn(), updateMyAvailability: jest.fn(), updateMyLiveLocation: jest.fn() }));
+vi.mock('react-i18next', () => { const t = (key) => key; return { useTranslation: () => ({ t }) }; });
+vi.mock('../../services/providers', () => ({ getMyProvider: vi.fn(), getMyDispatchPresence: vi.fn(), updateMyAvailability: vi.fn(), updateMyLiveLocation: vi.fn() }));
 beforeEach(() => {
-  jest.resetAllMocks();
+  vi.resetAllMocks();
   getMyProvider.mockResolvedValue({ id: 4, availabilityStatus: 'offline' });
   getMyDispatchPresence.mockResolvedValue({ eligibleVehicles: [{ id: 12, plateNumber: 'MOTO-12' }, { id: 13, plateNumber: 'MOTO-13' }] });
   updateMyAvailability.mockResolvedValue({ id: 4, availabilityStatus: 'available' });

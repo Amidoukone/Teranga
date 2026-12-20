@@ -2,9 +2,9 @@ import api from './api';
 import { createTransaction, getAllTransactions, updateTransaction } from './transactions';
 import { setGeoSelection } from './geo';
 
-jest.mock('./api', () => ({ get: jest.fn(), post: jest.fn(), put: jest.fn() }));
+vi.mock('./api', () => { const __m = (() => ({ get: vi.fn(), post: vi.fn(), put: vi.fn() }))(); return { ...__m, default: __m }; });
 
-beforeEach(() => { jest.clearAllMocks(); localStorage.clear(); });
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 afterEach(() => localStorage.clear());
 
 test('linked payments use the operation destination rather than the navigation selection', async () => {

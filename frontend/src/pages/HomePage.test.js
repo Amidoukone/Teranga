@@ -5,13 +5,13 @@ import userEvent from "@testing-library/user-event";
 import HomePage from "./HomePage";
 import { listPropertyListings } from "../services/propertyListings";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({ Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a> }),
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const labels = {
     "homePage.simpleHero.title": "De quoi avez-vous besoin aujourd’hui ?",
     "homePage.simpleHero.chooseAction": "Choisissez un service",
@@ -33,9 +33,9 @@ jest.mock("react-i18next", () => {
   };
 });
 
-jest.mock("../services/propertyListings", () => ({ listPropertyListings: jest.fn() }));
-jest.mock("../services/api", () => ({ getFileUrl: (value) => value }));
-jest.mock("../components/MissionRequestForm", () => () => <div>Formulaire autre demande</div>);
+vi.mock("../services/propertyListings", () => ({ listPropertyListings: vi.fn() }));
+vi.mock("../services/api", () => { const __m = (() => ({ getFileUrl: (value) => value }))(); return { ...__m, default: __m }; });
+vi.mock("../components/MissionRequestForm", () => { const __m = (() => () => <div>Formulaire autre demande</div>)(); return { ...__m, default: __m }; });
 
 beforeEach(() => {
   listPropertyListings.mockResolvedValue([]);

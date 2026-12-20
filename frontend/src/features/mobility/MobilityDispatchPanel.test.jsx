@@ -7,20 +7,21 @@ import {
   updateMissionAssignment,
 } from "../../services/missions";
 
-jest.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key) => key }),
-}));
+vi.mock("react-i18next", () => {
+  const t = (key) => key;
+  return { useTranslation: () => ({ t }) };
+});
 
-jest.mock("./DispatchCandidatesMap", () => () => <div data-testid="dispatch-map" />);
-jest.mock("../../services/missions", () => ({
-  getMobilityDispatchCandidates: jest.fn(),
-  overrideMissionStart: jest.fn(),
-  updateMissionAssignment: jest.fn(),
+vi.mock("./DispatchCandidatesMap", () => { const __m = (() => () => <div data-testid="dispatch-map" />)(); return { ...__m, default: __m }; });
+vi.mock("../../services/missions", () => ({
+  getMobilityDispatchCandidates: vi.fn(),
+  overrideMissionStart: vi.fn(),
+  updateMissionAssignment: vi.fn(),
 }));
 
 describe("MobilityDispatchPanel", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test("reste lisible quand un chauffeur n'a pas de position GPS", async () => {
@@ -95,7 +96,7 @@ describe("MobilityDispatchPanel", () => {
         mission: { ...response.mission, providerId: 7 },
       });
     updateMissionAssignment.mockResolvedValue({});
-    const onAssignmentChange = jest.fn().mockResolvedValue(undefined);
+    const onAssignmentChange = vi.fn().mockResolvedValue(undefined);
 
     render(
       <MobilityDispatchPanel

@@ -1,5 +1,5 @@
-const setupModule = (storageMode) => {
-  jest.resetModules();
+const setupModule = async (storageMode) => {
+  vi.resetModules();
   localStorage.clear();
 
   if (storageMode === undefined) {
@@ -9,29 +9,28 @@ const setupModule = (storageMode) => {
   }
 
   const apiMock = {
-    post: jest.fn(),
-    get: jest.fn(),
-    patch: jest.fn(),
+    post: vi.fn(),
+    get: vi.fn(),
+    patch: vi.fn(),
   };
 
   const i18nMock = {
-    setLanguage: jest.fn(),
-    normalizeLanguage: jest.fn(() => 'fr'),
+    setLanguage: vi.fn(),
+    normalizeLanguage: vi.fn(() => 'fr'),
   };
 
-  jest.doMock('./api', () => ({
+  vi.doMock('./api', () => ({
     __esModule: true,
     default: apiMock,
   }));
-  jest.doMock('../i18n', () => i18nMock);
+  vi.doMock('../i18n', () => i18nMock);
 
-  // eslint-disable-next-line global-require
-  const auth = require('./auth');
+  const auth = await import('./auth');
   return { auth, apiMock, i18nMock };
 };
 
 afterEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   localStorage.clear();
   document.cookie = 'teranga_csrf=; Max-Age=0; path=/';
   delete process.env.REACT_APP_AUTH_STORAGE;
@@ -39,7 +38,7 @@ afterEach(() => {
 });
 
 test('login persists token when default storage mode is localstorage', async () => {
-  const { auth, apiMock } = setupModule();
+  const { auth, apiMock } = await setupModule();
   apiMock.post.mockResolvedValue({
     data: {
       token: 'jwt-token',
@@ -56,7 +55,7 @@ test('login persists token when default storage mode is localstorage', async () 
 });
 
 test('me() flags a network error as offline instead of a confirmed logout', async () => {
-  const { auth, apiMock } = setupModule('localstorage');
+  const { auth, apiMock } = await setupModule('localstorage');
   localStorage.setItem('teranga_token', 'jwt-token');
   apiMock.get.mockRejectedValue(new Error('Network Error'));
 
@@ -67,7 +66,7 @@ test('me() flags a network error as offline instead of a confirmed logout', asyn
 });
 
 test('login persists token in localstorage mode for backward compatibility', async () => {
-  const { auth, apiMock } = setupModule('localstorage');
+  const { auth, apiMock } = await setupModule('localstorage');
   apiMock.post.mockResolvedValue({
     data: {
       token: 'jwt-token',
@@ -82,7 +81,7 @@ test('login persists token in localstorage mode for backward compatibility', asy
 });
 
 test('me returns null when no local token and no csrf cookie in localstorage mode', async () => {
-  const { auth } = setupModule('localstorage');
+  const { auth } = await setupModule('localstorage');
   localStorage.setItem('teranga_user', JSON.stringify({ id: 11 }));
 
   const result = await auth.me();
@@ -92,7 +91,7 @@ test('me returns null when no local token and no csrf cookie in localstorage mod
 });
 
 test('me in cookie mode caches backend user response', async () => {
-  const { auth, apiMock, i18nMock } = setupModule('cookie');
+  const { auth, apiMock, i18nMock } = await setupModule('cookie');
   apiMock.get.mockResolvedValue({
     data: {
       user: { id: 15, language: 'fr' },
@@ -113,7 +112,7 @@ test('me in cookie mode caches backend user response', async () => {
 });
 
 test('me reuses fresh cached user without extra network call', async () => {
-  const { auth, apiMock, i18nMock } = setupModule('localstorage');
+  const { auth, apiMock, i18nMock } = await setupModule('localstorage');
   localStorage.setItem('teranga_token', 'jwt-token');
   localStorage.setItem('token', 'jwt-token');
   localStorage.setItem('teranga_user', JSON.stringify({ id: 22, language: 'fr' }));
@@ -131,7 +130,7 @@ test('me reuses fresh cached user without extra network call', async () => {
 
 test('login in cookie mode strict does not persist JWT in localStorage', async () => {
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { auth, apiMock } = setupModule('cookie');
+  const { auth, apiMock } = await setupModule('cookie');
   apiMock.post.mockResolvedValue({
     data: {
       token: 'jwt-token',
@@ -169,7 +168,7 @@ test('login in cookie mode strict does not persist JWT in localStorage', async (
 
 test('login in cookie mode strict falls back to stored bearer when cookie session check fails', async () => {
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { auth, apiMock } = setupModule('cookie');
+  const { auth, apiMock } = await setupModule('cookie');
   apiMock.post.mockResolvedValue({
     data: {
       token: 'jwt-token',
@@ -195,7 +194,7 @@ test('login in cookie mode strict falls back to stored bearer when cookie sessio
 
 test('me in cookie mode can recover session from stored refresh token when cookies are missing', async () => {
   process.env.REACT_APP_COOKIE_BEARER_FALLBACK = 'false';
-  const { auth, apiMock } = setupModule('cookie');
+  const { auth, apiMock } = await setupModule('cookie');
   localStorage.setItem('teranga_refresh_token', 'refresh-seed');
   localStorage.setItem('teranga_cookie_bearer_fallback_active', '1');
 
@@ -237,7 +236,7 @@ test('me in cookie mode can recover session from stored refresh token when cooki
 });
 
 test('logout calls backend endpoint and clears local session', async () => {
-  const { auth, apiMock } = setupModule('cookie');
+  const { auth, apiMock } = await setupModule('cookie');
   localStorage.setItem('teranga_token', 'jwt-token');
   localStorage.setItem('token', 'jwt-token');
   localStorage.setItem('teranga_refresh_token', 'refresh-token');

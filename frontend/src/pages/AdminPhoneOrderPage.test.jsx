@@ -5,47 +5,47 @@ import AdminPhoneOrderPage from "./AdminPhoneOrderPage";
 import { getTradeCategories } from "../services/missionRequests";
 import { getTaxiDispatchQueue } from "../services/missions";
 
-const mockSetSearchParams = jest.fn();
+const mockSetSearchParams = vi.fn();
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
   useLocation: () => ({ pathname: "/admin/taxi-dispatch" }),
   useSearchParams: () => [new URLSearchParams(), mockSetSearchParams],
 }), { virtual: true });
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key) => key }),
 }));
 
-jest.mock("../contexts/GeoContext", () => ({
+vi.mock("../contexts/GeoContext", () => ({
   useGeo: () => ({
     countryId: 1,
     countries: [],
     canSelect: false,
-    setCountry: jest.fn(),
+    setCountry: vi.fn(),
     loading: false,
   }),
 }));
 
-jest.mock("../services/missionRequests", () => ({
-  getTradeCategories: jest.fn(),
+vi.mock("../services/missionRequests", () => ({
+  getTradeCategories: vi.fn(),
 }));
 
-jest.mock("../services/missions", () => ({
-  createPhoneOrder: jest.fn(),
-  getTaxiDispatchQueue: jest.fn(),
+vi.mock("../services/missions", () => ({
+  createPhoneOrder: vi.fn(),
+  getTaxiDispatchQueue: vi.fn(),
 }));
 
-jest.mock("../features/mission-creation/CategoryPicker", () => () => null);
-jest.mock("../features/mission-creation/LocationAutocompleteInput", () => (props) => (
+vi.mock("../features/mission-creation/CategoryPicker", () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock("../features/mission-creation/LocationAutocompleteInput", () => { const __m = (() => (props) => (
   <input aria-label={props.placeholder} value={props.value} onChange={(event) => props.onChange(event.target.value)} />
-));
-jest.mock("../features/mission-creation/MissionLocationMap", () => () => null);
-jest.mock("../features/mobility/MobilityDispatchPanel", () => () => <div>dispatch-panel</div>);
+))(); return { ...__m, default: __m }; });
+vi.mock("../features/mission-creation/MissionLocationMap", () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock("../features/mobility/MobilityDispatchPanel", () => { const __m = (() => () => <div>dispatch-panel</div>)(); return { ...__m, default: __m }; });
 
 describe("AdminPhoneOrderPage Taxi", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     getTradeCategories.mockResolvedValue([{ id: 3, slug: "mobilite", name: "Mobilité" }]);
     getTaxiDispatchQueue.mockResolvedValue({
       rides: [

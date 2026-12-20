@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import RequestProgress from './RequestProgress';
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
 
 test('completed work still awaits review and becomes finished only after validation', () => {
   const { rerender } = render(<RequestProgress request={{ status: 'completed' }} />);

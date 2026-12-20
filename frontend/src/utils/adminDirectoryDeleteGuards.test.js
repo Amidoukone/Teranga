@@ -1,7 +1,7 @@
 import { isUsersDependencyConflict, confirmForceDelete } from './adminDirectoryDeleteGuards';
 import { confirmAction } from './confirm';
 
-jest.mock('./confirm', () => ({ confirmAction: jest.fn() }));
+vi.mock('./confirm', () => ({ confirmAction: vi.fn() }));
 
 describe('isUsersDependencyConflict', () => {
   test('true for a 409 mentioning utilisateurs', () => {
@@ -34,7 +34,7 @@ describe('isUsersDependencyConflict', () => {
 });
 
 describe('confirmForceDelete', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   test('asks a country-specific message for scope "country"', async () => {
     confirmAction.mockResolvedValue(true);

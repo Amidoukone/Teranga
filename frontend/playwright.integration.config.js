@@ -19,8 +19,8 @@ const frontendPort = resolveFrontendPort(baseURL);
 const frontendCwd = path.resolve(__dirname);
 const backendCwd = path.resolve(__dirname, '../backend');
 const startFrontend = process.platform === 'win32'
-  ? 'cmd /c npm.cmd run start:vite'
-  : 'npm run start:vite';
+  ? 'cmd /c npm.cmd run start'
+  : 'npm run start';
 
 module.exports = defineConfig({
   testDir: './e2e-integration',

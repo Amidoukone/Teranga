@@ -5,9 +5,9 @@ import { me } from '../services/auth';
 import { getMyServices } from '../services/services';
 
 let mockSearch = '';
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 const mockGeo = { user: { id: 7, role: 'agent' }, countryId: 1 };
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
   useLocation: () => ({ pathname: '/tasks', search: mockSearch }),
   useNavigate: () => mockNavigate,
@@ -18,15 +18,15 @@ jest.mock('react-router-dom', () => ({
     return [React.useMemo(() => new URLSearchParams(query), [query]), update];
   },
 }), { virtual: true });
-jest.mock('react-i18next', () => { const t = (key) => key; return { initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t }) }; });
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
-jest.mock('../services/api', () => ({ get: jest.fn(), post: jest.fn() }));
-jest.mock('../services/auth', () => ({ me: jest.fn(), getAuthHeader: () => ({}) }));
-jest.mock('../services/services', () => ({ getMyServices: jest.fn() }));
+vi.mock('react-i18next', () => { const t = (key) => key; return { initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t }) }; });
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
+vi.mock('../services/api', () => { const __m = (() => ({ get: vi.fn(), post: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn(), getAuthHeader: () => ({}) }))(); return { ...__m, default: __m }; });
+vi.mock('../services/services', () => ({ getMyServices: vi.fn() }));
 const result = (title, total = 1, id = 29) => ({ data: { tasks: [{ id, title, status: 'validated' }], pagination: { total } } });
 beforeEach(() => {
-  jest.clearAllMocks(); localStorage.clear(); mockSearch = ''; mockGeo.user = { id: 7, role: 'agent' }; mockGeo.countryId = 1;
+  vi.clearAllMocks(); localStorage.clear(); mockSearch = ''; mockGeo.user = { id: 7, role: 'agent' }; mockGeo.countryId = 1;
   me.mockImplementation(async () => ({ user: mockGeo.user }));
   getMyServices.mockResolvedValue([{ id: 14, title: 'Service familial', currency: 'GNF' }]);
   api.get.mockResolvedValue(result('Intervention historique', 21));

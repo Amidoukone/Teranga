@@ -5,25 +5,25 @@ import api from '../services/api';
 import { me } from '../services/auth';
 import { listProviders } from '../services/providers';
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 let mockSearch = '';
 const mockTranslate = (key) => key;
-jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate, useSearchParams: () => [new URLSearchParams(mockSearch), jest.fn()], Link: ({ to, children }) => <a href={to}>{children}</a> }), { virtual: true });
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../services/api', () => ({
+vi.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate, useSearchParams: () => [new URLSearchParams(mockSearch), vi.fn()], Link: ({ to, children }) => <a href={to}>{children}</a> }), { virtual: true });
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../services/api', () => ({
   __esModule: true,
-  default: { get: jest.fn(), post: jest.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
 }));
-jest.mock('../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../services/providers', () => ({ listProviders: jest.fn() }));
-jest.mock('../services/missions', () => ({ updateMissionAssignment: jest.fn() }));
-jest.mock('../services/services', () => ({ updateService: jest.fn() }));
-jest.mock('../utils/notify', () => ({ notify: Object.assign(jest.fn(), { success: jest.fn() }) }));
-jest.mock('../utils/role', () => ({ normalizeRole: (role) => role, isMasterUser: () => false }));
+vi.mock('../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../services/providers', () => ({ listProviders: vi.fn() }));
+vi.mock('../services/missions', () => ({ updateMissionAssignment: vi.fn() }));
+vi.mock('../services/services', () => ({ updateService: vi.fn() }));
+vi.mock('../utils/notify', () => ({ notify: Object.assign(vi.fn(), { success: vi.fn() }) }));
+vi.mock('../utils/role', () => ({ normalizeRole: (role) => role, isMasterUser: () => false }));
 
 describe('AdminServicesPage simplifiée', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockSearch = '';
     me.mockResolvedValue({ user: { id: 1, role: 'admin' } });
     listProviders.mockResolvedValue([]);

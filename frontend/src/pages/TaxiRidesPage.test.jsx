@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import TaxiRidesPage from "./TaxiRidesPage";
 import { getMyTaxiRides } from "../services/missions";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to, ...props }) => (
@@ -15,21 +15,21 @@ jest.mock(
   { virtual: true },
 );
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key) => key,
     i18n: { language: "fr" },
   }),
 }));
 
-jest.mock("../services/missions", () => ({
-  getMyDeliveries: jest.fn(),
-  getMyTaxiRides: jest.fn(),
+vi.mock("../services/missions", () => ({
+  getMyDeliveries: vi.fn(),
+  getMyTaxiRides: vi.fn(),
 }));
 
 describe("TaxiRidesPage", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   test("présente les courses actives hors de la page Services", async () => {

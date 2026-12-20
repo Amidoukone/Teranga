@@ -2,20 +2,20 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import ProductOrderForm from './ProductOrderForm';
 import { createOrder } from '../../services/orders';
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 const t = (key, options) => options?.count != null ? `${key}:${options.count}` : key;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
-jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
-jest.mock('../../services/orders', () => ({ createOrder: jest.fn() }));
-jest.mock('../../services/api', () => ({ getFileUrl: (value) => value }));
-jest.mock('react-router-dom', () => ({
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
+vi.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String }) }));
+vi.mock('../../services/orders', () => { const __m = (() => ({ createOrder: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/api', () => { const __m = (() => ({ getFileUrl: (value) => value }))(); return { ...__m, default: __m }; });
+vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
   useLocation: () => ({ pathname: '/products/3', search: '', state: { from: '/shop?q=Kit&page=2' } }),
 }), { virtual: true });
 const product = { id: 3, name: 'Kit', price: 25, currency: 'GHS', countryId: 2, regionId: 4, stock: 8 };
 const user = { id: 7, role: 'client', countryId: 1, regionId: 9 };
 const submit = () => fireEvent.submit(screen.getByRole('form'));
-beforeEach(() => { jest.clearAllMocks(); createOrder.mockResolvedValue({ id: 15 }); });
+beforeEach(() => { vi.clearAllMocks(); createOrder.mockResolvedValue({ id: 15 }); });
 
 test('catalogue prices and territory are inherited without sending a client price or overriding work/payment status', async () => {
   let finish;

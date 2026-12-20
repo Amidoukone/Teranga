@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import ClientRequestCard from "./ClientRequestCard";
 
-jest.mock("react-router-dom", () => ({
+vi.mock("react-router-dom", () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }), { virtual: true });
-jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key, options) => options?.defaultValue || key }) }));
-jest.mock("../i18n/useLocale", () => ({ useLocale: () => ({ formatDate: (value) => `date:${value}` }) }));
-jest.mock("./RequestSummaryCard", () => (props) => <div data-testid="request-summary-card" data-request-id={props.request.id} data-from={props.from} />);
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key, options) => options?.defaultValue || key }) }));
+vi.mock("../i18n/useLocale", () => ({ useLocale: () => ({ formatDate: (value) => `date:${value}` }) }));
+vi.mock("./RequestSummaryCard", () => { const __m = (() => (props) => <div data-testid="request-summary-card" data-request-id={props.request.id} data-from={props.from} />)(); return { ...__m, default: __m }; });
 
 test("delegates service requests to the shared summary card", () => {
   render(<ClientRequestCard request={{ kind: "service", id: 9 }} from="/operations" />);

@@ -4,17 +4,17 @@ import { getRegions, updateRegion, deleteRegion } from '../services/regions';
 import { notify } from '../utils/notify';
 import { confirmAction } from '../utils/confirm';
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('../services/regions', () => ({
-  getRegions: jest.fn(),
-  updateRegion: jest.fn(),
-  deleteRegion: jest.fn(),
-}));
-jest.mock('../utils/notify', () => ({ notify: jest.fn() }));
-jest.mock('../utils/confirm', () => ({ confirmAction: jest.fn() }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('../services/regions', () => { const __m = (() => ({
+  getRegions: vi.fn(),
+  updateRegion: vi.fn(),
+  deleteRegion: vi.fn(),
+}))(); return { ...__m, default: __m }; });
+vi.mock('../utils/notify', () => ({ notify: vi.fn() }));
+vi.mock('../utils/confirm', () => ({ confirmAction: vi.fn() }));
 
 let mockConfirmDeleteNamed;
-jest.mock('./useDeleteConfirm', () => ({
+vi.mock('./useDeleteConfirm', () => ({
   useDeleteConfirm: () => ({ confirmDeleteNamed: (...args) => mockConfirmDeleteNamed(...args) }),
 }));
 
@@ -29,8 +29,8 @@ const SAMPLE_REGION = {
 
 describe('useRegionDirectory', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockConfirmDeleteNamed = jest.fn().mockResolvedValue(true);
+    vi.clearAllMocks();
+    mockConfirmDeleteNamed = vi.fn().mockResolvedValue(true);
     getRegions.mockResolvedValue([SAMPLE_REGION]);
   });
 
@@ -104,7 +104,7 @@ describe('useRegionDirectory', () => {
   });
 
   test('a successful deletion removes the region locally and notifies onDeleted', async () => {
-    const onDeleted = jest.fn();
+    const onDeleted = vi.fn();
     deleteRegion.mockResolvedValue({});
     const { result } = renderHook(() => useRegionDirectory({ onDeleted }));
     await act(async () => {
@@ -121,7 +121,7 @@ describe('useRegionDirectory', () => {
   });
 
   test('a 409 users-dependency conflict offers a forced delete, which then succeeds', async () => {
-    const onDeleted = jest.fn();
+    const onDeleted = vi.fn();
     deleteRegion.mockRejectedValueOnce({
       response: { status: 409, data: { error: 'Encore liée à des utilisateurs' } },
     });

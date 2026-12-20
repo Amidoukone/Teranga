@@ -4,22 +4,22 @@ import { render, waitFor } from "@testing-library/react";
 import MissionLocationMap from "./MissionLocationMap";
 import { loadGoogleMaps } from "./googleMapsLoader";
 
-jest.mock("./googleMapsLoader", () => ({ loadGoogleMaps: jest.fn() }));
-jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock("./googleMapsLoader", () => ({ loadGoogleMaps: vi.fn() }));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key) => key }) }));
 
 test("la carte se centre sur la région du pays sélectionné sans poser de repère", async () => {
   const viewport = {};
-  const map = { addListener: jest.fn(), fitBounds: jest.fn(), panTo: jest.fn() };
-  const findPlaceFromQuery = jest.fn((_request, callback) => {
+  const map = { addListener: vi.fn(), fitBounds: vi.fn(), panTo: vi.fn() };
+  const findPlaceFromQuery = vi.fn((_request, callback) => {
     callback([{ geometry: { viewport } }], "OK");
   });
   const maps = {
-    Map: jest.fn(() => map),
+    Map: vi.fn(() => map),
     places: {
-      PlacesService: jest.fn(() => ({ findPlaceFromQuery })),
+      PlacesService: vi.fn(() => ({ findPlaceFromQuery })),
       PlacesServiceStatus: { OK: "OK" },
     },
-    event: { clearInstanceListeners: jest.fn() },
+    event: { clearInstanceListeners: vi.fn() },
   };
   window.google = { maps };
   loadGoogleMaps.mockResolvedValue(maps);
@@ -28,7 +28,7 @@ test("la carte se centre sur la région du pays sélectionné sans poser de rep�
     <MissionLocationMap
       countryName="Côte d'Ivoire"
       regionName="Abidjan"
-      onPositionChange={jest.fn()}
+      onPositionChange={vi.fn()}
     />
   );
 

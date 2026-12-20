@@ -9,7 +9,7 @@ import { confirmAction } from "../utils/confirm";
 // avec fireEvent plutôt que userEvent.tab() (qui déplace le focus directement
 // sans déclencher de keydown interceptable, cf. limitation user-event v13).
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     t: (key) => key,
   }),

@@ -3,7 +3,7 @@ import ServicesPage from './ServicesPage';
 import { getClientRequests } from '../services/clientRequests';
 let mockSearch = '', mockUser;
 const mockTranslate = (key) => key;
-jest.mock('react-router-dom', () => {
+vi.mock('react-router-dom', () => {
   const React = require('react');
   return {
     Link: ({ children, to, state, ...props }) => <a href={to} data-from={state?.from} {...props}>{children}</a>,
@@ -18,11 +18,11 @@ jest.mock('react-router-dom', () => {
     },
   };
 }, { virtual: true });
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser, countryId: 1 }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('../services/clientRequests', () => ({ getClientRequests: jest.fn() }));
-jest.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDate: String }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockTranslate }) }));
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser, countryId: 1 }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
+vi.mock('../services/clientRequests', () => ({ getClientRequests: vi.fn() }));
+vi.mock('../i18n/useLocale', () => ({ useLocale: () => ({ formatDate: String }) }));
 const items = [
   { kind: 'service', id: 1, title: 'Démarche', status: 'created' },
   { kind: 'service', id: 2, title: 'Course', status: 'created', missionStatus: 'CREATED', tradeCategory: { slug: 'mobilite' } },
@@ -36,7 +36,7 @@ function result(params) {
     .filter((row) => !params.q || row.title.includes(params.q));
   return { items: selected, pagination: { total: selected.length } };
 }
-beforeEach(() => { jest.resetAllMocks(); mockSearch = ''; mockUser = { id: 7, role: 'client' }; getClientRequests.mockImplementation(async (params) => result(params)); });
+beforeEach(() => { vi.resetAllMocks(); mockSearch = ''; mockUser = { id: 7, role: 'client' }; getClientRequests.mockImplementation(async (params) => result(params)); });
 
 test('one compact list opens the correct tracking route for every family and prioritises review actions', async () => {
   render(<ServicesPage />);

@@ -5,16 +5,16 @@ import { getMissionTrack } from '../services/missions';
 const mockUser = { id: 7, role: 'client', countryId: 1 };
 let mockSearch = 'demande=12';
 let mockLocation = { state: null };
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('react-router-dom', () => ({ Link: ({ children, to, state, ...props }) => <a href={to} data-return-from={state?.from} {...props}>{children}</a>, useLocation: () => mockLocation, useSearchParams: () => [new URLSearchParams(mockSearch)] }), { virtual: true });
-jest.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
-jest.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
-jest.mock('../hooks/useTerritorySupport', () => () => ({ phone: '+22370000000' }));
-jest.mock('../components/SetSeo', () => () => null);
-jest.mock('../services/services', () => ({ getServiceById: jest.fn() }));
-jest.mock('../services/missions', () => ({ getMissionTrack: jest.fn() }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('react-router-dom', () => ({ Link: ({ children, to, state, ...props }) => <a href={to} data-return-from={state?.from} {...props}>{children}</a>, useLocation: () => mockLocation, useSearchParams: () => [new URLSearchParams(mockSearch)] }), { virtual: true });
+vi.mock('../contexts/GeoContext', () => ({ useGeo: () => ({ user: mockUser }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mockUser }) }));
+vi.mock('../hooks/useTerritorySupport', () => { const __m = (() => () => ({ phone: '+22370000000' }))(); return { ...__m, default: __m }; });
+vi.mock('../components/SetSeo', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('../services/services', () => ({ getServiceById: vi.fn() }));
+vi.mock('../services/missions', () => ({ getMissionTrack: vi.fn() }));
 
-beforeEach(() => { jest.clearAllMocks(); mockUser.role = 'client'; mockSearch = 'demande=12'; mockLocation = { state: null }; });
+beforeEach(() => { vi.clearAllMocks(); mockUser.role = 'client'; mockSearch = 'demande=12'; mockLocation = { state: null }; });
 
 test('help for a request in another country uses that request contact', async () => {
   getServiceById.mockResolvedValue({ id: 12, title: 'Service à Abidjan', assistancePhone: '+2250700000000' });

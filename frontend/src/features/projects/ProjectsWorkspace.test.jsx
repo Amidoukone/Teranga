@@ -6,27 +6,27 @@ import { getProjects, createProject, updateProject } from '../../services/projec
 import api from '../../services/api';
 import { updateCoordination } from '../../services/operations';
 
-const mockNavigate = jest.fn(), mockGeo = { user: { id: 7, role: 'client' }, countryId: 1, regionId: null };
+const mockNavigate = vi.fn(), mockGeo = { user: { id: 7, role: 'client' }, countryId: 1, regionId: null };
 let mockQuery = '';
 const t = (key) => key;
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
-jest.mock('../../i18n', () => ({ t: (key, values) => values?.defaultValue || key }));
-jest.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
-jest.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
-jest.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
-jest.mock('../../services/auth', () => ({ me: jest.fn() }));
-jest.mock('../../services/projects', () => ({ getProjects: jest.fn(), createProject: jest.fn(), updateProject: jest.fn() }));
-jest.mock('../../services/api', () => ({ get: jest.fn() }));
-jest.mock('../../services/operations', () => ({ updateCoordination: jest.fn(async () => ({})) }));
-jest.mock('../mission-creation/LocationAutocompleteInput', () => ({ value, onChange }) => <input value={value} onChange={(event) => onChange(event.target.value)} />);
-jest.mock('../mission-creation/MissionLocationMap', () => () => <p>Map</p>);
-jest.mock('react-router-dom', () => ({
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
+vi.mock('../../i18n', () => { const __m = (() => ({ t: (key, values) => values?.defaultValue || key }))(); return { ...__m, default: __m }; });
+vi.mock('../../i18n/useLocale', () => ({ useLocale: () => ({ formatNumber: String, formatDateTime: String }) }));
+vi.mock('../../contexts/GeoContext', () => ({ useGeo: () => mockGeo }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => mockGeo }));
+vi.mock('../../services/auth', () => { const __m = (() => ({ me: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/projects', () => { const __m = (() => ({ getProjects: vi.fn(), createProject: vi.fn(), updateProject: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/api', () => { const __m = (() => ({ get: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('../../services/operations', () => ({ updateCoordination: vi.fn(async () => ({})) }));
+vi.mock('../mission-creation/LocationAutocompleteInput', () => { const __m = (() => ({ value, onChange }) => <input value={value} onChange={(event) => onChange(event.target.value)} />)(); return { ...__m, default: __m }; });
+vi.mock('../mission-creation/MissionLocationMap', () => { const __m = (() => () => <p>Map</p>)(); return { ...__m, default: __m }; });
+vi.mock('react-router-dom', () => ({
   Link: ({ to, state, children, ...props }) => <a href={to} {...props}>{children}</a>, useNavigate: () => mockNavigate,
   useLocation: () => ({ pathname: '/projects', search: mockQuery ? `?${mockQuery}` : '' }),
   useSearchParams: () => { const React = require('react'); return React.useState(() => new URLSearchParams(mockQuery)); },
 }), { virtual: true });
 const project = (id, title) => ({ id, title, clientId: 7, status: 'created', type: 'autre', createdAt: '2026-10-01T12:00:00Z', budget: null, currency: 'XOF' });
-beforeEach(() => { jest.clearAllMocks(); mockQuery = ''; mockGeo.countryId = 1; mockGeo.user = { id: 7, role: 'client' }; me.mockImplementation(async () => ({ user: mockGeo.user })); getProjects.mockResolvedValue([project(3, 'Projet familial')]); api.get.mockResolvedValue({ data: { users: [] } }); createProject.mockResolvedValue(project(4, 'Nouveau')); updateProject.mockResolvedValue(project(3, 'Modifié')); });
+beforeEach(() => { vi.clearAllMocks(); mockQuery = ''; mockGeo.countryId = 1; mockGeo.user = { id: 7, role: 'client' }; me.mockImplementation(async () => ({ user: mockGeo.user })); getProjects.mockResolvedValue([project(3, 'Projet familial')]); api.get.mockResolvedValue({ data: { users: [] } }); createProject.mockResolvedValue(project(4, 'Nouveau')); updateProject.mockResolvedValue(project(3, 'Modifié')); });
 
 test('the list offers one dossier action, no financial form, and no eager user or map reads', async () => {
   render(<ProjectsWorkspace />);
@@ -80,8 +80,8 @@ test('creation uses only the described project and blocks duplicate submits', as
 });
 
 test('editing a coordinated project preserves its work status and assignment when they are not edited', async () => {
-  const onSaved = jest.fn();
-  render(<ProjectEditor project={{ ...project(3, 'Projet familial'), agentId: 9, coordination: {}, status: 'in_progress', budget: 2500, currency: 'GHS' }} user={{ id: 1, role: 'admin' }} onCancel={jest.fn()} onSaved={onSaved} />);
+  const onSaved = vi.fn();
+  render(<ProjectEditor project={{ ...project(3, 'Projet familial'), agentId: 9, coordination: {}, status: 'in_progress', budget: 2500, currency: 'GHS' }} user={{ id: 1, role: 'admin' }} onCancel={vi.fn()} onSaved={onSaved} />);
   fireEvent.change(screen.getByLabelText('projects.form.titleLabel'), { target: { value: 'Projet renommé' } });
   fireEvent.submit(screen.getByRole('form'));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -97,8 +97,8 @@ test('the client modification window also checks ownership', () => {
 
 test('a coordinated assignment uses the operational contract instead of updating only the project agent field', async () => {
   api.get.mockResolvedValue({ data: { users: [{ id: 9, firstName: 'Awa', email: 'awa@example.test' }] } });
-  const onSaved = jest.fn();
-  render(<ProjectEditor project={{ ...project(3, 'Projet familial'), coordination: { executorUserId: null } }} user={{ id: 1, role: 'admin' }} onCancel={jest.fn()} onSaved={onSaved} />);
+  const onSaved = vi.fn();
+  render(<ProjectEditor project={{ ...project(3, 'Projet familial'), coordination: { executorUserId: null } }} user={{ id: 1, role: 'admin' }} onCancel={vi.fn()} onSaved={onSaved} />);
   await screen.findByRole('option', { name: 'Awa · awa@example.test' });
   fireEvent.change(screen.getByRole('combobox', { name: 'projects.form.agentLabel' }), { target: { value: '9' } });
   fireEvent.submit(screen.getByRole('form'));
@@ -108,8 +108,8 @@ test('a coordinated assignment uses the operational contract instead of updating
 });
 
 test('creation offers regional currencies beyond the legacy currency label list', async () => {
-  const onSaved = jest.fn();
-  render(<ProjectEditor user={{ id: 7, role: 'client' }} onCancel={jest.fn()} onSaved={onSaved} />);
+  const onSaved = vi.fn();
+  render(<ProjectEditor user={{ id: 7, role: 'client' }} onCancel={vi.fn()} onSaved={onSaved} />);
   expect(screen.getByRole('option', { name: 'currency.GHS', hidden: true })).toHaveValue('GHS');
   fireEvent.change(screen.getByLabelText('projects.form.titleLabel'), { target: { value: 'Projet au Ghana' } });
   fireEvent.change(screen.getByLabelText('financialWorkspace.currency'), { target: { value: 'GHS' } });

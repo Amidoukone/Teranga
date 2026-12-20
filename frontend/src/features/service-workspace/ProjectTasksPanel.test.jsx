@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProjectTasksPanel from './ProjectTasksPanel';
 import api from '../../services/api';
-jest.mock('../../services/api', () => ({ get: jest.fn() }));
-jest.mock('react-i18next', () => { const t = (key) => key; return { useTranslation: () => ({ t }) }; });
-jest.mock('react-router-dom', () => ({ Link: ({ to, state, children, ...props }) => <a href={to} {...props}>{children}</a>, useLocation: () => ({ pathname: '/projects/14', search: '' }) }), { virtual: true });
-beforeEach(() => { jest.clearAllMocks(); });
+vi.mock('../../services/api', () => { const __m = (() => ({ get: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock('react-i18next', () => { const t = (key) => key; return { useTranslation: () => ({ t }) }; });
+vi.mock('react-router-dom', () => ({ Link: ({ to, state, children, ...props }) => <a href={to} {...props}>{children}</a>, useLocation: () => ({ pathname: '/projects/14', search: '' }) }), { virtual: true });
+beforeEach(() => { vi.clearAllMocks(); });
 test('project steps are optional and an empty project does not display an artificial task list', async () => {
   api.get.mockResolvedValue({ data: { tasks: [], pagination: { total: 0 } } });
   render(<ProjectTasksPanel projectId={14} />);

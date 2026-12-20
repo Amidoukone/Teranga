@@ -12,7 +12,7 @@ import { getMasterCountries } from "../../services/franchises";
 import { getLocalUser, me, persistSession } from "../../services/auth";
 import { createMission } from '../../services/missions';
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -20,7 +20,7 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => ({
+vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     i18n: { language: "fr" },
     t: (key, options = {}) => {
@@ -53,7 +53,7 @@ jest.mock("react-i18next", () => ({
   }),
 }));
 
-jest.mock("../mission-creation/LocationAutocompleteInput", () =>
+vi.mock("../mission-creation/LocationAutocompleteInput", () => { const __m = (() =>
   function MockLocationInput({ value, onChange, placeholder }) {
     return (
       <input
@@ -62,26 +62,25 @@ jest.mock("../mission-creation/LocationAutocompleteInput", () =>
         onChange={(event) => onChange(event.target.value)}
       />
     );
-  }
-);
+  })(); return { ...__m, default: __m }; });
 
-jest.mock("../../services/missionRequests", () => ({
-  estimateMissionRequest: jest.fn(),
-  getTradeCategories: jest.fn(),
-  reverseGeocodeMissionRequestLocation: jest.fn(),
-  submitMissionRequest: jest.fn(),
+vi.mock("../../services/missionRequests", () => ({
+  estimateMissionRequest: vi.fn(),
+  getTradeCategories: vi.fn(),
+  reverseGeocodeMissionRequestLocation: vi.fn(),
+  submitMissionRequest: vi.fn(),
 }));
-jest.mock("../../services/franchises", () => ({ getMasterCountries: jest.fn() }));
-jest.mock("../../services/missions", () => ({ createMission: jest.fn() }));
-jest.mock("../../services/auth", () => ({
-  getLocalUser: jest.fn(),
-  me: jest.fn(),
-  persistSession: jest.fn(),
-}));
+vi.mock("../../services/franchises", () => { const __m = (() => ({ getMasterCountries: vi.fn() }))(); return { ...__m, default: __m }; });
+vi.mock("../../services/missions", () => ({ createMission: vi.fn() }));
+vi.mock("../../services/auth", () => { const __m = (() => ({
+  getLocalUser: vi.fn(),
+  me: vi.fn(),
+  persistSession: vi.fn(),
+}))(); return { ...__m, default: __m }; });
 
 describe("DeliveryRequestForm", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     window.localStorage.clear();
     getLocalUser.mockReturnValue(null);
     me.mockResolvedValue({ user: null });

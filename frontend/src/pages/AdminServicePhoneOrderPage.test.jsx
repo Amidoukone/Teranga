@@ -3,23 +3,23 @@ import { render, screen } from '@testing-library/react';
 import AdminPhoneOrderPage from './AdminPhoneOrderPage';
 import { getTradeCategories } from '../services/missionRequests';
 
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
   useLocation: () => ({ pathname: '/admin/phone-orders' }),
-  useSearchParams: () => [new URLSearchParams(), jest.fn()],
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }), { virtual: true });
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
-jest.mock('../contexts/GeoContext', () => ({
-  useGeo: () => ({ countryId: 1, countries: [], canSelect: false, setCountry: jest.fn(), loading: false }),
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }));
+vi.mock('../contexts/GeoContext', () => ({
+  useGeo: () => ({ countryId: 1, countries: [], canSelect: false, setCountry: vi.fn(), loading: false }),
 }));
-jest.mock('../services/missionRequests', () => ({ getTradeCategories: jest.fn() }));
-jest.mock('../services/missions', () => ({ createPhoneOrder: jest.fn(), getTaxiDispatchQueue: jest.fn() }));
-jest.mock('../features/mission-creation/CategoryPicker', () => ({ tradeCategories }) => (
+vi.mock('../services/missionRequests', () => ({ getTradeCategories: vi.fn() }));
+vi.mock('../services/missions', () => ({ createPhoneOrder: vi.fn(), getTaxiDispatchQueue: vi.fn() }));
+vi.mock('../features/mission-creation/CategoryPicker', () => { const __m = (() => ({ tradeCategories }) => (
   <div>{tradeCategories.map((item) => <span key={item.slug}>{item.slug}</span>)}</div>
-));
-jest.mock('../features/mission-creation/LocationAutocompleteInput', () => () => null);
-jest.mock('../features/mission-creation/MissionLocationMap', () => () => null);
-jest.mock('../features/mobility/MobilityDispatchPanel', () => () => null);
+))(); return { ...__m, default: __m }; });
+vi.mock('../features/mission-creation/LocationAutocompleteInput', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('../features/mission-creation/MissionLocationMap', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
+vi.mock('../features/mobility/MobilityDispatchPanel', () => { const __m = (() => () => null)(); return { ...__m, default: __m }; });
 
 test('la commande Services par appel masque Taxi et Livraison', async () => {
   getTradeCategories.mockResolvedValue([

@@ -7,7 +7,7 @@ import { getMasterCountries } from "../services/franchises";
 import { getLocalServiceCatalog } from "../services/serviceCatalog";
 import { persistSession } from "../services/auth";
 
-jest.mock(
+vi.mock(
   "react-router-dom",
   () => ({
     Link: ({ children, to }) => <a href={to}>{children}</a>,
@@ -15,7 +15,7 @@ jest.mock(
   { virtual: true }
 );
 
-jest.mock("react-i18next", () => {
+vi.mock("react-i18next", () => {
   const t = (key, opts) => {
       const map = {
         "homePage.missionRequest.chooseNeed": "Choisissez votre besoin",
@@ -63,28 +63,28 @@ jest.mock("react-i18next", () => {
   return { useTranslation: () => ({ t }) };
 });
 
-jest.mock("../services/missionRequests", () => ({
-  submitMissionRequest: jest.fn(),
-  getTradeCategories: jest.fn(),
+vi.mock("../services/missionRequests", () => ({
+  submitMissionRequest: vi.fn(),
+  getTradeCategories: vi.fn(),
 }));
 
-jest.mock("../services/serviceCatalog", () => ({
-  getLocalServiceCatalog: jest.fn().mockResolvedValue({ configured: false, catalog: [] }),
+vi.mock("../services/serviceCatalog", () => ({
+  getLocalServiceCatalog: vi.fn().mockResolvedValue({ configured: false, catalog: [] }),
   filterLocalServiceChoices: (tradeCategories) => ({ tradeCategories, classicTypes: undefined }),
 }));
 
-jest.mock("../services/franchises", () => ({
-  getMasterCountries: jest.fn(),
-}));
+vi.mock("../services/franchises", () => { const __m = (() => ({
+  getMasterCountries: vi.fn(),
+}))(); return { ...__m, default: __m }; });
 
-jest.mock("../services/auth", () => ({
-  persistSession: jest.fn(),
-}));
+vi.mock("../services/auth", () => { const __m = (() => ({
+  persistSession: vi.fn(),
+}))(); return { ...__m, default: __m }; });
 
 describe("MissionRequestForm (révélation progressive)", () => {
   beforeEach(() => {
     sessionStorage.clear();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     getTradeCategories.mockResolvedValue([]);
     getMasterCountries.mockResolvedValue([{ id: 5, name: "Ghana" }]);
   });
