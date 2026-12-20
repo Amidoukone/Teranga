@@ -54,6 +54,7 @@ i18n.use(initReactI18next).init({
   },
   lng: detectInitialLanguage(),
   fallbackLng: "fr",
+  returnEmptyString: true,
   interpolation: { escapeValue: false },
 });
 
